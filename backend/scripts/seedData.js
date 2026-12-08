@@ -25,7 +25,6 @@ const STUDENTS = [
   ['GACC410', 'Sonakshi Chauhan', 'ADCA'],
   ['GACC412', 'Bani Kumari', 'ADCA'],
   ['GACC413', 'Navneet Kumar', 'ADCA'],
-  ['GACC414', 'Aayu Kumar', 'COACHING'],
   ['GACC416', 'Rajesh Kumar', 'ADCA'],
   ['GACC418', 'Abhiyanshu Raj', 'ADCA & COACHING'],
   ['GACC419', 'Divikaya Roy', 'ADCA'],
@@ -36,12 +35,10 @@ const STUDENTS = [
   ['GACC424', 'Aman Kumar Thakur', 'ADCA'],
   ['GACC425', 'Karan Kumar', 'ADCA'],
   ['GACC426', 'Akshay Kumar Choudhary', 'ADCA'],
-  ['GACC428', 'Kavita Kumari', 'ADCA'],
-  ['GACC429', 'Ishanvi', 'COACHING'],
-  ['GACC430', 'Shivam Kumar', 'COACHING'],
-  ['GACC431', 'Priya Kumari', 'COACHING'],
-  ['GACC432', 'Ganga Kumari', 'COACHING']
+  ['GACC428', 'Kavita Kumari', 'ADCA']
 ];
+
+const REMOVED_NON_ADCA = ['GACC414', 'GACC429', 'GACC430', 'GACC431', 'GACC432'];
 
 const TEACHERS = [
   ['GAT101', 'Faculty 1 (Computer)', 'GAT@101'],
@@ -55,6 +52,7 @@ const TEACHERS = [
   });
 
   try {
+    await pool.query("DELETE FROM users WHERE reg_no = ANY($1) AND role='student'", [REMOVED_NON_ADCA]);
     const courseMap = {};
     for (const c of COURSES) {
       let res = await pool.query('SELECT id, fees FROM courses WHERE name=$1', [c.name]);

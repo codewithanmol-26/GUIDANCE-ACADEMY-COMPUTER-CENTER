@@ -667,6 +667,7 @@ if (!process.env.VERCEL) {
 // ---------- errors ----------
 app.use((err, req, res, next) => {
   console.error(err);
+  if (err.code === '28P01') return res.status(500).json({ error: 'Database authentication failed (28P01) - check DATABASE_URL password' });
   if (err.code === '42703' || err.code === '42P01') return res.status(500).json({ error: 'Database schema needs update (run schema.sql)' });
   if (['ETIMEDOUT', 'ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET'].includes(err.code)) {
     return res.status(500).json({ error: 'Database connection failed (' + err.code + ')' });
