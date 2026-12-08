@@ -63,6 +63,9 @@ tr:last-child td{border-bottom:0}
 </head><body><div id="app"></div><script>
 const TK="ga_teacher_token", $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtD=v=>{if(!v)return"-";const dt=new Date(v);if(isNaN(dt))return String(v);const p=n=>String(n).padStart(2,"0");return`${p(dt.getDate())}/${p(dt.getMonth()+1)}/${String(dt.getFullYear()).slice(-2)}`};
+const fmtDT=v=>{if(!v)return"-";const dt=new Date(v);if(isNaN(dt))return String(v);const p=n=>String(n).padStart(2,"0");let h=dt.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;return`${fmtD(dt)}, ${p(h)}:${p(dt.getMinutes())} ${ap}`};
+const fmtCal=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1].slice(-2)}`:fmtD(v)};
 const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
@@ -230,7 +233,7 @@ const V=[
       ${attData.students.length?`<button class="b" onclick="saveAttendance()">Save Attendance</button>`:""}
     </div>
     <h3>Recent Attendance Summary</h3>
-    ${tbl(["Date","Total","Present","Late","Absent"], attData.summary.map(r=>[String(r.att_date).slice(0,10), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
+    ${tbl(["Date","Total","Present","Late","Absent"], attData.summary.map(r=>[fmtCal(r.att_date), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
 
   ["Library",()=>{
     const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
@@ -294,14 +297,14 @@ const V=[
     if(testAttempts){
       return `<button class="o" onclick="testAttempts=null;render()">← Back to Tests</button>
       <h2 style="margin-top:12px">Attempts: ${esc(testAttempts.title)}</h2>
-      ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", new Date(a.created_at).toLocaleDateString()]))}`;
+      ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", fmtD(a.created_at)]))}`;
     }
     const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
     return `<h2>Published Tests</h2>
     ${tbl(["Title","Course","Qs","Duration","Start Time","Closing Time","Students","Attempts","Avg %","Actions"], tests.map(t=>[
       esc(t.title), esc(t.course_name||"All"), t.questions, t.minutes+"m",
-      t.start_at ? new Date(t.start_at).toLocaleString() : "-",
-      t.end_at ? new Date(t.end_at).toLocaleString() : "-",
+      t.start_at ? fmtDT(t.start_at) : "-",
+      t.end_at ? fmtDT(t.end_at) : "-",
       t.all_students ? "All" : `${t.assigned_count} selected`,
       t.attempts, t.avg_pct+"%",
       `<div class="rowbtn"><button class="o" onclick="viewAttempts(${t.id},'${esc(t.title)}')">Attempts</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>`
@@ -416,9 +419,9 @@ const V=[
       <h3>Topic Performance</h3>
       <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test topic data yet.</span>'}</div>
       <h3>Recent Test Scores</h3>
-      ${tbl(["Test","Score","Date"], d.attempts.map(a=>[esc(a.title), `<b>${a.score}/${a.max_score}</b>`, new Date(a.created_at).toLocaleDateString()]))}
+      ${tbl(["Test","Score","Date"], d.attempts.map(a=>[esc(a.title), `<b>${a.score}/${a.max_score}</b>`, fmtD(a.created_at)]))}
       <h3>Recent Attendance</h3>
-      ${tbl(["Date","Status"], d.attendance.map(a=>[String(a.att_date).slice(0,10), `<span class="${a.status==="absent"?"no":"ok"}">${esc(a.status)}</span>`]))}`;
+      ${tbl(["Date","Status"], d.attendance.map(a=>[fmtCal(a.att_date), `<span class="${a.status==="absent"?"no":"ok"}">${esc(a.status)}</span>`]))}`;
     }
     return `<h2>Student Records</h2>
     <div class="rowbtn" style="margin-bottom:12px">

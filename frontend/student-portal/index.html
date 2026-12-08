@@ -88,6 +88,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
 <script>
 const TK="ga_student_token", $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtD=v=>{if(!v)return"-";const dt=new Date(v);if(isNaN(dt))return String(v);const p=n=>String(n).padStart(2,"0");return`${p(dt.getDate())}/${p(dt.getMonth()+1)}/${String(dt.getFullYear()).slice(-2)}`};
+const fmtDT=v=>{if(!v)return"-";const dt=new Date(v);if(isNaN(dt))return String(v);const p=n=>String(n).padStart(2,"0");let h=dt.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;return`${fmtD(dt)}, ${p(h)}:${p(dt.getMinutes())} ${ap}`};
+const fmtCal=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1].slice(-2)}`:fmtD(v)};
 const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
@@ -208,9 +211,9 @@ const V={
       <div class="c"><small>Fee status</small><h3 style="margin-top:6px">Paid ₹${p.fees_paid||0}</h3><small class="${due>0?"no":"ok"}">${due>0?"Due ₹"+due:"No dues"}</small></div>
     </div>
     <h3>Recent Test Scores</h3>
-    <div class="c">${o.recentAttempts.length?`<div class="sc"><table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.released?`<b>${a.score}/${a.max_score}</b>`:`<small class="m">Unlocks ${new Date(a.end_at).toLocaleString()}</small>`}</td><td>${new Date(a.created_at).toLocaleDateString()}</td></tr>`).join("")}</table></div>`:'<span class="m">No tests taken yet.</span>'}</div>
+    <div class="c">${o.recentAttempts.length?`<div class="sc"><table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.released?`<b>${a.score}/${a.max_score}</b>`:`<small class="m">Unlocks ${fmtDT(a.end_at)}</small>`}</td><td>${fmtD(a.created_at)}</td></tr>`).join("")}</table></div>`:'<span class="m">No tests taken yet.</span>'}</div>
     <h3>Notices</h3>
-    ${o.notices.length?o.notices.map(n=>`<div class="c">${esc(n.title)}<br><small>${new Date(n.created_at).toLocaleDateString()}</small></div>`).join(""):'<div class="c m">No notices right now.</div>'}`;
+    ${o.notices.length?o.notices.map(n=>`<div class="c">${esc(n.title)}<br><small>${fmtD(n.created_at)}</small></div>`).join(""):'<div class="c m">No notices right now.</div>'}`;
   },
   att(){
     const a=cache.att;
@@ -224,7 +227,7 @@ const V={
       <div class="c"><small>Absent</small><div class="big no">${s.absent}</div></div>
     </div>
     <h3>Attendance Log</h3>
-    <div class="c">${a.records.length?`<div class="sc"><table><tr><th>Date</th><th>Course</th><th>Status</th></tr>${a.records.map(r=>`<tr><td>${String(r.att_date).slice(0,10)}</td><td>${esc(r.course_name||"-")}</td><td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join("")}</table></div>`:'<span class="m">No attendance marked yet.</span>'}</div>`;
+    <div class="c">${a.records.length?`<div class="sc"><table><tr><th>Date</th><th>Course</th><th>Status</th></tr>${a.records.map(r=>`<tr><td>${fmtCal(r.att_date)}</td><td>${esc(r.course_name||"-")}</td><td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join("")}</table></div>`:'<span class="m">No attendance marked yet.</span>'}</div>`;
   },
   test(){
     if(S && !S.done) return runTest();
@@ -241,12 +244,12 @@ const V={
         ?`<button class="o" style="width:100%" onclick="openPaperAnalysis(${t.attempt_id},'test')">Score: ${t.score}/${t.max_score} · View Analysis →</button>`
         :`<button class="o" style="width:100%" onclick="openPaperAnalysis(${t.attempt_id},'test')">Submitted · View Receipt →</button>`;
       else if(closed) action=`<button class="o" style="width:100%;color:var(--red)" disabled>Closed (Time Over)</button>`;
-      else if(upcoming) action=`<button class="o" style="width:100%" disabled>Starts ${new Date(t.start_at).toLocaleString()}</button>`;
+      else if(upcoming) action=`<button class="o" style="width:100%" disabled>Starts ${fmtDT(t.start_at)}</button>`;
       return `<div class="c">
         <small>${esc(t.subject||t.course_name||"Online Paper")}</small>
         <h3 style="margin:4px 0 6px">${esc(t.title)}</h3>
         <small>${t.questions} questions · ${t.total_marks||t.questions} marks · ${t.minutes} min</small>
-        ${t.end_at?`<br><small class="${closed&&!done?"no":""}">Deadline: ${new Date(t.end_at).toLocaleString()}</small>`:""}
+        ${t.end_at?`<br><small class="${closed&&!done?"no":""}">Deadline: ${fmtDT(t.end_at)}</small>`:""}
         <div class="tb">${action}</div>
       </div>`;
     }).join(""):'<div class="c m">No tests assigned yet.</div>'}</div>`;
@@ -263,9 +266,9 @@ const V={
     ${weak.length?`<p class="no" style="margin-top:12px"><b>Focus needed:</b> ${weak.map(w=>esc(w.topic)).join(", ")}</p>`:""}</div>`:'<div class="c m">Take a test to see your performance analysis.</div>'}
     <h3>Every Paper Analysis</h3>
     <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Paper</th><th>Date</th><th>Marks</th><th>%</th><th>Action</th></tr>${r.attempts.map(h=>{
-      if(!h.released) return `<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td colspan="2"><small class="m">Unlocks ${new Date(h.end_at).toLocaleString()}</small></td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">Attempt Summary</button></td></tr>`;
+      if(!h.released) return `<tr><td>${esc(h.title)}</td><td>${fmtD(h.created_at)}</td><td colspan="2"><small class="m">Unlocks ${fmtDT(h.end_at)}</small></td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">Attempt Summary</button></td></tr>`;
       const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;
-      return`<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">View Paper Analysis</button></td></tr>`;
+      return`<tr><td>${esc(h.title)}</td><td>${fmtD(h.created_at)}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">View Paper Analysis</button></td></tr>`;
     }).join("")}</table></div>`:'<span class="m">No attempts yet.</span>'}</div>
     <h3>Class Leaderboard</h3>
     <div class="c">${r.leaderboard.length?`<div class="sc"><table><tr><th>Rank</th><th>Student</th><th>Total Best Score</th></tr>${r.leaderboard.map((x,i)=>`<tr><td>#${i+1}</td><td>${esc(x.name)}${x.id===user.id?" <b>(you)</b>":""}</td><td><b>${x.points}</b></td></tr>`).join("")}</table></div>`:'<span class="m">No scores yet.</span>'}</div>`;
@@ -344,7 +347,7 @@ function renderSubmissionReceipt(r, title, backBtn=false){
   const skpNums=r.skippedNumbers||[];
   return `${backBtn?'<button class="o" onclick="cache.paperAnalysis=null;render()">← Back</button>':''}
   <div class="banner" style="margin-top:${backBtn?12:0}px"><div><h2>✅ Test Submitted Successfully</h2><small>${esc(title)}</small></div></div>
-  <div class="lockbox"><b>Results &amp; Solutions Locked Until Deadline:</b> Total marks, topic-wise analysis, and the official answer key will unlock automatically after <b>${new Date(r.end_at).toLocaleString()}</b>.</div>
+  <div class="lockbox"><b>Results &amp; Solutions Locked Until Deadline:</b> Total marks, topic-wise analysis, and the official answer key will unlock automatically after <b>${fmtDT(r.end_at)}</b>.</div>
   <div class="g">
     <div class="c"><small>Total Questions</small><div class="big">${r.totalQuestions ?? (attNums.length+skpNums.length)}</div></div>
     <div class="c"><small>Attempted</small><div class="big ok">${r.attemptedCount ?? attNums.length}</div></div>
@@ -373,7 +376,7 @@ function renderPaperAnalysis(a){
   <div class="g" style="margin-top:12px">
     <div class="c"><small>Total Marks</small><div class="big">${a.score} / ${a.max_score}</div></div>
     <div class="c"><small>Accuracy</small><div class="big">${acc}%</div><small>${a.correct_count} correct · ${a.wrong_count} wrong · ${a.skipped_count} skipped</small></div>
-    <div class="c"><small>Time Taken</small><div class="big">${Math.floor((a.time_taken_sec||0)/60)}m ${(a.time_taken_sec||0)%60}s</div><small>${new Date(a.created_at).toLocaleString()}</small></div>
+    <div class="c"><small>Time Taken</small><div class="big">${Math.floor((a.time_taken_sec||0)/60)}m ${(a.time_taken_sec||0)%60}s</div><small>${fmtDT(a.created_at)}</small></div>
   </div>
   <div class="c"><h3>Topic-wise Breakdown</h3>${topics.length?topics.map(t=>`<p style="margin:8px 0 3px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic data.</span>'}</div>
   <h3>Question-by-Question Review &amp; Solutions</h3>

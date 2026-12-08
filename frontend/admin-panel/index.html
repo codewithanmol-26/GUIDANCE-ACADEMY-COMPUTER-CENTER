@@ -57,6 +57,8 @@ tr:last-child td{border-bottom:0}
 </head><body><div id="app"></div><script>
 const TK="ga_admin_token", $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtD=v=>{if(!v)return"-";const dt=new Date(v);if(isNaN(dt))return String(v);const p=n=>String(n).padStart(2,"0");return`${p(dt.getDate())}/${p(dt.getMonth()+1)}/${String(dt.getFullYear()).slice(-2)}`};
+const fmtCal=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1].slice(-2)}`:fmtD(v)};
 const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
@@ -209,7 +211,7 @@ const V=[
       <h3>Topic Accuracy</h3>
       <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test data yet.</span>'}</div>
       <h3>Test Attempts</h3>
-      ${tbl(["Test","Score","Date"], d.attempts.map(a=>[esc(a.title), `<b>${a.score}/${a.max_score}</b>`, new Date(a.created_at).toLocaleDateString()]))}`;
+      ${tbl(["Test","Score","Date"], d.attempts.map(a=>[esc(a.title), `<b>${a.score}/${a.max_score}</b>`, fmtD(a.created_at)]))}`;
     }
     return `<h2>Student Records</h2>
     <div class="rowbtn" style="margin-bottom:12px">
@@ -249,7 +251,7 @@ const V=[
     ]))}
     <p class="m">Red means below 75%. Teachers (and admins) can mark daily attendance from <a href="/teacher">Teacher Panel → Attendance</a>.</p>
     <h3>Recent Daily Attendance</h3>
-    ${tbl(["Date","Total Marked","Present","Late","Absent"], attSummary.map(r=>[String(r.att_date).slice(0,10), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
+    ${tbl(["Date","Total Marked","Present","Late","Absent"], attSummary.map(r=>[fmtCal(r.att_date), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
 
   ["Analysis",()=>{
     if(!analysis) return '<p class="m">Loading...</p>';
@@ -306,7 +308,7 @@ const V=[
     }))}`],
 
   ["Website",()=>`<h2>Public Website Notices</h2>
-    ${tbl(["Notice","Date","Action"], notices.map(n=>[esc(n.title), new Date(n.created_at).toLocaleDateString(), `<button class="o d" onclick="delNotice(${n.id})">Delete</button>`]))}
+    ${tbl(["Notice","Date","Action"], notices.map(n=>[esc(n.title), fmtD(n.created_at), `<button class="o d" onclick="delNotice(${n.id})">Delete</button>`]))}
     <form class="c" onsubmit="addNotice(event)">
       <label>New Notice<input name="title" placeholder="e.g. Weekly test this Saturday at 10 AM" required></label>
       <button class="b">Publish Notice</button>
