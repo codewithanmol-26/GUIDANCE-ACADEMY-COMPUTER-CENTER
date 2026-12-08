@@ -36,6 +36,9 @@ nav a:hover{color:var(--red)}
 .lbox input::placeholder{color:var(--mute)}
 .lclose{position:absolute;top:12px;right:12px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;line-height:1}
 .lerr{color:var(--red);font-size:14px;margin:0}
+.pw{position:relative;display:flex;align-items:center}
+.pw input{padding-right:42px}
+.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
 @media(max-width:760px){nav{display:none}.brand span{font-size:13px}.call{display:none}}
 .hero{background:var(--hero);color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:center}
@@ -225,7 +228,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
     <p class="note" style="margin:0 0 14px">Enter Student Reg. No. (e.g. <b>GACC401</b>) or Teacher Code (e.g. <b>GAT101</b>).</p>
     <form id="lform">
       <input name="login_id" id="lid" placeholder="Reg. No. or Teacher Code" required autocomplete="username">
-      <input name="password" type="password" placeholder="Password" required autocomplete="current-password">
+      <div class="pw"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <p class="lerr" id="lerr" hidden></p>
       <button class="btn b1" type="submit" id="lsub" style="border:0;cursor:pointer;font:inherit;font-weight:600">Log in</button>
     </form>
@@ -304,6 +307,14 @@ intro();
 const lmod=document.getElementById('lmod'), lerr=document.getElementById('lerr'), lsub=document.getElementById('lsub');
 function openLogin(){ lerr.hidden=true; lmod.hidden=false; document.getElementById('lid').focus(); }
 function closeLogin(){ lmod.hidden=true; }
+function tpw(b){
+  const i=b.previousElementSibling, show=i.type==='password';
+  i.type=show?'text':'password';
+  b.setAttribute('aria-label', show?'Hide password':'Show password');
+  b.innerHTML=show
+    ?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+    :'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !lmod.hidden) closeLogin(); });
 document.getElementById('lform').onsubmit=async e=>{
   e.preventDefault(); lerr.hidden=true; lsub.disabled=true; lsub.textContent='Logging in...';

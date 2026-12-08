@@ -10,6 +10,7 @@ const { Pool } = require('pg');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 8000,
   ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
 });
 const q = (text, params) => pool.query(text, params);
@@ -21,8 +22,8 @@ app.use(helmet({ contentSecurityPolicy: false }));
 const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
 app.use(express.json({ limit: '1mb' }));
-app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 400 }));
-const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: 'Too many attempts. Try later.' } });
+app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 400, validate: false }));
+const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, validate: false, message: { error: 'Too many attempts. Try later.' } });
 
 // ---------- helpers ----------
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -91,10 +92,14 @@ async function getStudentRecords({ search = '', courseId = null } = {}) {
 }
 
 // ---------- HEALTH & PUBLIC ----------
-app.get('/api/health', wrap(async (req, res) => {
-  await q('SELECT 1');
-  res.json({ ok: true });
-}));
+app.get('/api/health', async (req, res) => {
+  try {
+    await q('SELECT 1');
+    res.json({ ok: true, jwt: Boolean(process.env.JWT_SECRET) });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.code || e.message });
+  }
+});
 
 app.get('/api/courses', wrap(async (req, res) =>
   res.json((await q('SELECT * FROM courses WHERE active ORDER BY id')).rows)));
@@ -662,6 +667,10 @@ if (!process.env.VERCEL) {
 // ---------- errors ----------
 app.use((err, req, res, next) => {
   console.error(err);
+  if (err.code === '42703' || err.code === '42P01') return res.status(500).json({ error: 'Database schema needs update (run schema.sql)' });
+  if (['ETIMEDOUT', 'ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET'].includes(err.code)) {
+    return res.status(500).json({ error: 'Database connection failed (' + err.code + ')' });
+  }
   res.status(500).json({ error: 'Server error' });
 });
 

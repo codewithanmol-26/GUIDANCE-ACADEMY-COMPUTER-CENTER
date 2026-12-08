@@ -24,10 +24,15 @@ label{font-size:14px;color:var(--mute);display:block}.fg{display:grid;grid-templ
 .bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
 .login{max-width:380px;margin:12vh auto;padding:0 16px}.ok{color:var(--ok)}.no{color:var(--red)}.err{color:var(--red);font-size:14px}
 .rowbtn{display:flex;gap:6px;flex-wrap:wrap}
+.pw{position:relative;margin:3px 0 10px}.pw input{margin:0;padding-right:42px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
 </style>
 </head><body><div id="app"></div><script>
 const TK="ga_teacher_token", $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
+function tpw(b){const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-label',s?'Hide password':'Show password');b.innerHTML=s?EYE_C:EYE_O;}
 let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
 let courses=[], analysis=null, attData={date:new Date().toISOString().slice(0,10), courseId:"", students:[], summary:[]};
 let tests=[], testAttempts=null, draft=[];
@@ -114,7 +119,7 @@ function render(){
       ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
       <form onsubmit="doLogin(event)">
         <label>Teacher Code<input name="teacher_code" placeholder="e.g. GAT101" required></label>
-        <label>Password<input name="password" type="password" required></label>
+        <label>Password${pw('name="password" required')}</label>
         <button class="b" style="width:100%">Log in</button>
       </form>
       <p class="m" style="margin-top:14px"><a href="/">← Back to website</a></p>
