@@ -730,7 +730,11 @@ app.post('/api/admin/students', admin, wrap(async (req, res) => {
 }));
 
 app.patch('/api/admin/students/:id', admin, wrap(async (req, res) => {
-  const { add_payment, roll_no, batch, phone, fees_total } = req.body;
+  const { add_payment, mark_full_paid, roll_no, batch, phone, fees_total } = req.body;
+  if (mark_full_paid) {
+    const r = await q("UPDATE users SET fees_paid = fees_total WHERE id=$1 AND role='student' RETURNING id,fees_paid,fees_total", [req.params.id]);
+    return res.json(r.rows[0] || {});
+  }
   if (add_payment !== undefined) {
     const amt = Number(add_payment);
     if (!(amt > 0)) return bad(res, 'Payment amount must be positive');
@@ -742,6 +746,11 @@ app.patch('/api/admin/students/:id', admin, wrap(async (req, res) => {
     [roll_no ?? null, batch ?? null, phone ?? null, fees_total !== undefined ? Number(fees_total) : null, req.params.id]
   );
   res.json(r.rows[0] || {});
+}));
+
+app.post('/api/admin/payments/mark-all-paid', admin, wrap(async (req, res) => {
+  await q("UPDATE users SET fees_paid = fees_total WHERE role='student'");
+  res.json({ ok: true });
 }));
 
 app.delete('/api/admin/students/:id', admin, wrap(async (req, res) => {

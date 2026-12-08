@@ -68,14 +68,17 @@ const TEACHERS = [
 
     for (const [regNo, name, courseName] of STUDENTS) {
       const c = courseMap[courseName];
+      const feeAmt = c ? c.fees : 0;
       let u = (await pool.query('SELECT id FROM users WHERE reg_no=$1', [regNo])).rows[0];
       if (!u) {
         const num = regNo.replace(/\D/g, '');
         const hash = await bcrypt.hash(`GACC@${num}`, 10);
         u = (await pool.query(
-          "INSERT INTO users(name,reg_no,password_hash,role,fees_total) VALUES($1,$2,$3,'student',$4) RETURNING id",
-          [name, regNo, hash, c ? c.fees : 0]
+          "INSERT INTO users(name,reg_no,password_hash,role,fees_total,fees_paid) VALUES($1,$2,$3,'student',$4,$4) RETURNING id",
+          [name, regNo, hash, feeAmt]
         )).rows[0];
+      } else {
+        await pool.query("UPDATE users SET fees_total=$1, fees_paid=$1 WHERE id=$2 AND role='student'", [feeAmt, u.id]);
       }
       if (u && c) {
         await pool.query('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [u.id, c.id]);

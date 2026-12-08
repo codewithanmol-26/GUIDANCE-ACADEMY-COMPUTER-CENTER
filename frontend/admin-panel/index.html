@@ -297,10 +297,10 @@ const V=[
       <button class="b">Add Course</button>
     </form>`],
 
-  ["Payments",()=>`<h2>Fees &amp; Payments</h2>
+  ["Payments",()=>`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px"><h2 style="margin:0">Fees &amp; Payments</h2><button class="b" onclick="markAllPaid()">Mark Fee Paid for Everyone</button></div>
     ${tbl(["Reg. No","Student","Course","Total Fee","Paid","Due","Action"], students.map(s=>{
       const due=Math.max(0,(s.fees_total||0)-(s.fees_paid||0));
-      return [esc(s.reg_no||s.roll_no||"-"), esc(s.name), esc(s.courses||"-"), "₹"+(s.fees_total||0), `<b class="ok">₹${s.fees_paid||0}</b>`, `<b class="${due>0?"no":"ok"}">₹${due}</b>`, `<button class="o" onclick="recordPay(${s.id})">Record Payment</button>`];
+      return [esc(s.reg_no||s.roll_no||"-"), esc(s.name), esc(s.courses||"-"), "₹"+(s.fees_total||0), `<b class="ok">₹${s.fees_paid||0}</b>`, `<b class="${due>0?"no":"ok"}">₹${due}</b>`, `<div class="rowbtn"><button class="o" onclick="recordPay(${s.id})">Record Payment</button>${due>0?`<button class="o" onclick="markFullPaid(${s.id})">Full Paid</button>`:""}</div>`];
     }))}`],
 
   ["Website",()=>`<h2>Public Website Notices</h2>
@@ -331,6 +331,13 @@ async function recordPay(id){
   const amt=Number(prompt("Enter payment amount received (₹):"));
   if(!(amt>0)) return;
   try{ await api(`/api/admin/students/${id}`,{method:"PATCH",body:JSON.stringify({add_payment:amt})}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function markFullPaid(id){
+  try{ await api(`/api/admin/students/${id}`,{method:"PATCH",body:JSON.stringify({mark_full_paid:true})}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function markAllPaid(){
+  if(!confirm("Mark total fee as paid for every student?")) return;
+  try{ await api("/api/admin/payments/mark-all-paid",{method:"POST"}); await loadTab(); render(); alert("Marked fee paid for everyone!"); }catch(err){ alert(err.message); }
 }
 async function addTeacher(e){
   e.preventDefault();
