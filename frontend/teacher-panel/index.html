@@ -123,7 +123,7 @@ async function api(url, opts={}){
   return data;
 }
 
-function logout(){ token=""; user=null; localStorage.removeItem(TK); localStorage.removeItem(CK); location.href="/"; }
+function logout(){ token=""; user=null; localStorage.removeItem(TK); localStorage.removeItem(CK); location.href=(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone)?"/?app=1":"/"; }
 
 async function init(){
   if(!token){ location.replace("/?login=1"); return; }

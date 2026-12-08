@@ -10,6 +10,15 @@
 <link rel="icon" href="/assets/logo.jpg">
 <link rel="apple-touch-icon" href="/assets/icon-192.png">
 <link rel="manifest" href="/manifest.json">
+<script>
+const IS_APP = location.search.includes('app=1') || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (IS_APP) {
+  if (localStorage.getItem('ga_student_token')) location.replace('/student');
+  else if (localStorage.getItem('ga_teacher_token')) location.replace('/teacher');
+  else if (localStorage.getItem('ga_admin_token')) location.replace('/admin');
+  else document.documentElement.classList.add('pwa-app');
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -164,6 +173,13 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
 .pw{position:relative;display:flex;align-items:center}
 .pw input{padding-right:42px}
 .pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
+html.pwa-app body{padding-bottom:0;background:linear-gradient(135deg,#F4F2FF 0%,#FFFFFF 60%,#FFF9EC 100%);min-height:100vh}
+html.pwa-app .topbar,html.pwa-app header,html.pwa-app main,html.pwa-app footer,html.pwa-app .wa,html.pwa-app nav.mob,html.pwa-app .drawer{display:none!important}
+html.pwa-app .lmod{display:grid!important;background:transparent;backdrop-filter:none;position:static;min-height:100vh;padding:20px 16px}
+html.pwa-app .lclose{display:none}
+.app-head{display:none;align-items:center;gap:10px;margin-bottom:14px}
+.app-head img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+html.pwa-app .app-head{display:flex}
 </style>
 </head>
 <body>
@@ -359,9 +375,10 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
   <button type="button" onclick="openLogin()"><span>👤</span>Login</button>
 </nav>
 
-<div class="lmod" id="lmod" hidden onclick="if(event.target===this)closeLogin()">
+<div class="lmod" id="lmod" hidden onclick="if(event.target===this&&!IS_APP)closeLogin()">
   <div class="lbox" role="dialog" aria-modal="true" aria-labelledby="ltitle">
     <button class="lclose" type="button" aria-label="Close login" onclick="closeLogin()">&times;</button>
+    <div class="app-head"><img src="/assets/logo.jpg" alt="Guidance Academy"><div><b style="font-size:15px;display:block">Guidance Academy</b><small style="color:var(--mute)">Computer Center, Saharsa</small></div></div>
     <span class="badge">GUIDANCE ACADEMY PORTAL</span>
     <h3 id="ltitle">Student &amp; Teacher Login</h3>
     <div class="tb" style="margin:10px 0 14px">
@@ -626,7 +643,7 @@ fstep2.onsubmit=async e=>{
   }catch(err){ ferr2.textContent=err.message; ferr2.hidden=false; }
   finally{ fsub2.disabled=false; fsub2.textContent='Verify OTP & Reset Password'; }
 };
-if(location.search.includes('login=1') || location.hash==='#login') openLogin();
+if(IS_APP || location.search.includes('login=1') || location.hash==='#login') openLogin();
 let dp=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;const b=document.getElementById('instBtn');if(b)b.hidden=false;});
 async function installApp(){if(!dp)return;dp.prompt();await dp.userChoice.catch(()=>{});dp=null;const b=document.getElementById('instBtn');if(b)b.hidden=true;}

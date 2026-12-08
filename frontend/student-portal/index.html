@@ -141,7 +141,7 @@ async function api(url, opts={}){
 function logout(){
   token=""; user=null; S=null; clearInterval(iv);
   localStorage.removeItem(TK); localStorage.removeItem(CK);
-  location.href="/";
+  location.href=(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone)?"/?app=1":"/";
 }
 
 async function init(){
