@@ -43,6 +43,7 @@ const okEmail = e => typeof e === 'string' && /^\S+@\S+\.\S+$/.test(e);
 const todayISO = () => new Date().toISOString().slice(0, 10);
 const normReg = s => String(s || '').trim().toUpperCase().replace(/^GACC-?2026-?/, 'GACC').replace(/\s+/g, '');
 const normCode = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+const isReleased = endAt => !endAt || Date.now() >= new Date(endAt).getTime();
 
 function aggregateTopicStats(attemptRows) {
   const topics = {};
@@ -102,11 +103,15 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-app.get('/api/courses', wrap(async (req, res) =>
-  res.json((await q('SELECT * FROM courses WHERE active ORDER BY id')).rows)));
+app.get('/api/courses', wrap(async (req, res) => {
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.json((await q('SELECT * FROM courses WHERE active ORDER BY id')).rows);
+}));
 
-app.get('/api/notices', wrap(async (req, res) =>
-  res.json((await q('SELECT * FROM notices ORDER BY id DESC LIMIT 20')).rows)));
+app.get('/api/notices', wrap(async (req, res) => {
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.json((await q('SELECT * FROM notices ORDER BY id DESC LIMIT 20')).rows);
+}));
 
 // ---------- AUTH ----------
 async function nextRegNo(client = pool) {
@@ -125,7 +130,7 @@ app.post('/api/auth/signup', loginLimit, wrap(async (req, res) => {
   try {
     const r = await q(
       "INSERT INTO users(name,email,phone,reg_no,password_hash,role) VALUES($1,$2,$3,$4,$5,'student') RETURNING id,name,role,reg_no",
-      [name.trim(), email ? email.toLowerCase() : null, phone || null, reg, await bcrypt.hash(password, 12)]
+      [name.trim(), email ? email.toLowerCase() : null, phone || null, reg, await bcrypt.hash(password, 10)]
     );
     const user = r.rows[0];
     if (course_id) {
@@ -192,7 +197,7 @@ app.get('/api/student/overview', student, wrap(async (req, res) => {
     q('SELECT id,name,email,phone,reg_no,roll_no,batch,fees_total,fees_paid FROM users WHERE id=$1', [req.user.id]),
     q('SELECT c.* FROM courses c JOIN enrollments e ON e.course_id=c.id WHERE e.user_id=$1 ORDER BY c.id', [req.user.id]),
     q('SELECT att_date,status FROM attendance WHERE user_id=$1 ORDER BY att_date DESC LIMIT 60', [req.user.id]),
-    q('SELECT a.id,a.score,a.max_score,a.created_at,t.title FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC LIMIT 10', [req.user.id]),
+    q('SELECT a.id,a.score,a.max_score,a.created_at,t.title,t.end_at FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC LIMIT 10', [req.user.id]),
     q('SELECT * FROM notices ORDER BY id DESC LIMIT 10')
   ]);
   const total = attRows.rows.length;
@@ -200,16 +205,21 @@ app.get('/api/student/overview', student, wrap(async (req, res) => {
   const late = attRows.rows.filter(r => r.status === 'late').length;
   const absent = attRows.rows.filter(r => r.status === 'absent').length;
   const attPct = total ? Math.round(((present + late) / total) * 100) : 0;
-  const avgPct = attempts.rows.length
-    ? Math.round(attempts.rows.reduce((s, a) => s + (a.max_score > 0 ? Math.max(0, a.score) / a.max_score * 100 : 0), 0) / attempts.rows.length)
+  const releasedAttempts = attempts.rows.filter(a => isReleased(a.end_at));
+  const avgPct = releasedAttempts.length
+    ? Math.round(releasedAttempts.reduce((s, a) => s + (a.max_score > 0 ? Math.max(0, a.score) / a.max_score * 100 : 0), 0) / releasedAttempts.length)
     : 0;
+  const recentAttempts = attempts.rows.map(a => {
+    const rel = isReleased(a.end_at);
+    return { id: a.id, title: a.title, created_at: a.created_at, end_at: a.end_at, released: rel, score: rel ? a.score : null, max_score: rel ? a.max_score : null };
+  });
   res.json({
     profile: profile.rows[0],
     courses: courses.rows,
     attendance: { total, present, late, absent, pct: attPct, recent: attRows.rows.slice(0, 15) },
     avgPct,
     testsTaken: attempts.rows.length,
-    recentAttempts: attempts.rows,
+    recentAttempts,
     notices: notices.rows
   });
 }));
@@ -238,8 +248,8 @@ const studentTestAccessSql = `
   (t.all_students = true AND (t.course_id IS NULL OR EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id=t.course_id AND e.user_id=$1)))
   OR EXISTS (SELECT 1 FROM test_assignments ta WHERE ta.test_id=t.id AND ta.user_id=$1)`;
 
-app.get('/api/student/tests', student, wrap(async (req, res) =>
-  res.json((await q(`
+app.get('/api/student/tests', student, wrap(async (req, res) => {
+  const rows = (await q(`
     SELECT t.id, t.title, t.subject, t.minutes, t.start_at, t.end_at, t.marks_per_q, t.negative_per_q,
       c.name AS course_name,
       (SELECT count(*) FROM questions WHERE test_id=t.id)::int AS questions,
@@ -251,7 +261,12 @@ app.get('/api/student/tests', student, wrap(async (req, res) =>
       SELECT id, score, max_score, created_at FROM attempts WHERE test_id=t.id AND user_id=$1 ORDER BY id DESC LIMIT 1
     ) a ON true
     WHERE ${studentTestAccessSql}
-    ORDER BY t.id DESC`, [req.user.id])).rows)));
+    ORDER BY t.id DESC`, [req.user.id])).rows;
+  res.json(rows.map(r => {
+    const rel = isReleased(r.end_at);
+    return { ...r, released: rel, score: rel ? r.score : null, max_score: rel ? r.max_score : null };
+  }));
+}));
 
 app.get('/api/student/tests/:id', student, wrap(async (req, res) => {
   const ok = await q(
@@ -299,14 +314,15 @@ app.post('/api/student/tests/:id/submit', student, wrap(async (req, res) => {
   const qs = (await q('SELECT * FROM questions WHERE test_id=$1 ORDER BY id', [req.params.id])).rows;
   if (!qs.length) return bad(res, 'Test has no questions');
   let score = 0, max = 0, correctCount = 0, wrongCount = 0, skippedCount = 0;
-  const topics = {};
-  const review = qs.map(x => {
+  const topics = {}, attemptedNumbers = [], skippedNumbers = [];
+  const review = qs.map((x, idx) => {
     max += x.marks;
     const topicName = x.topic || 'General';
     const a = given[x.id];
     topics[topicName] ??= [0, 0];
     topics[topicName][1]++;
     if (a !== undefined && a !== null && a !== '') {
+      attemptedNumbers.push(idx + 1);
       if (Number(a) === x.correct) {
         score += x.marks;
         correctCount++;
@@ -317,9 +333,10 @@ app.post('/api/student/tests/:id/submit', student, wrap(async (req, res) => {
       }
     } else {
       skippedCount++;
+      skippedNumbers.push(idx + 1);
     }
     return {
-      id: x.id, topic: topicName, marks: x.marks, negative: x.negative,
+      id: x.id, qNo: idx + 1, topic: topicName, marks: x.marks, negative: x.negative,
       text: x.text, options: x.options, yourAnswer: a ?? null, correct: x.correct, explanation: x.explanation
     };
   });
@@ -327,7 +344,21 @@ app.post('/api/student/tests/:id/submit', student, wrap(async (req, res) => {
     'INSERT INTO attempts(user_id,test_id,score,max_score,correct_count,wrong_count,skipped_count,time_taken_sec,topic_stats,answers,review) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id',
     [req.user.id, req.params.id, score, max, correctCount, wrongCount, skippedCount, timeTakenSec, JSON.stringify(topics), JSON.stringify(given), JSON.stringify(review)]
   )).rows[0];
-  res.json({ attemptId: ins.id, title: t.title, score, max, correctCount, wrongCount, skippedCount, timeTakenSec, topics, review });
+  const released = isReleased(t.end_at);
+  const summary = {
+    attemptId: ins.id,
+    title: t.title,
+    end_at: t.end_at,
+    released,
+    totalQuestions: qs.length,
+    attemptedCount: attemptedNumbers.length,
+    skippedCount,
+    attemptedNumbers,
+    skippedNumbers,
+    timeTakenSec
+  };
+  if (!released) return res.json(summary);
+  res.json({ ...summary, score, max, correctCount, wrongCount, topics, review });
 }));
 
 app.get('/api/student/attempts/:id', student, wrap(async (req, res) => {
@@ -338,30 +369,66 @@ app.get('/api/student/attempts/:id', student, wrap(async (req, res) => {
     [req.params.id, req.user.id]
   )).rows[0];
   if (!row) return res.status(404).json({ error: 'Paper analysis not found' });
+  const rev = Array.isArray(row.review) ? row.review : [];
+  const attemptedNumbers = [], skippedNumbers = [];
+  rev.forEach((x, idx) => {
+    const qNo = x.qNo || (idx + 1);
+    if (x.yourAnswer !== undefined && x.yourAnswer !== null && x.yourAnswer !== '') attemptedNumbers.push(qNo);
+    else skippedNumbers.push(qNo);
+  });
+  const released = isReleased(row.end_at);
+  if (!released) {
+    return res.json({
+      id: row.id, test_id: row.test_id, title: row.title, subject: row.subject, end_at: row.end_at,
+      created_at: row.created_at, time_taken_sec: row.time_taken_sec, released: false,
+      totalQuestions: rev.length || (attemptedNumbers.length + row.skipped_count),
+      attemptedCount: attemptedNumbers.length || ((row.correct_count || 0) + (row.wrong_count || 0)),
+      skippedCount: row.skipped_count || skippedNumbers.length,
+      attemptedNumbers, skippedNumbers
+    });
+  }
   res.json({
     ...row,
+    released: true,
+    totalQuestions: rev.length,
+    attemptedCount: attemptedNumbers.length,
+    skippedCount: skippedNumbers.length,
+    attemptedNumbers,
+    skippedNumbers,
     topicAnalysis: aggregateTopicStats([row])
   });
 }));
 
 app.get('/api/student/results', student, wrap(async (req, res) => {
-  const attempts = (await q(
+  const rawAttempts = (await q(
     'SELECT a.id,a.test_id,a.score,a.max_score,a.correct_count,a.wrong_count,a.skipped_count,a.time_taken_sec,a.topic_stats,a.created_at,t.title,t.subject,t.end_at FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC',
     [req.user.id]
   )).rows;
+  const attempts = rawAttempts.map(a => {
+    const rel = isReleased(a.end_at);
+    return rel ? { ...a, released: true } : {
+      id: a.id, test_id: a.test_id, title: a.title, subject: a.subject, end_at: a.end_at,
+      created_at: a.created_at, time_taken_sec: a.time_taken_sec, skipped_count: a.skipped_count,
+      attempted_count: (a.correct_count || 0) + (a.wrong_count || 0),
+      released: false, score: null, max_score: null, correct_count: null, wrong_count: null, topic_stats: null
+    };
+  });
+  const releasedRaw = rawAttempts.filter(a => isReleased(a.end_at));
   const leaderboard = (await q(`
     SELECT u.id, u.name, u.reg_no,
       COALESCE(SUM(best.best_score), 0)::int AS points
     FROM users u
     LEFT JOIN (
-      SELECT user_id, test_id, MAX(score) AS best_score
-      FROM attempts GROUP BY user_id, test_id
+      SELECT a.user_id, a.test_id, MAX(a.score) AS best_score
+      FROM attempts a JOIN tests t ON t.id=a.test_id
+      WHERE t.end_at IS NULL OR t.end_at <= now()
+      GROUP BY a.user_id, a.test_id
     ) best ON best.user_id=u.id
     WHERE u.role='student'
     GROUP BY u.id, u.name, u.reg_no
     ORDER BY points DESC, u.id ASC
     LIMIT 10`)).rows;
-  res.json({ attempts, topicAnalysis: aggregateTopicStats(attempts), leaderboard });
+  res.json({ attempts, topicAnalysis: aggregateTopicStats(releasedRaw), leaderboard });
 }));
 
 app.get('/api/student/doubts', student, wrap(async (req, res) =>

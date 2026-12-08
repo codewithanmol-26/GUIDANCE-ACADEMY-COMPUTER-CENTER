@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Student Portal - Guidance Academy</title>
 <link rel="icon" href="/assets/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -78,6 +80,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
 .login{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
 .err{color:var(--red);font-size:14px;margin:6px 0;font-weight:600}
 .pw{position:relative;margin:4px 0 10px}.pw input{margin:0;padding-right:42px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qchip{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:30px;padding:0 8px;border-radius:8px;font-size:12.5px;font-weight:700}
+.qchip.att{background:#ECFDF3;color:#027A48;border:1px solid #A6F4C5}.qchip.skp{background:#F2F4F7;color:#475467;border:1px solid #D0D5DD}
+.lockbox{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -203,7 +208,7 @@ const V={
       <div class="c"><small>Fee status</small><h3 style="margin-top:6px">Paid ₹${p.fees_paid||0}</h3><small class="${due>0?"no":"ok"}">${due>0?"Due ₹"+due:"No dues"}</small></div>
     </div>
     <h3>Recent Test Scores</h3>
-    <div class="c">${o.recentAttempts.length?`<div class="sc"><table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td><b>${a.score}/${a.max_score}</b></td><td>${new Date(a.created_at).toLocaleDateString()}</td></tr>`).join("")}</table></div>`:'<span class="m">No tests taken yet.</span>'}</div>
+    <div class="c">${o.recentAttempts.length?`<div class="sc"><table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.released?`<b>${a.score}/${a.max_score}</b>`:`<small class="m">Unlocks ${new Date(a.end_at).toLocaleString()}</small>`}</td><td>${new Date(a.created_at).toLocaleDateString()}</td></tr>`).join("")}</table></div>`:'<span class="m">No tests taken yet.</span>'}</div>
     <h3>Notices</h3>
     ${o.notices.length?o.notices.map(n=>`<div class="c">${esc(n.title)}<br><small>${new Date(n.created_at).toLocaleDateString()}</small></div>`).join(""):'<div class="c m">No notices right now.</div>'}`;
   },
@@ -232,7 +237,9 @@ const V={
       const upcoming=t.start_at && now < new Date(t.start_at).getTime();
       const closed=t.end_at && now > new Date(t.end_at).getTime();
       let action=`<button class="b" style="width:100%" onclick="startTest(${t.id})">Start Test</button>`;
-      if(done) action=`<button class="o" style="width:100%" onclick="openPaperAnalysis(${t.attempt_id},'test')">Score: ${t.score}/${t.max_score} · View Analysis →</button>`;
+      if(done) action=t.released
+        ?`<button class="o" style="width:100%" onclick="openPaperAnalysis(${t.attempt_id},'test')">Score: ${t.score}/${t.max_score} · View Analysis →</button>`
+        :`<button class="o" style="width:100%" onclick="openPaperAnalysis(${t.attempt_id},'test')">Submitted · View Receipt →</button>`;
       else if(closed) action=`<button class="o" style="width:100%;color:var(--red)" disabled>Closed (Time Over)</button>`;
       else if(upcoming) action=`<button class="o" style="width:100%" disabled>Starts ${new Date(t.start_at).toLocaleString()}</button>`;
       return `<div class="c">
@@ -255,7 +262,11 @@ const V={
     <div class="c"><h3>Overall Topic-wise Accuracy</h3>${r.topicAnalysis.length?r.topicAnalysis.map(t=>`<p style="margin:10px 0 4px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic stats yet.</span>'}
     ${weak.length?`<p class="no" style="margin-top:12px"><b>Focus needed:</b> ${weak.map(w=>esc(w.topic)).join(", ")}</p>`:""}</div>`:'<div class="c m">Take a test to see your performance analysis.</div>'}
     <h3>Every Paper Analysis</h3>
-    <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Paper</th><th>Date</th><th>Marks</th><th>%</th><th>Analysis</th></tr>${r.attempts.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">View Paper Analysis</button></td></tr>`}).join("")}</table></div>`:'<span class="m">No attempts yet.</span>'}</div>
+    <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Paper</th><th>Date</th><th>Marks</th><th>%</th><th>Action</th></tr>${r.attempts.map(h=>{
+      if(!h.released) return `<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td colspan="2"><small class="m">Unlocks ${new Date(h.end_at).toLocaleString()}</small></td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">Attempt Summary</button></td></tr>`;
+      const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;
+      return`<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">View Paper Analysis</button></td></tr>`;
+    }).join("")}</table></div>`:'<span class="m">No attempts yet.</span>'}</div>
     <h3>Class Leaderboard</h3>
     <div class="c">${r.leaderboard.length?`<div class="sc"><table><tr><th>Rank</th><th>Student</th><th>Total Best Score</th></tr>${r.leaderboard.map((x,i)=>`<tr><td>#${i+1}</td><td>${esc(x.name)}${x.id===user.id?" <b>(you)</b>":""}</td><td><b>${x.points}</b></td></tr>`).join("")}</table></div>`:'<span class="m">No scores yet.</span>'}</div>`;
   },
@@ -327,7 +338,32 @@ async function openPaperAnalysis(attemptId){
   }catch(err){ alert(err.message); }
 }
 
+function renderSubmissionReceipt(r, title, backBtn=false){
+  const secs=r.timeTakenSec ?? r.time_taken_sec ?? 0;
+  const attNums=r.attemptedNumbers||[];
+  const skpNums=r.skippedNumbers||[];
+  return `${backBtn?'<button class="o" onclick="cache.paperAnalysis=null;render()">← Back</button>':''}
+  <div class="banner" style="margin-top:${backBtn?12:0}px"><div><h2>✅ Test Submitted Successfully</h2><small>${esc(title)}</small></div></div>
+  <div class="lockbox"><b>Results &amp; Solutions Locked Until Deadline:</b> Total marks, topic-wise analysis, and the official answer key will unlock automatically after <b>${new Date(r.end_at).toLocaleString()}</b>.</div>
+  <div class="g">
+    <div class="c"><small>Total Questions</small><div class="big">${r.totalQuestions ?? (attNums.length+skpNums.length)}</div></div>
+    <div class="c"><small>Attempted</small><div class="big ok">${r.attemptedCount ?? attNums.length}</div></div>
+    <div class="c"><small>Skipped</small><div class="big" style="color:var(--mute)">${r.skippedCount ?? skpNums.length}</div></div>
+    <div class="c"><small>Time Taken</small><div class="big">${Math.floor(secs/60)}m ${secs%60}s</div></div>
+  </div>
+  <div class="c">
+    <h3>Attempted Question Numbers (${attNums.length})</h3>
+    <div class="qchips">${attNums.length?attNums.map(n=>`<span class="qchip att">Q${n}</span>`).join(""):'<span class="m">None attempted</span>'}</div>
+  </div>
+  <div class="c">
+    <h3>Skipped Question Numbers (${skpNums.length})</h3>
+    <div class="qchips">${skpNums.length?skpNums.map(n=>`<span class="qchip skp">Q${n}</span>`).join(""):'<span class="ok">All questions attempted!</span>'}</div>
+  </div>
+  ${backBtn?'':'<button class="b" onclick="S=null;switchTab(\'test\')">Back to Tests</button>'}`;
+}
+
 function renderPaperAnalysis(a){
+  if(!a.released) return renderSubmissionReceipt(a, a.title, true);
   const review=a.review||[];
   const topics=a.topicAnalysis||[];
   const att=(a.correct_count||0)+(a.wrong_count||0);
@@ -340,7 +376,7 @@ function renderPaperAnalysis(a){
     <div class="c"><small>Time Taken</small><div class="big">${Math.floor((a.time_taken_sec||0)/60)}m ${(a.time_taken_sec||0)%60}s</div><small>${new Date(a.created_at).toLocaleString()}</small></div>
   </div>
   <div class="c"><h3>Topic-wise Breakdown</h3>${topics.length?topics.map(t=>`<p style="margin:8px 0 3px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic data.</span>'}</div>
-  <h3>Question-by-Question Review</h3>
+  <h3>Question-by-Question Review &amp; Solutions</h3>
   ${review.map((q,k)=>`<div class="c">
     <small style="color:var(--pw);font-weight:700">${esc(q.topic||"")}</small>
     <div style="white-space:pre-line;margin:4px 0"><b>${k+1}. ${esc(q.text)}</b></div>
@@ -397,6 +433,7 @@ async function fin(auto=false){
 
 function resultView(){
   const r=S.res;
+  if(!r.released) return renderSubmissionReceipt(r, S.t.title, false);
   const att=r.correctCount+r.wrongCount;
   const acc=att?Math.round(r.correctCount/att*100):0;
   return `<h2>Paper Analysis: ${esc(S.t.title)}</h2>

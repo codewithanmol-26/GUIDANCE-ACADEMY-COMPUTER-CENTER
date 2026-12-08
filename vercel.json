@@ -6,6 +6,11 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "backend/server.js" },
+    {
+      "src": "/assets/(.*)",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "dest": "/frontend/assets/$1"
+    },
     { "src": "/student/?$", "dest": "/frontend/student-portal/index.html" },
     { "src": "/teacher/?$", "dest": "/frontend/teacher-panel/index.html" },
     { "src": "/admin/?$", "dest": "/frontend/admin-panel/index.html" },
