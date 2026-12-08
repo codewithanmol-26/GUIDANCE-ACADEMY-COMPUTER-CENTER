@@ -107,19 +107,20 @@ async function api(url, opts={}){
 function logout(){
   token=""; user=null; S=null; clearInterval(iv);
   localStorage.removeItem(TK);
-  render();
+  location.href="/";
 }
 
 async function init(){
-  try{ cache.courses=await api("/api/courses"); }catch{}
-  if(token){
-    try{
-      user=await api("/api/me");
-      if(user.role!=="student"){ authErr="Please use a student account here."; logout(); return; }
-      await loadTabData();
-    }catch{ token=""; localStorage.removeItem(TK); }
+  if(!token){ location.replace("/?login=1"); return; }
+  try{
+    user=await api("/api/me");
+    if(user.role!=="student"){ localStorage.removeItem(TK); location.replace("/?login=1"); return; }
+    await loadTabData();
+    render();
+  }catch{
+    localStorage.removeItem(TK);
+    location.replace("/?login=1");
   }
-  render();
 }
 
 async function loadTabData(){
@@ -160,30 +161,7 @@ const TABS=[["home","🏠","Home"],["att","📅","Attendance"],["test","🧪","T
 
 function render(){
   if(!token || !user){
-    $("#app").innerHTML=`<div class="authwrap"><div class="login">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <img src="/assets/logo.jpg" alt="Logo" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);object-fit:cover">
-        <div><h1 style="font-size:20px;margin:0">Guidance Academy</h1><small>Student Portal</small></div>
-      </div>
-      <div class="tb" style="margin-bottom:16px">
-        <button class="${authMode==="login"?"b":"o"}" style="flex:1" onclick="authMode='login';authErr='';render()">Student Login</button>
-        <button class="${authMode==="signup"?"b":"o"}" style="flex:1" onclick="authMode='signup';authErr='';render()">New Registration</button>
-      </div>
-      ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
-      <form onsubmit="doAuth(event)">
-        ${authMode==="login"
-          ?`<label>Registration Number<input name="reg_no" placeholder="e.g. GACC401" required></label>
-            <label>Password${pw('name="password" minlength="6" required')}</label>`
-          :`<label>Full Name<input name="name" required></label>
-            <label>Registration No. (optional)<input name="reg_no" placeholder="Auto-generated if blank"></label>
-            <label>Phone<input name="phone" type="tel" placeholder="Optional"></label>
-            <label>Email (for password recovery later)<input name="email" type="email" placeholder="Optional"></label>
-            ${cache.courses.length?`<label>Course<select name="course_id"><option value="">Select course</option>${cache.courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>`:""}
-            <label>Password (6+ chars)${pw('name="password" minlength="6" required')}</label>`}
-        <button class="b" style="width:100%;margin-top:6px">${authMode==="login"?"Log in":"Create Student Account"}</button>
-      </form>
-      <p class="m" style="margin-top:16px;text-align:center"><a href="/">← Back to website</a></p>
-    </div></div>`;
+    $("#app").innerHTML=`<div class="authwrap"><div class="login" style="text-align:center"><p class="m">Redirecting to login...</p><a class="b" href="/?login=1">Go to Login</a></div></div>`;
     return;
   }
   const activeTab=TABS.find(t=>t[0]===tab)||TABS[0];

@@ -77,18 +77,20 @@ async function api(url, opts={}){
   return data;
 }
 
-function logout(){ token=""; user=null; localStorage.removeItem(TK); render(); }
+function logout(){ token=""; user=null; localStorage.removeItem(TK); location.href="/"; }
 
 async function init(){
-  if(token){
-    try{
-      user=await api("/api/me");
-      if(!["teacher","admin"].includes(user.role)){ authErr="Teacher or Admin account required."; logout(); return; }
-      courses=await api("/api/courses").catch(()=>[]);
-      await loadTab();
-    }catch{ token=""; localStorage.removeItem(TK); }
+  if(!token){ location.replace("/?login=1"); return; }
+  try{
+    user=await api("/api/me");
+    if(!["teacher","admin"].includes(user.role)){ localStorage.removeItem(TK); location.replace("/?login=1"); return; }
+    courses=await api("/api/courses").catch(()=>[]);
+    await loadTab();
+    render();
+  }catch{
+    localStorage.removeItem(TK);
+    location.replace("/?login=1");
   }
-  render();
 }
 
 async function doLogin(e){
@@ -141,19 +143,7 @@ const ICONS=["🏠","📅","🧪","📊","🗂️","💬"];
 
 function render(){
   if(!token || !user){
-    $("#app").innerHTML=`<div class="authwrap"><div class="login">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-        <img src="/assets/logo.jpg" alt="Logo" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);object-fit:cover">
-        <div><h1 style="font-size:20px;margin:0">Teacher Panel</h1><small>Attendance, Tests, Analysis &amp; Records</small></div>
-      </div>
-      ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
-      <form onsubmit="doLogin(event)">
-        <label>Teacher Code<input name="teacher_code" placeholder="e.g. GAT101" required></label>
-        <label>Password${pw('name="password" required')}</label>
-        <button class="b" style="width:100%;margin-top:6px">Log in</button>
-      </form>
-      <p class="m" style="margin-top:16px;text-align:center"><a href="/">← Back to website</a></p>
-    </div></div>`;
+    $("#app").innerHTML=`<div class="authwrap"><div class="login" style="text-align:center"><p class="m">Redirecting to login...</p><a class="b" href="/?login=1">Go to Login</a></div></div>`;
     return;
   }
   $("#app").innerHTML=`<div class="shell">

@@ -297,15 +297,34 @@ footer{padding:24px 20px;text-align:center;font-size:14px;color:var(--mute);back
 <div class="lmod" id="lmod" hidden onclick="if(event.target===this)closeLogin()">
   <div class="lbox" role="dialog" aria-modal="true" aria-labelledby="ltitle">
     <button class="lclose" type="button" aria-label="Close login" onclick="closeLogin()">&times;</button>
-    <span class="badge">PORTAL ACCESS</span>
+    <span class="badge">GUIDANCE ACADEMY PORTAL</span>
     <h3 id="ltitle">Student &amp; Teacher Login</h3>
-    <p class="note" style="margin:0 0 14px">Enter Student Reg. No. (e.g. <b>GACC401</b>) or Teacher Code (e.g. <b>GAT101</b>).</p>
-    <form id="lform">
-      <input name="login_id" id="lid" placeholder="Reg. No. or Teacher Code" required autocomplete="username">
-      <div class="pw"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-      <p class="lerr" id="lerr" hidden></p>
-      <button class="btn btn-pw" type="submit" id="lsub" style="width:100%">Log in</button>
-    </form>
+    <div class="tb" style="margin:10px 0 14px">
+      <button type="button" class="go" id="ltab1" style="flex:1;padding:8px" onclick="setLTab('login')">Login</button>
+      <button type="button" id="ltab2" style="flex:1;padding:8px" onclick="setLTab('signup')">New Student</button>
+    </div>
+    <div id="lpane_login">
+      <p class="note" style="margin:0 0 12px">Use Student Reg. No. (e.g. <b>GACC401</b>) or Teacher Code (e.g. <b>GAT101</b>).</p>
+      <form id="lform">
+        <input name="login_id" id="lid" placeholder="Reg. No. or Teacher Code" required autocomplete="username">
+        <div class="pw"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <p class="lerr" id="lerr" hidden></p>
+        <button class="btn btn-pw" type="submit" id="lsub" style="width:100%">Log in</button>
+      </form>
+    </div>
+    <div id="lpane_signup" hidden>
+      <p class="note" style="margin:0 0 12px">Register as a new student to access tests &amp; attendance.</p>
+      <form id="sform">
+        <input name="name" placeholder="Full Name" required>
+        <input name="reg_no" placeholder="Reg. No. (auto-generated if blank)">
+        <input name="phone" type="tel" placeholder="Mobile Number (optional)">
+        <input name="email" type="email" placeholder="Email for recovery (optional)">
+        <select name="course_id" id="scourse"><option value="">Select Course (optional)</option></select>
+        <div class="pw"><input name="password" type="password" minlength="6" placeholder="Password (6+ chars)" required><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <p class="lerr" id="serr" hidden></p>
+        <button class="btn btn-pw" type="submit" id="ssub" style="width:100%">Create Student Account</button>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -343,7 +362,7 @@ function en(n){[...c.options].forEach(o=>{if(n.startsWith(o.text.split(" ")[0]))
 cs.oninput=rc;cf.querySelectorAll("button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;cf.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));rc()});rc();
 bl.innerHTML=[["ADCA Morning","8:00 AM","Seats: 12"],["ADCA Evening","4:00 PM","Seats: 8"],["Tally with GST","2:00 PM","Seats: 15"]].map(x=>`<div class="notice"><b>${x[0]}</b><br><small>Batch ${x[1]} · ${x[2]}</small></div>`).join("");
 nl.innerHTML=[["Admissions open for new batches","Latest"],["Weekly MCQ test every Saturday, 10 AM","Latest"]].map(x=>`<div class="notice">${x[0]}<br><small>${x[1]}</small></div>`).join("");
-fetch("/api/courses").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){C=rows.map(r=>({n:r.name,t:r.target||"-",d:r.duration||"-",s:r.subjects||"-",b:r.timings||"-",m:r.mode||"Offline",f:"₹"+(r.fees||0)}));rc()}}).catch(()=>{});
+fetch("/api/courses").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){C=rows.map(r=>({n:r.name,t:r.target||"-",d:r.duration||"-",s:r.subjects||"-",b:r.timings||"-",m:r.mode||"Offline",f:"₹"+(r.fees||0)}));rc();const sc=document.getElementById("scourse");if(sc)sc.innerHTML='<option value="">Select Course (optional)</option>'+rows.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}}).catch(()=>{});
 fetch("/api/notices").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){nl.innerHTML=rows.map(n=>`<div class="notice">${esc(n.title)}<br><small>${new Date(n.created_at).toLocaleDateString()}</small></div>`).join("")}}).catch(()=>{});
 fg.innerHTML=["Faculty 1|ADCA & Computer","Faculty 2|Tally & Coaching"].map(x=>{const[a,b]=x.split("|");return`<div class="card"><div class="avatar">${a.slice(-1)}</div><b>${a}</b><br><small style="color:var(--mute)">${b}</small></div>`}).join("");
 rg.innerHTML=[["500+","Students trained"],["95%","Exam success rate"],["120+","Job placements"]].map(x=>`<div class="card"><div class="big">${x[0]}</div><b>${x[1]}</b></div>`).join("");
@@ -376,8 +395,17 @@ test.innerHTML=`<h3>Result</h3><p><span class="big">${sc}</span> / ${Q.length*4}
 <div class="tb"><button class="go" onclick="intro()">Retake test</button></div>`}
 intro();
 
-const lmod=document.getElementById('lmod'), lerr=document.getElementById('lerr'), lsub=document.getElementById('lsub');
-function openLogin(){ lerr.hidden=true; lmod.hidden=false; document.getElementById('lid').focus(); }
+const lmod=document.getElementById('lmod'), lerr=document.getElementById('lerr'), lsub=document.getElementById('lsub'), serr=document.getElementById('serr'), ssub=document.getElementById('ssub');
+function setLTab(m){
+  const isLogin=m==='login';
+  document.getElementById('lpane_login').hidden=!isLogin;
+  document.getElementById('lpane_signup').hidden=isLogin;
+  document.getElementById('ltab1').className=isLogin?'go':'';
+  document.getElementById('ltab2').className=isLogin?'':'go';
+  document.getElementById('ltitle').textContent=isLogin?'Student & Teacher Login':'New Student Registration';
+  lerr.hidden=true; serr.hidden=true;
+}
+function openLogin(mode='login'){ setLTab(mode); lmod.hidden=false; if(mode==='login') document.getElementById('lid').focus(); }
 function closeLogin(){ lmod.hidden=true; }
 function tpw(b){
   const i=b.previousElementSibling, show=i.type==='password';
@@ -387,19 +415,39 @@ function tpw(b){
     ?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
     :'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 }
+async function postAuth(url, body){
+  const ctrl=new AbortController(), tm=setTimeout(()=>ctrl.abort(), 12000);
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.error||'Request failed');
+    return data;
+  }catch(err){
+    if(err.name==='AbortError') throw new Error('Server timed out. Check database connection.');
+    throw err;
+  }finally{ clearTimeout(tm); }
+}
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !lmod.hidden) closeLogin(); });
 document.getElementById('lform').onsubmit=async e=>{
   e.preventDefault(); lerr.hidden=true; lsub.disabled=true; lsub.textContent='Logging in...';
   const f=Object.fromEntries(new FormData(e.target));
   try{
-    const res=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f)});
-    const data=await res.json().catch(()=>({}));
-    if(!res.ok) throw new Error(data.error||'Invalid credentials');
+    const data=await postAuth('/api/auth/login', f);
     if(data.role==='student'){ localStorage.setItem('ga_student_token', data.token); location.href='/student'; }
     else if(data.role==='teacher'){ localStorage.setItem('ga_teacher_token', data.token); location.href='/teacher'; }
     else throw new Error('Use /admin for admin login');
   }catch(err){ lerr.textContent=err.message; lerr.hidden=false; lsub.disabled=false; lsub.textContent='Log in'; }
 };
+document.getElementById('sform').onsubmit=async e=>{
+  e.preventDefault(); serr.hidden=true; ssub.disabled=true; ssub.textContent='Creating account...';
+  const f=Object.fromEntries(new FormData(e.target));
+  try{
+    const data=await postAuth('/api/auth/signup', f);
+    localStorage.setItem('ga_student_token', data.token);
+    location.href='/student';
+  }catch(err){ serr.textContent=err.message; serr.hidden=false; ssub.disabled=false; ssub.textContent='Create Student Account'; }
+};
+if(location.search.includes('login=1') || location.hash==='#login') openLogin();
 </script>
 </body>
 </html>
