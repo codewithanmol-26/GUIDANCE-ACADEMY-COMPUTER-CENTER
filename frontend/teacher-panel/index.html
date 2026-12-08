@@ -68,9 +68,12 @@ function tpw(b){const i=b.previousElementSibling,s=i.type==='password';i.type=s?
 
 let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
 let courses=[], analysis=null, attData={date:new Date().toISOString().slice(0,10), courseId:"", students:[], summary:[]};
+function toLocalInput(dt){const d=new Date(dt.getTime()-dt.getTimezoneOffset()*60000);return d.toISOString().slice(0,16);}
 let tests=[], testAttempts=null, draft=[];
 let students=[], studentSearch="", studentDetail=null, doubts=[];
-let lib={questions:[], subjects:[], topics:[], sub:'', top:'', qsearch:'', selQ:new Set(), allStu:true, selS:new Set(), stuSearch:''};
+let lib={questions:[], subjects:[], topics:[], sub:'', top:'', qsearch:'', selQ:new Set(), allStu:true, selS:new Set(), stuSearch:'', uploadMode:'single'};
+let testCfg={title:'', courseId:'', minutes:30, marks:1, negative:0, startAt:'', endAt:''};
+function resetTestTimes(){const now=new Date();testCfg.startAt=toLocalInput(now);testCfg.endAt=toLocalInput(new Date(now.getTime()+24*3600*1000));}
 
 async function api(url, opts={}){
   const headers={"Content-Type":"application/json", ...(opts.headers||{})};
@@ -127,11 +130,12 @@ async function loadTab(){
     attData.students=att.students.map(s=>({...s, status:s.status||"present"}));
     attData.summary=sum;
   }else if(tab===2){
-    const [lb, st]=await Promise.all([api("/api/teacher/library"), api("/api/teacher/students")]);
+    const lb=await api("/api/teacher/library");
     lib.questions=lb.questions; lib.subjects=lb.subjects; lib.topics=lb.topics;
-    students=st;
   }else if(tab===3){
-    tests=await api("/api/teacher/tests");
+    const [ts, lb, st]=await Promise.all([api("/api/teacher/tests"), api("/api/teacher/library"), api("/api/teacher/students")]);
+    tests=ts; lib.questions=lb.questions; lib.subjects=lb.subjects; lib.topics=lb.topics; students=st;
+    if(!testCfg.startAt || !testCfg.endAt) resetTestTimes();
   }else if(tab===4){
     analysis=await api("/api/teacher/analysis");
   }else if(tab===5){
@@ -227,18 +231,10 @@ const V=[
     ${tbl(["Date","Total","Present","Late","Absent"], attData.summary.map(r=>[String(r.att_date).slice(0,10), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
 
   ["Library",()=>{
-    const filtered=lib.questions.filter(q=>
-      (!lib.sub || q.subject===lib.sub) &&
-      (!lib.top || q.topic===lib.top) &&
-      (!lib.qsearch || q.text.toLowerCase().includes(lib.qsearch.toLowerCase()) || q.topic.toLowerCase().includes(lib.qsearch.toLowerCase()))
-    );
-    const filteredStu=students.filter(s=>
-      !lib.stuSearch || s.name.toLowerCase().includes(lib.stuSearch.toLowerCase()) || (s.reg_no||"").toLowerCase().includes(lib.stuSearch.toLowerCase())
-    );
     const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
-    return `<h2>Question Library &amp; Paper Builder</h2>
+    return `<h2>Question &amp; Answer Library (${lib.questions.length} Questions)</h2>
     <div class="c">
-      <h3>1. Select Questions from Library (${lib.selQ.size} selected of ${lib.questions.length})</h3>
+      <h3>Browse Questions &amp; Answers</h3>
       <div class="fg">
         <label>Subject<select onchange="lib.sub=this.value;lib.top='';render()">
           <option value="">All Subjects</option>
@@ -248,7 +244,94 @@ const V=[
           <option value="">All Topics</option>
           ${topicsForSub.map(t=>`<option value="${esc(t)}" ${lib.top===t?"selected":""}>${esc(t)}</option>`).join("")}
         </select></label>
-        <label>Search Question<input id="lqsearch" placeholder="Keyword..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('qlistBox').innerHTML=libQHtml()"></label>
+        <label>Search Question<input id="lqsearch" placeholder="Keyword..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('libViewBox').innerHTML=libViewHtml()"></label>
+      </div>
+      <div class="qlist" id="libViewBox">${libViewHtml()}</div>
+    </div>
+
+    <div class="c">
+      <h3>Upload Questions &amp; Answers to Library</h3>
+      <div class="rowbtn" style="margin-bottom:12px">
+        <button type="button" class="${lib.uploadMode==='single'?'b':'o'}" onclick="lib.uploadMode='single';render()">Single Question</button>
+        <button type="button" class="${lib.uploadMode==='bulk'?'b':'o'}" onclick="lib.uploadMode='bulk';render()">Bulk Upload (Text / JSON)</button>
+      </div>
+      ${lib.uploadMode==='single'?`
+      <form onsubmit="addToLibrary(event)">
+        <div class="fg">
+          <label>Subject<input name="subject" value="${esc(lib.sub||'MS Paint')}" required></label>
+          <label>Topic<input name="topic" placeholder="e.g. Topic 1: Intro" required></label>
+        </div>
+        <label>Question (English / Hindi)<textarea name="text" rows="2" required></textarea></label>
+        <div class="fg">
+          <label>Option (a)<input name="o1" required></label>
+          <label>Option (b)<input name="o2" required></label>
+          <label>Option (c)<input name="o3" required></label>
+          <label>Option (d)<input name="o4" required></label>
+        </div>
+        <div class="fg">
+          <label>Correct Answer<select name="correct"><option value="0">(a)</option><option value="1">(b)</option><option value="2">(c)</option><option value="3">(d)</option></select></label>
+          <label>Marks<input name="marks" type="number" value="1"></label>
+          <label>Negative<input name="negative" type="number" value="0"></label>
+        </div>
+        <label>Explanation (optional)<input name="explanation"></label>
+        <button class="b" type="submit">+ Upload to Library</button>
+      </form>`:`
+      <form onsubmit="bulkUploadLibrary(event)">
+        <div class="fg">
+          <label>Default Subject<input name="subject" value="${esc(lib.sub||'Computer')}" required></label>
+          <label>Default Topic<input name="topic" value="General" required></label>
+        </div>
+        <label>Paste Lines (Format: <code>Question | OptA | OptB | OptC | OptD | a/b/c/d</code> per line, or JSON array)
+        <textarea name="bulk" rows="6" placeholder="What is CPU? | Brain | Monitor | Mouse | Keyboard | a" required></textarea></label>
+        <button class="b" type="submit">Upload All Questions</button>
+      </form>`}
+    </div>`;
+  }],
+
+  ["Tests",()=>{
+    if(testAttempts){
+      return `<button class="o" onclick="testAttempts=null;render()">← Back to Tests</button>
+      <h2 style="margin-top:12px">Attempts: ${esc(testAttempts.title)}</h2>
+      ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", new Date(a.created_at).toLocaleDateString()]))}`;
+    }
+    const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
+    return `<h2>Published Tests</h2>
+    ${tbl(["Title","Course","Qs","Duration","Start Time","Closing Time","Students","Attempts","Avg %","Actions"], tests.map(t=>[
+      esc(t.title), esc(t.course_name||"All"), t.questions, t.minutes+"m",
+      t.start_at ? new Date(t.start_at).toLocaleString() : "-",
+      t.end_at ? new Date(t.end_at).toLocaleString() : "-",
+      t.all_students ? "All" : `${t.assigned_count} selected`,
+      t.attempts, t.avg_pct+"%",
+      `<div class="rowbtn"><button class="o" onclick="viewAttempts(${t.id},'${esc(t.title)}')">Attempts</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>`
+    ]))}
+
+    <h2>Create &amp; Schedule Test</h2>
+    <div class="c">
+      <h3>1. Paper Details, Time Period &amp; Closing Deadline</h3>
+      <div class="fg">
+        <label>Paper Title<input id="lt" placeholder="e.g. MS Paint Online Test" value="${esc(testCfg.title)}" oninput="testCfg.title=this.value"></label>
+        <label>Course (optional)<select id="lc" onchange="testCfg.courseId=this.value"><option value="">All Courses</option>${courses.map(c=>`<option value="${c.id}" ${testCfg.courseId==c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
+        <label>Time Period for Paper (Minutes)<input id="lmn" type="number" min="1" value="${testCfg.minutes}" oninput="testCfg.minutes=this.value"></label>
+        <label>Marks per Question<input id="lmq" type="number" min="1" value="${testCfg.marks}" oninput="testCfg.marks=this.value"></label>
+        <label>Negative Marks per Wrong<input id="lnq" type="number" min="0" value="${testCfg.negative}" oninput="testCfg.negative=this.value"></label>
+        <label>Start Time (Default: Now)<input id="lst" type="datetime-local" value="${esc(testCfg.startAt)}" onchange="testCfg.startAt=this.value"></label>
+        <label>Closing Time (Cant be given after)<input id="len" type="datetime-local" value="${esc(testCfg.endAt)}" onchange="testCfg.endAt=this.value"></label>
+      </div>
+      <button type="button" class="o" style="font-size:12.5px;padding:6px 10px" onclick="resetTestTimes();render()">↻ Reset Start/Close to Default (Now → +24h)</button>
+    </div>
+
+    <div class="c">
+      <h3>2. Select Questions from Library (${lib.selQ.size} selected)</h3>
+      <div class="fg">
+        <label>Subject<select onchange="lib.sub=this.value;lib.top='';render()">
+          <option value="">All Subjects</option>
+          ${lib.subjects.map(s=>`<option value="${esc(s)}" ${lib.sub===s?"selected":""}>${esc(s)}</option>`).join("")}
+        </select></label>
+        <label>Topic<select onchange="lib.top=this.value;render()">
+          <option value="">All Topics</option>
+          ${topicsForSub.map(t=>`<option value="${esc(t)}" ${lib.top===t?"selected":""}>${esc(t)}</option>`).join("")}
+        </select></label>
+        <label>Search Question<input placeholder="Keyword..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('qlistBox').innerHTML=libQHtml()"></label>
       </div>
       <div class="rowbtn" style="margin-bottom:10px">
         <button class="o" type="button" onclick="libSelectAll(true)">Select All Visible</button>
@@ -260,7 +343,27 @@ const V=[
     </div>
 
     <div class="c">
-      <h3>2. Select Students</h3>
+      <h3>3. Or Add Custom Questions (${draft.length} added)</h3>
+      ${draft.length?`<ol>${draft.map((q,i)=>`<li>${esc(q.text)} <small>(${esc(q.topic)})</small> <button class="o d" style="padding:2px 8px" onclick="draft.splice(${i},1);render()">×</button></li>`).join("")}</ol>`:""}
+      <form onsubmit="addQuestion(event)">
+        <label>Question<input name="text" required></label>
+        <div class="fg">
+          <label>Option A<input name="o1" required></label>
+          <label>Option B<input name="o2" required></label>
+          <label>Option C<input name="o3" required></label>
+          <label>Option D<input name="o4" required></label>
+        </div>
+        <div class="fg">
+          <label>Correct Option<select name="correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+          <label>Topic<input name="topic" placeholder="e.g. Hardware" required></label>
+        </div>
+        <label>Explanation (optional)<input name="explanation"></label>
+        <button class="o" type="submit">+ Add Custom Question</button>
+      </form>
+    </div>
+
+    <div class="c">
+      <h3>4. Select Students</h3>
       <div class="rowbtn" style="margin-bottom:8px">
         <button type="button" class="${lib.allStu?"b":"o"}" onclick="lib.allStu=true;render()">All Students (${students.length})</button>
         <button type="button" class="${!lib.allStu?"b":"o"}" onclick="lib.allStu=false;render()">Select Specific Students (${lib.selS.size})</button>
@@ -272,88 +375,10 @@ const V=[
           <button type="button" class="o d" onclick="lib.selS.clear();render()">Clear</button>
         </div>
         <div class="stulist" id="stuListBox">${libSHtml()}</div>
-      `:`<p class="m" style="margin:4px 0">Paper will be available to all enrolled students (or filter by course below).</p>`}
-    </div>
-
-    <div class="c">
-      <h3>3. Paper Timing, Marks &amp; Closing Deadline</h3>
-      <div class="fg">
-        <label>Paper Title<input id="lt" placeholder="e.g. MS Paint Practice Test" value="${esc(lib.sub?lib.sub+' Online Test':'MS Paint Online Test')}"></label>
-        <label>Course (optional)<select id="lc"><option value="">All Courses</option>${courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
-        <label>Time Period for Paper (Minutes)<input id="lmn" type="number" min="1" value="30"></label>
-        <label>Marks per Question<input id="lmq" type="number" min="1" value="1"></label>
-        <label>Negative Marks per Wrong<input id="lnq" type="number" min="0" value="0"></label>
-        <label>Available From (optional)<input id="lst" type="datetime-local"></label>
-        <label>Closing Deadline (Cant be given after)<input id="len" type="datetime-local"></label>
-      </div>
-      <button class="b" style="margin-top:6px" onclick="publishFromLibrary()">Publish Paper to Selected Students (${lib.selQ.size} Qs)</button>
-    </div>
-
-    <form class="c" onsubmit="addToLibrary(event)">
-      <h3>Add New Question to Library</h3>
-      <div class="fg">
-        <label>Subject<input name="subject" value="MS Paint" required></label>
-        <label>Topic<input name="topic" placeholder="e.g. Topic 1: Intro" required></label>
-      </div>
-      <label>Question (English / Hindi)<textarea name="text" rows="2" required></textarea></label>
-      <div class="fg">
-        <label>Option (a)<input name="o1" required></label>
-        <label>Option (b)<input name="o2" required></label>
-        <label>Option (c)<input name="o3" required></label>
-        <label>Option (d)<input name="o4" required></label>
-      </div>
-      <div class="fg">
-        <label>Correct Answer<select name="correct"><option value="0">(a)</option><option value="1">(b)</option><option value="2">(c)</option><option value="3">(d)</option></select></label>
-        <label>Marks<input name="marks" type="number" value="1"></label>
-        <label>Negative<input name="negative" type="number" value="0"></label>
-      </div>
-      <button class="o" type="submit">+ Save Question to Library</button>
-    </form>`;
-  }],
-
-  ["Tests",()=>{
-    if(testAttempts){
-      return `<button class="o" onclick="testAttempts=null;render()">← Back to Tests</button>
-      <h2 style="margin-top:12px">Attempts: ${esc(testAttempts.title)}</h2>
-      ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", new Date(a.created_at).toLocaleDateString()]))}`;
-    }
-    return `<h2>Tests</h2>
-    ${tbl(["Title","Course","Questions","Duration","Closing Time","Assigned","Attempts","Avg %","Actions"], tests.map(t=>[
-      esc(t.title), esc(t.course_name||"All"), t.questions, t.minutes+"m",
-      t.end_at ? new Date(t.end_at).toLocaleString() : "No limit",
-      t.all_students ? "All" : `${t.assigned_count} student(s)`,
-      t.attempts, t.avg_pct+"%",
-      `<div class="rowbtn"><button class="o" onclick="viewAttempts(${t.id},'${esc(t.title)}')">Attempts</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>`
-    ]))}
-    <h2>Create New Test</h2>
-    <div class="c">
-      <div class="fg">
-        <label>Title<input id="tt" placeholder="e.g. ADCA Module 1 Test"></label>
-        <label>Course<select id="tc"><option value="">All Students</option>${courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
-        <label>Duration (minutes)<input id="tmn" type="number" value="15"></label>
-      </div>
-      <p class="m"><b>${draft.length}</b> question(s) added to draft</p>
-      ${draft.length?`<ol>${draft.map((q,i)=>`<li>${esc(q.text)} <small>(${esc(q.topic)})</small> <button class="o d" style="padding:2px 8px" onclick="draft.splice(${i},1);render()">×</button></li>`).join("")}</ol>`:""}
-    </div>
-    <form class="c" onsubmit="addQuestion(event)">
-      <h3>Add Question</h3>
-      <label>Question<input name="text" required></label>
-      <div class="fg">
-        <label>Option A<input name="o1" required></label>
-        <label>Option B<input name="o2" required></label>
-        <label>Option C<input name="o3" required></label>
-        <label>Option D<input name="o4" required></label>
-      </div>
-      <div class="fg">
-        <label>Correct Option<select name="correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
-        <label>Topic<input name="topic" placeholder="e.g. Hardware" required></label>
-        <label>Marks<input name="marks" type="number" value="4"></label>
-        <label>Negative<input name="negative" type="number" value="1"></label>
-      </div>
-      <label>Explanation (optional)<input name="explanation"></label>
-      <button class="o" type="submit">+ Add Question to Draft</button>
-    </form>
-    <button class="b" onclick="publishTest()">Publish Test</button>`;
+      `:`<p class="m" style="margin:4px 0">Paper will be available to all enrolled students (or filtered by Course if chosen above).</p>`}
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <button class="b" onclick="publishTestUnified()">Publish Test (${lib.selQ.size + draft.length} Questions)</button>
+    </div>`;
   }],
 
   ["Analysis",()=>{
@@ -435,20 +460,10 @@ function addQuestion(e){
   draft.push({
     text:f.text, options:[f.o1,f.o2,f.o3,f.o4],
     correct:Number(f.correct), topic:f.topic,
-    marks:Number(f.marks)||4, negative:Number(f.negative??1),
+    marks:Number(testCfg.marks)||1, negative:Number(testCfg.negative)||0,
     explanation:f.explanation||""
   });
   render();
-}
-
-async function publishTest(){
-  const title=$("#tt").value.trim(), minutes=Number($("#tmn").value)||15, course_id=$("#tc").value||null;
-  if(!title || !draft.length) return alert("Enter a test title and add at least one question.");
-  try{
-    await api("/api/teacher/tests",{method:"POST",body:JSON.stringify({title,minutes,course_id,questions:draft})});
-    draft=[]; await loadTab(); render();
-    alert("Test published!");
-  }catch(err){ alert(err.message); }
 }
 
 async function viewAttempts(id, title){
@@ -507,29 +522,75 @@ function libPickRandom(n){
   const shuffled=[...pool].sort(()=>Math.random()-0.5).slice(0,n);
   lib.selQ.clear(); shuffled.forEach(q=>lib.selQ.add(q.id)); render();
 }
-async function publishFromLibrary(){
-  const title=$("#lt").value.trim();
+function libViewHtml(){
+  const filtered=lib.questions.filter(q=>
+    (!lib.sub || q.subject===lib.sub) &&
+    (!lib.top || q.topic===lib.top) &&
+    (!lib.qsearch || q.text.toLowerCase().includes(lib.qsearch.toLowerCase()) || q.topic.toLowerCase().includes(lib.qsearch.toLowerCase()))
+  );
+  return filtered.length?filtered.map((q,i)=>`<div class="qitem" style="justify-content:space-between">
+    <div>
+      <small style="color:var(--pw);font-weight:700">#${i+1} · ${esc(q.subject)} · ${esc(q.topic)}</small><br>
+      <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
+      <small>${q.options.map((o,k)=>`(${"abcd"[k]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
+      <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
+    </div>
+    <button class="o d" style="padding:5px 10px;font-size:12.5px;flex:none" onclick="delLibQ(${q.id})">Delete</button>
+  </div>`).join(""):'<p class="m" style="padding:12px">No questions match this filter.</p>';
+}
+async function delLibQ(id){
+  if(!confirm("Delete this question from Library?")) return;
+  try{ await api(`/api/teacher/library/${id}`,{method:"DELETE"}); lib.selQ.delete(id); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function bulkUploadLibrary(e){
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  const raw=f.bulk.trim();
+  let items=[];
+  try{
+    if(raw.startsWith('[')){
+      items=JSON.parse(raw);
+    }else{
+      items=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(line=>{
+        const parts=line.split('|').map(x=>x.trim());
+        if(parts.length<6) throw new Error('Invalid line: '+line);
+        const ans='abcd'.indexOf(parts[5].toLowerCase());
+        if(ans<0) throw new Error('Answer must be a, b, c, or d in: '+line);
+        return {subject:f.subject, topic:f.topic, text:parts[0], options:parts.slice(1,5), correct:ans, marks:1, negative:0};
+      });
+    }
+    const r=await api("/api/teacher/library",{method:"POST",body:JSON.stringify({items})});
+    e.target.reset();
+    await loadTab(); render();
+    alert(`Uploaded ${r.count || items.length} question(s) to Library!`);
+  }catch(err){ alert(err.message); }
+}
+async function publishTestUnified(){
+  const title=($("#lt").value||"").trim();
   const minutes=Number($("#lmn").value)||30;
   const marks_per_q=Number($("#lmq").value)||1;
   const negative_per_q=Number($("#lnq").value)||0;
   const course_id=$("#lc").value||null;
-  const start_at=$("#lst").value||null;
-  const end_at=$("#len").value||null;
+  const startRaw=$("#lst").value;
+  const endRaw=$("#len").value;
   if(!title) return alert("Enter a paper title.");
-  if(!lib.selQ.size) return alert("Select at least one question from the Library.");
+  if(!lib.selQ.size && !draft.length) return alert("Select questions from Library or add a custom question.");
   if(!lib.allStu && !lib.selS.size) return alert("Select at least one student, or choose All Students.");
-  if(start_at && end_at && new Date(end_at)<=new Date(start_at)) return alert("Closing deadline must be after Start time.");
+  const start_at=startRaw ? new Date(startRaw).toISOString() : new Date().toISOString();
+  const end_at=endRaw ? new Date(endRaw).toISOString() : new Date(new Date(start_at).getTime()+24*3600*1000).toISOString();
+  if(new Date(end_at)<=new Date(start_at)) return alert("Closing time must be after Start time.");
   try{
     await api("/api/teacher/tests",{
       method:"POST",
       body:JSON.stringify({
-        title, subject:lib.sub||"MS Paint", course_id, minutes, marks_per_q, negative_per_q,
-        start_at, end_at, all_students:lib.allStu, student_ids:[...lib.selS], question_ids:[...lib.selQ]
+        title, subject:lib.sub||"General", course_id, minutes, marks_per_q, negative_per_q,
+        start_at, end_at, all_students:lib.allStu, student_ids:[...lib.selS],
+        question_ids:[...lib.selQ], questions:draft
       })
     });
-    lib.selQ.clear(); lib.selS.clear();
-    alert("Test published to students!");
-    switchTab(3);
+    lib.selQ.clear(); lib.selS.clear(); draft=[]; testCfg.title=''; resetTestTimes();
+    await loadTab(); render();
+    alert("Test published!");
   }catch(err){ alert(err.message); }
 }
 async function addToLibrary(e){

@@ -503,15 +503,20 @@ app.get('/api/teacher/library', teacher, wrap(async (req, res) => {
 }));
 
 app.post('/api/teacher/library', teacher, wrap(async (req, res) => {
-  const { subject, topic, text, options, correct, marks, negative, explanation } = req.body;
-  if (!subject || !topic || !text || !Array.isArray(options) || options.length < 2) {
-    return bad(res, 'Subject, topic, question text, and options are required');
+  const items = Array.isArray(req.body.items) ? req.body.items : [req.body];
+  const inserted = [];
+  for (const x of items) {
+    const { subject, topic, text, options, correct, marks, negative, explanation } = x;
+    if (!subject || !topic || !text || !Array.isArray(options) || options.length < 2) {
+      return bad(res, 'Subject, topic, question text, and options are required');
+    }
+    const row = (await q(
+      'INSERT INTO question_bank(subject,topic,text,options,correct,marks,negative,explanation,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
+      [subject.trim(), topic.trim(), text.trim(), JSON.stringify(options), Number(correct) || 0, Number(marks) || 1, Number(negative ?? 0), explanation || '', req.user.id]
+    )).rows[0];
+    inserted.push(row);
   }
-  const row = (await q(
-    'INSERT INTO question_bank(subject,topic,text,options,correct,marks,negative,explanation,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
-    [subject.trim(), topic.trim(), text.trim(), JSON.stringify(options), Number(correct) || 0, Number(marks) || 1, Number(negative ?? 0), explanation || '', req.user.id]
-  )).rows[0];
-  res.json(row);
+  res.json(Array.isArray(req.body.items) ? { count: inserted.length, items: inserted } : inserted[0]);
 }));
 
 app.delete('/api/teacher/library/:id', teacher, wrap(async (req, res) => {
@@ -531,6 +536,12 @@ app.post('/api/teacher/tests', teacher, wrap(async (req, res) => {
     const mpq = marks_per_q !== undefined ? Number(marks_per_q) : (hasBank ? 1 : 4);
     const npq = negative_per_q !== undefined ? Number(negative_per_q) : (hasBank ? 0 : 1);
     const forAll = all_students !== false;
+    const startDt = start_at ? new Date(start_at) : new Date();
+    const endDt = end_at ? new Date(end_at) : new Date(startDt.getTime() + 24 * 60 * 60 * 1000);
+    if (endDt <= startDt) {
+      await client.query('ROLLBACK');
+      return bad(res, 'Closing time must be after starting time');
+    }
     const t = (await client.query(
       'INSERT INTO tests(course_id,subject,title,minutes,start_at,end_at,marks_per_q,negative_per_q,all_students,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id',
       [
@@ -538,8 +549,8 @@ app.post('/api/teacher/tests', teacher, wrap(async (req, res) => {
         subject || null,
         title.trim(),
         Number(minutes) || 30,
-        start_at ? new Date(start_at).toISOString() : null,
-        end_at ? new Date(end_at).toISOString() : null,
+        startDt.toISOString(),
+        endDt.toISOString(),
         mpq,
         npq,
         forAll,
