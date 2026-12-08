@@ -330,7 +330,7 @@ app.patch('/api/me', auth, wrap(async (req, res) => {
         qualification=COALESCE($7,qualification),
         subject_specialty=COALESCE($8,subject_specialty)
        WHERE id=$9
-       RETUR id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,created_at`,
+       RETURNING id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,created_at`,
       [
         name ? name.trim() : null,
         email ? email.trim().toLowerCase() : null,
@@ -1081,12 +1081,16 @@ if (!process.env.VERCEL) {
 // ---------- errors ----------
 app.use((err, req, res, next) => {
   console.error(err);
+  if (!process.env.DATABASE_URL) return res.status(500).json({ error: 'DATABASE_URL is not configured' });
+  if (!process.env.JWT_SECRET) return res.status(500).json({ error: 'JWT_SECRET is not configured' });
   if (err.code === '28P01') return res.status(500).json({ error: 'Database authentication failed (28P01) - check DATABASE_URL password' });
   if (err.code === '42703' || err.code === '42P01') return res.status(500).json({ error: 'Database schema needs update (run schema.sql)' });
-  if (['ETIMEDOUT', 'ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET'].includes(err.code)) {
-    return res.status(500).json({ error: 'Database connection failed (' + err.code + ')' });
+  if (err.code === '22P02') return res.status(400).json({ error: 'Invalid input format' });
+  if (err.code === '23503' || err.code === '23502') return res.status(400).json({ error: 'Missing or invalid required field' });
+  if (['ETIMEDOUT', 'ENOTFOUND', 'ECONNREFUSED', 'ECONNRESET', 'EPIPE', '57P01'].includes(err.code) || /connection/i.test(err.message || '')) {
+    return res.status(503).json({ error: 'Database temporarily unavailable (' + (err.code || 'conn') + '). Please retry.' });
   }
-  res.status(500).json({ error: 'Server error' });
+  res.status(err.status || 500).json({ error: err.message || 'Request failed' });
 });
 
 if (!process.env.VERCEL) {
