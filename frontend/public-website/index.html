@@ -361,13 +361,35 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
       <button type="button" id="ltab2" style="flex:1;padding:8px" onclick="setLTab('signup')">New Student</button>
     </div>
     <div id="lpane_login">
-      <p class="note" style="margin:0 0 12px">Use Student Reg. No. (e.g. <b>GACC401</b>) or Teacher Code (e.g. <b>GAT101</b>).</p>
+      <p class="note" style="margin:0 0 12px">Use Student Reg. No. (e.g. <b>GACC401</b>), Teacher Code (e.g. <b>GAT101</b>), or Email.</p>
+      <p id="lok" hidden style="background:#ECFDF3;color:#027A48;border:1px solid #A6F4C5;padding:9px 12px;border-radius:10px;font-size:13.5px;font-weight:600;margin:0 0 10px"></p>
       <form id="lform">
-        <input name="login_id" id="lid" placeholder="Reg. No. or Teacher Code" required autocomplete="username">
+        <input name="login_id" id="lid" placeholder="Reg. No., Teacher Code, or Email" required autocomplete="username">
         <div class="pw"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <p class="lerr" id="lerr" hidden></p>
         <button class="btn btn-pw" type="submit" id="lsub" style="width:100%">Log in</button>
+        <button type="button" onclick="setLTab('forgot')" style="background:none;border:0;color:var(--pw);font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;padding:2px;text-align:center">Forgot Password? Reset with Email OTP</button>
       </form>
+    </div>
+    <div id="lpane_forgot" hidden>
+      <p class="note" style="margin:0 0 12px">Enter the email saved on your account to receive a 6-digit OTP.</p>
+      <form id="fstep1">
+        <input id="femail" name="email" type="email" placeholder="Registered Email Address" required autocomplete="email">
+        <p class="lerr" id="ferr1" hidden></p>
+        <button class="btn btn-pw" type="submit" id="fsub1" style="width:100%">Send OTP</button>
+      </form>
+      <form id="fstep2" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;background:var(--pw-soft);padding:8px 12px;border-radius:10px">
+          <span>OTP sent to <b id="fshowmail"></b></span>
+          <button type="button" onclick="resetForgotStep()" style="background:none;border:0;color:var(--pw);font:700 12.5px inherit;cursor:pointer">Change</button>
+        </div>
+        <input id="fotp" name="otp" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="Enter 6-digit OTP" required autocomplete="one-time-code">
+        <div class="pw"><input name="new_password" type="password" minlength="6" placeholder="New Password (6+ chars)" required autocomplete="new-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <p class="lerr" id="ferr2" hidden></p>
+        <button class="btn btn-pw" type="submit" id="fsub2" style="width:100%">Verify OTP &amp; Reset Password</button>
+        <button type="button" id="fresend" onclick="resendOtp()" class="btn btn-out" style="width:100%;padding:9px;font-size:13.5px">Resend OTP</button>
+      </form>
+      <button type="button" onclick="setLTab('login')" style="background:none;border:0;color:var(--mute);font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;margin-top:10px;width:100%;text-align:center">&larr; Back to Login</button>
     </div>
     <div id="lpane_signup" hidden>
       <p class="note" style="margin:0 0 12px">Register as a new student to access tests &amp; attendance.</p>
@@ -455,15 +477,44 @@ test.innerHTML=`<h3>Result</h3><p><span class="big">${sc}</span> / ${Q.length*4}
 <div class="tb"><button class="go" onclick="intro()">Retake test</button></div>`}
 intro();
 
-const lmod=document.getElementById('lmod'), lerr=document.getElementById('lerr'), lsub=document.getElementById('lsub'), serr=document.getElementById('serr'), ssub=document.getElementById('ssub');
+const lmod=document.getElementById('lmod'), lerr=document.getElementById('lerr'), lok=document.getElementById('lok'), lsub=document.getElementById('lsub'), serr=document.getElementById('serr'), ssub=document.getElementById('ssub');
+const fstep1=document.getElementById('fstep1'), fstep2=document.getElementById('fstep2'), ferr1=document.getElementById('ferr1'), ferr2=document.getElementById('ferr2'), fsub1=document.getElementById('fsub1'), fsub2=document.getElementById('fsub2'), fresend=document.getElementById('fresend');
+let resendLeft=0, resendIv=null, forgotAddr='';
+
+function startCooldown(sec=30){
+  clearInterval(resendIv);
+  resendLeft=Math.max(1, Number(sec)||30);
+  const tick=()=>{
+    if(resendLeft>0){
+      fresend.disabled=true;
+      fresend.textContent=`Resend OTP in ${resendLeft}s`;
+      resendLeft--;
+    }else{
+      clearInterval(resendIv);
+      fresend.disabled=false;
+      fresend.textContent='Resend OTP';
+    }
+  };
+  tick();
+  resendIv=setInterval(tick, 1000);
+}
+function resetForgotStep(){
+  clearInterval(resendIv);
+  fstep1.hidden=false; fstep2.hidden=true;
+  ferr1.hidden=true; ferr2.hidden=true;
+  document.getElementById('femail').focus();
+}
 function setLTab(m){
-  const isLogin=m==='login';
+  const isLogin=m==='login', isSign=m==='signup', isForgot=m==='forgot';
   document.getElementById('lpane_login').hidden=!isLogin;
-  document.getElementById('lpane_signup').hidden=isLogin;
+  document.getElementById('lpane_signup').hidden=!isSign;
+  document.getElementById('lpane_forgot').hidden=!isForgot;
   document.getElementById('ltab1').className=isLogin?'go':'';
-  document.getElementById('ltab2').className=isLogin?'':'go';
-  document.getElementById('ltitle').textContent=isLogin?'Student & Teacher Login':'New Student Registration';
-  lerr.hidden=true; serr.hidden=true;
+  document.getElementById('ltab2').className=isSign?'go':'';
+  document.getElementById('ltitle').textContent=isForgot?'Reset Password':(isSign?'New Student Registration':'Student & Teacher Login');
+  lerr.hidden=true; serr.hidden=true; ferr1.hidden=true; ferr2.hidden=true;
+  if(!isLogin) lok.hidden=true;
+  if(isForgot) document.getElementById(fstep2.hidden?'femail':'fotp').focus();
 }
 function openLogin(mode='login'){ setLTab(mode); lmod.hidden=false; if(mode==='login') document.getElementById('lid').focus(); }
 function closeLogin(){ lmod.hidden=true; }
@@ -480,7 +531,7 @@ async function postAuth(url, body){
   try{
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
     const data=await res.json().catch(()=>({}));
-    if(!res.ok) throw new Error(data.error||'Request failed');
+    if(!res.ok){ const e=new Error(data.error||'Request failed'); Object.assign(e, data); throw e; }
     return data;
   }catch(err){
     if(err.name==='AbortError') throw new Error('Server timed out. Check database connection.');
@@ -489,7 +540,7 @@ async function postAuth(url, body){
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !lmod.hidden) closeLogin(); });
 document.getElementById('lform').onsubmit=async e=>{
-  e.preventDefault(); lerr.hidden=true; lsub.disabled=true; lsub.textContent='Logging in...';
+  e.preventDefault(); lerr.hidden=true; lok.hidden=true; lsub.disabled=true; lsub.textContent='Logging in...';
   const f=Object.fromEntries(new FormData(e.target));
   try{
     const data=await postAuth('/api/auth/login', f);
@@ -506,6 +557,49 @@ document.getElementById('sform').onsubmit=async e=>{
     localStorage.setItem('ga_student_token', data.token);
     location.href='/student';
   }catch(err){ serr.textContent=err.message; serr.hidden=false; ssub.disabled=false; ssub.textContent='Create Student Account'; }
+};
+fstep1.onsubmit=async e=>{
+  e.preventDefault(); ferr1.hidden=true; fsub1.disabled=true; fsub1.textContent='Sending OTP...';
+  forgotAddr=document.getElementById('femail').value.trim();
+  try{
+    const data=await postAuth('/api/auth/forgot-password', { email: forgotAddr });
+    document.getElementById('fshowmail').textContent=forgotAddr;
+    fstep1.hidden=true; fstep2.hidden=false;
+    startCooldown(data.cooldown||30);
+    document.getElementById('fotp').focus();
+  }catch(err){
+    if(err.retryAfter){
+      document.getElementById('fshowmail').textContent=forgotAddr;
+      fstep1.hidden=true; fstep2.hidden=false;
+      startCooldown(err.retryAfter);
+      ferr2.textContent=err.message; ferr2.hidden=false;
+    }else{
+      ferr1.textContent=err.message; ferr1.hidden=false;
+    }
+  }finally{ fsub1.disabled=false; fsub1.textContent='Send OTP'; }
+};
+async function resendOtp(){
+  ferr2.hidden=true; fresend.disabled=true; fresend.textContent='Sending...';
+  try{
+    const data=await postAuth('/api/auth/forgot-password', { email: forgotAddr });
+    startCooldown(data.cooldown||30);
+  }catch(err){
+    ferr2.textContent=err.message; ferr2.hidden=false;
+    if(err.retryAfter) startCooldown(err.retryAfter);
+    else{ fresend.disabled=false; fresend.textContent='Resend OTP'; }
+  }
+}
+fstep2.onsubmit=async e=>{
+  e.preventDefault(); ferr2.hidden=true; fsub2.disabled=true; fsub2.textContent='Resetting...';
+  const f=Object.fromEntries(new FormData(e.target));
+  try{
+    const data=await postAuth('/api/auth/reset-password', { email: forgotAddr, otp: f.otp, new_password: f.new_password });
+    resetForgotStep(); fstep2.reset();
+    setLTab('login');
+    if(data.login_id) document.getElementById('lid').value=data.login_id;
+    lok.textContent=data.message||'Password reset successful! Log in now.'; lok.hidden=false;
+  }catch(err){ ferr2.textContent=err.message; ferr2.hidden=false; }
+  finally{ fsub2.disabled=false; fsub2.textContent='Verify OTP & Reset Password'; }
 };
 if(location.search.includes('login=1') || location.hash==='#login') openLogin();
 </script>

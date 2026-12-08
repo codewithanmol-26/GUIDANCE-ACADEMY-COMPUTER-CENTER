@@ -161,7 +161,19 @@ CREATE TABLE IF NOT EXISTS doubts (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_otps (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  otp_hash TEXT NOT NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
 -- Performance indexes for auth, portals, tests, and analytics
+CREATE INDEX IF NOT EXISTS idx_reset_otps_email_created ON password_reset_otps (LOWER(email), created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_users_upper_reg ON users (UPPER(reg_no)) WHERE reg_no IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_users_upper_tcode ON users (UPPER(teacher_code)) WHERE teacher_code IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users (LOWER(email)) WHERE email IS NOT NULL;

@@ -1,5 +1,6 @@
 require('dotenv').config();
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -27,8 +28,44 @@ app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 400, validate: false }));
 const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, validate: false, message: { error: 'Too many attempts. Try later.' } });
+const otpLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, validate: false, message: { error: 'Too many OTP requests. Please wait 15 minutes.' } });
 
 // ---------- helpers ----------
+const escHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hashOtp = (email, otp) => crypto.createHmac('sha256', process.env.JWT_SECRET || 'ga-otp-secret').update(String(email).toLowerCase() + ':' + String(otp).trim()).digest('hex');
+
+async function sendOtpEmail({ to, name, otp, loginId }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    const err = new Error('Email service not configured. Add RESEND_API_KEY in environment variables.');
+    err.status = 503;
+    throw err;
+  }
+  const from = process.env.MAIL_FROM || 'Guidance Academy <noreply@anmol.website>';
+  const html = `
+    <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #E4E7EC;border-radius:14px;background:#FFFFFF;color:#1B2124">
+      <h2 style="margin:0 0 8px;color:#5A4BDA">Guidance Academy &amp; Computer Center</h2>
+      <p style="margin:0 0 16px;color:#5A6475;font-size:14px">Password Reset Verification</p>
+      <p style="margin:0 0 12px">Hello <b>${escHtml(name || 'User')}</b>,</p>
+      <p style="margin:0 0 16px">Use this 6-digit OTP to reset the password for your account${loginId ? ` (<b>${escHtml(loginId)}</b>)` : ''}:</p>
+      <div style="background:#F1EFFF;border:1px dashed #5A4BDA;border-radius:12px;padding:16px;text-align:center;font-size:30px;font-weight:800;letter-spacing:8px;color:#4335B8;margin:16px 0">${otp}</div>
+      <p style="margin:0 0 8px;font-size:13.5px;color:#5A6475">This OTP is valid for <b>10 minutes</b>. Do not share it with anyone.</p>
+      <p style="margin:0;font-size:12.5px;color:#94A3B8">If you did not request a password reset, you can safely ignore this email.</p>
+    </div>`;
+  const text = `Hello ${name || 'User'},\n\nYour Guidance Academy password reset OTP is: ${otp}\nValid for 10 minutes.${loginId ? ` Account ID: ${loginId}` : ''}\n\nIf you did not request this, ignore this email.`;
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to: [to], subject: `${otp} is your Guidance Academy Password Reset OTP`, html, text })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || data.error || 'Failed to send OTP email via Resend');
+    err.status = 502;
+    throw err;
+  }
+  return data;
+}
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const sign = u => jwt.sign({ id: u.id, role: u.role, name: u.name }, process.env.JWT_SECRET, { expiresIn: '7d' });
 const auth = (req, res, next) => {
@@ -191,6 +228,85 @@ async function doLogin(req, res, allowed) {
 }
 app.post('/api/auth/login', loginLimit, wrap((req, res) => doLogin(req, res, ['student', 'teacher'])));
 app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin'])));
+
+app.post('/api/auth/forgot-password', otpLimit, wrap(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!okEmail(email)) return bad(res, 'Please enter a valid email address');
+  const u = (await q('SELECT id,name,email,role,reg_no,teacher_code FROM users WHERE LOWER(email)=$1', [email])).rows[0];
+  if (!u) return res.status(404).json({ error: 'No account found with this email. Log in and add your email in Profile, or contact Admin.' });
+
+  const lastOtp = (await q(
+    'SELECT created_at FROM password_reset_otps WHERE user_id=$1 AND used_at IS NULL ORDER BY id DESC LIMIT 1',
+    [u.id]
+  )).rows[0];
+  if (lastOtp) {
+    const elapsedSec = Math.floor((Date.now() - new Date(lastOtp.created_at).getTime()) / 1000);
+    if (elapsedSec < 30) {
+      const wait = 30 - elapsedSec;
+      return res.status(429).json({ error: `Please wait ${wait}s before resending OTP.`, retryAfter: wait });
+    }
+  }
+
+  if (!process.env.RESEND_API_KEY) {
+    return res.status(503).json({ error: 'Email service is not configured yet. Add RESEND_API_KEY in environment variables.' });
+  }
+
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const otpHash = hashOtp(email, otp);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+  await q('UPDATE password_reset_otps SET used_at=now() WHERE user_id=$1 AND used_at IS NULL', [u.id]);
+  const inserted = (await q(
+    'INSERT INTO password_reset_otps(user_id,email,otp_hash,expires_at) VALUES($1,$2,$3,$4) RETURNING id',
+    [u.id, email, otpHash, expiresAt]
+  )).rows[0];
+
+  try {
+    await sendOtpEmail({ to: u.email, name: u.name, otp, loginId: u.reg_no || u.teacher_code || u.email });
+  } catch (err) {
+    await q('DELETE FROM password_reset_otps WHERE id=$1', [inserted.id]).catch(() => {});
+    return res.status(err.status || 502).json({ error: err.message });
+  }
+  res.json({ ok: true, message: 'OTP sent to your email. Check Inbox or Spam.', cooldown: 30 });
+}));
+
+app.post('/api/auth/reset-password', loginLimit, wrap(async (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const otp = String(req.body.otp || '').trim();
+  const newPassword = String(req.body.new_password || '');
+  if (!okEmail(email)) return bad(res, 'Valid email required');
+  if (!/^\d{6}$/.test(otp)) return bad(res, 'Enter the 6-digit OTP from your email');
+  if (newPassword.length < 6) return bad(res, 'New password must be at least 6 characters');
+
+  const u = (await q('SELECT id,role,reg_no,teacher_code,email FROM users WHERE LOWER(email)=$1', [email])).rows[0];
+  if (!u) return bad(res, 'Account not found');
+
+  const row = (await q(
+    'SELECT id,otp_hash,attempts,expires_at FROM password_reset_otps WHERE user_id=$1 AND used_at IS NULL ORDER BY id DESC LIMIT 1',
+    [u.id]
+  )).rows[0];
+  if (!row) return bad(res, 'No active OTP found. Please request a new OTP.');
+  if (new Date(row.expires_at).getTime() < Date.now()) return bad(res, 'OTP expired. Please click Resend OTP.');
+  if (row.attempts >= 5) return res.status(429).json({ error: 'Too many wrong attempts. Please request a new OTP.' });
+
+  const expected = Buffer.from(row.otp_hash, 'hex');
+  const actual = Buffer.from(hashOtp(email, otp), 'hex');
+  const match = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  if (!match) {
+    await q('UPDATE password_reset_otps SET attempts = attempts + 1 WHERE id=$1', [row.id]);
+    return bad(res, 'Invalid OTP. Please check your email and try again.');
+  }
+
+  const hash = await bcrypt.hash(newPassword, 10);
+  await q('UPDATE users SET password_hash=$1 WHERE id=$2', [hash, u.id]);
+  await q('UPDATE password_reset_otps SET used_at=now() WHERE user_id=$1 AND used_at IS NULL', [u.id]);
+  res.json({
+    ok: true,
+    message: 'Password reset successful! You can now log in.',
+    login_id: u.reg_no || u.teacher_code || u.email,
+    role: u.role
+  });
+}));
 app.get('/api/me', auth, wrap(async (req, res) => {
   const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
   res.json(u || req.user);
