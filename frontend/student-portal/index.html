@@ -33,7 +33,9 @@ a{color:var(--pw);text-decoration:none}
 header.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
 header.top .mbrand{display:none;align-items:center;gap:8px;font-weight:800;font-size:14.5px}
 header.top .mbrand img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
-main{max-width:1040px;width:100%;margin:0 auto;padding:22px 22px 48px}
+main{width:100%;max-width:100%;margin:0;padding:22px 28px 48px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.av{width:54px;height:54px;border-radius:50%;background:var(--pw);color:#fff;display:grid;place-items:center;font:800 20px 'Plus Jakarta Sans',sans-serif;flex:none}
 nav.mob{display:none}
 @media(max-width:899px){
   .side{display:none}
@@ -165,7 +167,7 @@ async function doAuth(e){
   }catch(err){ authErr=err.message; render(); }
 }
 
-const TABS=[["home","🏠","Home"],["att","📅","Attendance"],["test","🧪","Tests"],["analysis","📊","Analysis"],["record","🗂️","Record"]];
+const TABS=[["home","🏠","Home"],["att","📅","Attendance"],["test","🧪","Tests"],["analysis","📊","Analysis"],["record","👤","Profile"]];
 
 function render(){
   if(!token || !user){
@@ -197,18 +199,36 @@ function render(){
   <nav class="mob">${TABS.map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>`;
 }
 
+function trendGraph(items, labelFn, valFn, color="#5A4BDA"){
+  if(!items || !items.length) return '<span class="m">No trend data yet.</span>';
+  const W=620, H=175, PL=36, PR=22, PT=24, PB=34, cw=W-PL-PR, ch=H-PT-PB;
+  const pts=items.map((x,i)=>{
+    const v=Math.max(0,Math.min(100,Number(valFn(x))||0));
+    const px=items.length===1 ? PL+cw/2 : PL+(i/(items.length-1))*cw;
+    const py=PT+ch-(v/100)*ch;
+    return {px,py,v,lbl:String(labelFn(x)||"").slice(0,12)};
+  });
+  const poly=pts.map(p=>`${p.px},${p.py}`).join(" ");
+  const area=pts.length>1?`${PL},${PT+ch} ${poly} ${pts[pts.length-1].px},${PT+ch}`:"";
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    ${[0,50,100].map(g=>{const y=PT+ch-(g/100)*ch;return`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#E4E7EC" stroke-dasharray="3 3"/><text x="${PL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#64748B">${g}%</text>`;}).join("")}
+    ${area?`<polygon points="${area}" fill="${color}" fill-opacity="0.12"/>`:""}
+    ${pts.length>1?`<polyline fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>`:""}
+    ${pts.map(p=>`<circle cx="${p.px}" cy="${p.py}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5"/><text x="${p.px}" y="${p.py-9}" text-anchor="middle" font-size="11" font-weight="700" fill="#1B2124">${p.v}%</text><text x="${p.px}" y="${H-10}" text-anchor="middle" font-size="10" fill="#64748B">${esc(p.lbl)}</text>`).join("")}
+  </svg>`;
+}
+
 const V={
   home(){
     const o=cache.overview;
     if(!o) return '<p class="m">Loading...</p>';
     const p=o.profile||user;
-    const due=Math.max(0,(p.fees_total||0)-(p.fees_paid||0));
     return `<div class="banner"><div><h2>Welcome back, ${esc(p.name)} 👋</h2><small>${p.reg_no?"Reg. No: "+esc(p.reg_no)+" · ":""}${o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"Student Portal"}</small></div><button class="b" style="background:#fff;color:var(--pw)" onclick="switchTab('test')">Take a Test →</button></div>
     <div class="g">
       <div class="c"><small>Attendance</small><div class="big">${o.attendance.pct}%</div><small>${o.attendance.present+o.attendance.late} of ${o.attendance.total} days</small></div>
-      <div class="c"><small>Avg test score</small><div class="big">${o.avgPct}%</div><small>${o.testsTaken} attempt(s)</small></div>
+      <div class="c"><small>Avg test score</small><div class="big">${o.avgPct}%</div><small>Across released papers</small></div>
+      <div class="c"><small>Tests submitted</small><div class="big">${o.testsTaken}</div><small>Click Tests to attempt</small></div>
       <div class="c"><small>Enrolled course(s)</small><h3 style="margin-top:6px">${o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"Not assigned"}</h3><small>${p.batch?"Batch: "+esc(p.batch):""}</small></div>
-      <div class="c"><small>Fee status</small><h3 style="margin-top:6px">Paid ₹${p.fees_paid||0}</h3><small class="${due>0?"no":"ok"}">${due>0?"Due ₹"+due:"No dues"}</small></div>
     </div>
     <h3>Recent Test Scores</h3>
     <div class="c">${o.recentAttempts.length?`<div class="sc"><table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.released?`<b>${a.score}/${a.max_score}</b>`:`<small class="m">Unlocks ${fmtDT(a.end_at)}</small>`}</td><td>${fmtD(a.created_at)}</td></tr>`).join("")}</table></div>`:'<span class="m">No tests taken yet.</span>'}</div>
@@ -258,12 +278,12 @@ const V={
     if(cache.paperAnalysis) return renderPaperAnalysis(cache.paperAnalysis);
     const r=cache.results;
     if(!r) return '<p class="m">Loading...</p>';
-    const rows=r.attempts.slice(0,8).reverse();
+    const rows=r.attempts.filter(h=>h.released).slice(0,10).reverse();
     const weak=r.topicAnalysis.filter(t=>t.pct<60);
     return `<h2 style="margin-bottom:14px">Performance Analysis</h2>
-    ${rows.length?`<div class="c"><small>Recent Test Scores (%)</small><div class="col" style="margin-top:28px">${rows.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<div style="height:${Math.max(6,p)}%"><b>${p}%</b></div>`}).join("")}</div></div>
+    ${rows.length?`<div class="c"><h3>Score Trend (%)</h3>${trendGraph(rows, h=>fmtD(h.created_at), h=>h.max_score>0?Math.round(Math.max(0,h.score)/h.max_score*100):0)}</div>
     <div class="c"><h3>Overall Topic-wise Accuracy</h3>${r.topicAnalysis.length?r.topicAnalysis.map(t=>`<p style="margin:10px 0 4px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic stats yet.</span>'}
-    ${weak.length?`<p class="no" style="margin-top:12px"><b>Focus needed:</b> ${weak.map(w=>esc(w.topic)).join(", ")}</p>`:""}</div>`:'<div class="c m">Take a test to see your performance analysis.</div>'}
+    ${weak.length?`<p class="no" style="margin-top:12px"><b>Focus needed:</b> ${weak.map(w=>esc(w.topic)).join(", ")}</p>`:""}</div>`:'<div class="c m">Take a test (and wait for its deadline) to see your score trend &amp; topic analysis.</div>'}
     <h3>Every Paper Analysis</h3>
     <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Paper</th><th>Date</th><th>Marks</th><th>%</th><th>Action</th></tr>${r.attempts.map(h=>{
       if(!h.released) return `<tr><td>${esc(h.title)}</td><td>${fmtD(h.created_at)}</td><td colspan="2"><small class="m">Unlocks ${fmtDT(h.end_at)}</small></td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">Attempt Summary</button></td></tr>`;
@@ -275,24 +295,31 @@ const V={
   },
   record(){
     const o=cache.overview, p=(o&&o.profile)||user;
-    const due=Math.max(0,(p.fees_total||0)-(p.fees_paid||0));
-    return `<h2 style="margin-bottom:14px">My Student Record</h2>
-    <div class="c"><div class="sc"><table>
-      <tr><th>Reg. Number</th><td><b>${esc(p.reg_no||"-")}</b></td></tr>
-      <tr><th>Name</th><td>${esc(p.name)}</td></tr>
-      <tr><th>Email</th><td>${esc(p.email||"Not added (add below for password recovery)")}</td></tr>
-      <tr><th>Phone</th><td>${esc(p.phone||"-")}</td></tr>
-      <tr><th>Batch</th><td>${esc(p.batch||"-")}</td></tr>
-      <tr><th>Courses</th><td>${o&&o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"-"}</td></tr>
-      <tr><th>Fees</th><td>Total ₹${p.fees_total||0} · Paid <b class="ok">₹${p.fees_paid||0}</b> · Due <b class="${due>0?"no":"ok"}">₹${due}</b></td></tr>
-    </table></div></div>
-    <h3>Update Email &amp; Password</h3>
-    <div class="c"><form onsubmit="updateProfile(event)">
-      <label>Recovery Email<input name="email" type="email" value="${esc(p.email||"")}" placeholder="student@email.com"></label>
-      <label>Phone<input name="phone" type="tel" value="${esc(p.phone||"")}" placeholder="Mobile number"></label>
-      <label>New Password (leave blank to keep current)${pw('name="password" minlength="6" placeholder="6+ characters"')}</label>
-      <button class="b">Save Profile</button>
-    </form></div>
+    const ini=(p.name||"S").split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
+    const dobVal=p.dob?String(p.dob).slice(0,10):"";
+    return `<h2 style="margin-bottom:14px">My Profile</h2>
+    <div class="c" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div class="av">${esc(ini)}</div>
+      <div>
+        <h3 style="margin:0">${esc(p.name)}</h3>
+        <small>Reg. No: <b>${esc(p.reg_no||"-")}</b> · Course: <b>${o&&o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"-"}</b>${p.batch?" · Batch: "+esc(p.batch):""}</small>
+      </div>
+    </div>
+    <div class="c">
+      <h3>Edit Profile Details</h3>
+      <form onsubmit="updateProfile(event)">
+        <div class="fg">
+          <label>Full Name<input name="name" value="${esc(p.name||"")}" required></label>
+          <label>Father's Name<input name="father_name" value="${esc(p.father_name||"")}" placeholder="Father's / Guardian name"></label>
+          <label>Date of Birth<input name="dob" type="date" value="${esc(dobVal)}"></label>
+          <label>Mobile Number<input name="phone" type="tel" value="${esc(p.phone||"")}" placeholder="10-digit mobile"></label>
+          <label>Recovery Email<input name="email" type="email" value="${esc(p.email||"")}" placeholder="student@email.com"></label>
+          <label>New Password (optional)${pw('name="password" minlength="6" placeholder="Leave blank to keep current"')}</label>
+        </div>
+        <label>Address<input name="address" value="${esc(p.address||"")}" placeholder="Full address"></label>
+        <button class="b">Save Profile Changes</button>
+      </form>
+    </div>
     <h3>Ask a Doubt</h3>
     <div class="c"><form onsubmit="postDoubt(event)"><input name="subject" placeholder="Topic / Subject (e.g. Hardware, Windows)"><textarea name="question" rows="2" placeholder="Ask your question" required></textarea><button class="b">Post doubt</button></form></div>
     ${cache.doubts.map(d=>`<div class="c"><small>${esc(d.subject||"General")}</small><br><b>${esc(d.question)}</b><p class="m" style="margin:6px 0 0">${d.answer?'<span class="ok">Teacher: '+esc(d.answer)+'</span>':'Waiting for teacher reply'}</p></div>`).join("")}`;
@@ -304,6 +331,7 @@ async function updateProfile(e){
   const f=Object.fromEntries(new FormData(e.target));
   if(!f.password) delete f.password;
   if(!f.email) delete f.email;
+  if(!f.dob) delete f.dob;
   try{
     user=await api("/api/me",{method:"PATCH",body:JSON.stringify(f)});
     cache.overview=await api("/api/student/overview");

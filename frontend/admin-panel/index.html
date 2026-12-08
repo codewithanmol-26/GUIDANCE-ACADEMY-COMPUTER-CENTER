@@ -32,7 +32,8 @@ header.top .mbrand img{width:32px;height:32px;border-radius:50%;object-fit:cover
 .tabs{display:none;overflow-x:auto;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:53px;z-index:9}
 .tabs button{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--text);border-radius:99px;padding:7px 14px;font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
 .tabs button[aria-current=true]{background:var(--pw);color:#fff;border-color:var(--pw)}
-main{max-width:1080px;width:100%;margin:0 auto;padding:22px 22px 60px}
+main{width:100%;max-width:100%;margin:0;padding:22px 28px 60px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}@media(max-width:860px){.two{grid-template-columns:1fr}}
 @media(max-width:899px){.side{display:none}header.top{padding:10px 14px}header.top .mbrand{display:flex}header.top .dtitle{display:none}.tabs{display:flex}main{padding:16px 14px 50px}}
 
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:18px}
@@ -108,7 +109,7 @@ async function doLogin(e){
 async function loadTab(){
   if(!token) return;
   if(tab===0) overview=await api("/api/admin/overview");
-  else if(tab===1 || tab===6){
+  else if(tab===1){
     const q=search?`?search=${encodeURIComponent(search)}`:"";
     const [st, cs]=await Promise.all([api("/api/admin/students"+q), api("/api/admin/courses")]);
     students=st; courses=cs;
@@ -121,7 +122,7 @@ async function loadTab(){
     teachers=await api("/api/admin/teachers");
   }else if(tab===5){
     courses=await api("/api/admin/courses");
-  }else if(tab===7){
+  }else if(tab===6){
     notices=await api("/api/admin/notices");
   }
 }
@@ -134,7 +135,25 @@ async function switchTab(i){
 
 const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
 const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
-const ICONS=["🏠","🗂️","📅","📊","👨‍🏫","📚","💳","📢"];
+const ICONS=["🏠","🗂️","📅","📊","👨‍🏫","📚","📢"];
+function trendGraph(items, labelFn, valFn, color="#5A4BDA"){
+  if(!items || !items.length) return '<span class="m">No trend data yet.</span>';
+  const W=620, H=175, PL=36, PR=22, PT=24, PB=34, cw=W-PL-PR, ch=H-PT-PB;
+  const pts=items.map((x,i)=>{
+    const v=Math.max(0,Math.min(100,Number(valFn(x))||0));
+    const px=items.length===1 ? PL+cw/2 : PL+(i/(items.length-1))*cw;
+    const py=PT+ch-(v/100)*ch;
+    return {px,py,v,lbl:String(labelFn(x)||"").slice(0,12)};
+  });
+  const poly=pts.map(p=>`${p.px},${p.py}`).join(" ");
+  const area=pts.length>1?`${PL},${PT+ch} ${poly} ${pts[pts.length-1].px},${PT+ch}`:"";
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    ${[0,50,100].map(g=>{const y=PT+ch-(g/100)*ch;return`<line x1="${PL}" y1="${y}" x2="${W-PR}" y2="${y}" stroke="#E4E7EC" stroke-dasharray="3 3"/><text x="${PL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#64748B">${g}%</text>`;}).join("")}
+    ${area?`<polygon points="${area}" fill="${color}" fill-opacity="0.12"/>`:""}
+    ${pts.length>1?`<polyline fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>`:""}
+    ${pts.map(p=>`<circle cx="${p.px}" cy="${p.py}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5"/><text x="${p.px}" y="${p.py-9}" text-anchor="middle" font-size="11" font-weight="700" fill="#1B2124">${p.v}%</text><text x="${p.px}" y="${H-10}" text-anchor="middle" font-size="10" fill="#64748B">${esc(p.lbl)}</text>`).join("")}
+  </svg>`;
+}
 
 function render(){
   if(!token || !user){
@@ -187,9 +206,8 @@ const V=[
       ${card(c.teachers,"Teachers")}
       ${card(c.courses,"Courses")}
       ${card(c.tests,"Tests")}
+      ${card(c.attempts,"Test Attempts")}
       ${card(o.avgAtt+"%","Avg Attendance")}
-      ${card("₹"+o.feesCollected,"Fees Collected")}
-      ${card("₹"+o.feesDue,"Fees Due")}
     </div>
     <div class="c"><h3>Students per Course</h3>
       ${o.studentsPerCourse.length?o.studentsPerCourse.map(x=>`<p style="margin:8px 0 4px">${esc(x.name)} <small>${x.students} student(s)</small></p><div class="bar"><i style="width:${Math.min(100,x.students*10)}%"></i></div>`).join(""):'<span class="m">No courses created yet.</span>'}
@@ -204,10 +222,9 @@ const V=[
       <div class="g">
         ${card(d.attendanceSummary.pct+"%","Attendance ("+d.attendanceSummary.present+"/"+d.attendanceSummary.total+")")}
         ${card(d.attempts.length,"Tests Taken")}
-        ${card("₹"+(st.fees_paid||0),"Fees Paid")}
-        ${card("₹"+Math.max(0,(st.fees_total||0)-(st.fees_paid||0)),"Fees Due")}
+        ${card((d.attempts.length?Math.round(d.attempts.reduce((s,a)=>s+(a.max_score>0?Math.max(0,a.score)/a.max_score*100:0),0)/d.attempts.length):0)+"%","Avg Score")}
       </div>
-      <div class="c"><b>Reg. No:</b> ${esc(st.reg_no||"-")} · <b>Email:</b> ${esc(st.email||"-")} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}</div>
+      <div class="c"><b>Reg. No:</b> ${esc(st.reg_no||"-")} · <b>Father's Name:</b> ${esc(st.father_name||"-")} · <b>Email:</b> ${esc(st.email||"-")} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}${st.address?" · <b>Address:</b> "+esc(st.address):""}</div>
       <h3>Topic Accuracy</h3>
       <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test data yet.</span>'}</div>
       <h3>Test Attempts</h3>
@@ -218,13 +235,12 @@ const V=[
       <input style="max-width:340px;margin:0" placeholder="Search name, reg no (GACC401), or email" value="${esc(search)}" oninput="search=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
       <button class="b" onclick="loadTab().then(render)">Search</button>
     </div>
-    ${tbl(["Reg. No","Student","Course / Batch","Attendance","Avg Score","Paid / Due","Actions"], students.map(s=>[
+    ${tbl(["Reg. No","Student","Course / Batch","Attendance","Avg Score","Actions"], students.map(s=>[
       esc(s.reg_no||s.roll_no||"-"),
       `${esc(s.name)}${s.email||s.phone?"<br><small>"+esc(s.email||"")+(s.email&&s.phone?" · ":"")+esc(s.phone||"")+"</small>":""}`,
       `${esc(s.courses||"-")}${s.batch?"<br><small>"+esc(s.batch)+"</small>":""}`,
       `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span>`,
       `${s.avg_pct}% <small>(${s.tests_taken})</small>`,
-      `₹${s.fees_paid||0} / ₹${Math.max(0,(s.fees_total||0)-(s.fees_paid||0))}`,
       `<div class="rowbtn"><button class="o" onclick="viewStudent(${s.id})">Record</button><button class="o d" onclick="delStudent(${s.id})">Delete</button></div>`
     ]))}
     <h3>Add New Student</h3>
@@ -234,9 +250,8 @@ const V=[
         <label>Reg. No (auto GACCxxx if blank)<input name="reg_no" placeholder="e.g. GACC433"></label>
         <label>Phone<input name="phone" type="tel"></label>
         <label>Email (optional)<input name="email" type="email"></label>
-        <label>Course<select name="course_id"><option value="">None</option>${courses.map(c=>`<option value="${c.id}">${esc(c.name)} (₹${c.fees})</option>`).join("")}</select></label>
+        <label>Course<select name="course_id"><option value="">None</option>${courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
         <label>Batch<input name="batch" placeholder="e.g. Morning 8-10"></label>
-        <label>Initial Paid (₹)<input name="fees_paid" type="number" value="0"></label>
         <label>Password (auto GACC@xxx if blank)<input name="password" type="text" placeholder="Optional"></label>
       </div>
       <button class="b">Create Student Record</button>
@@ -256,12 +271,18 @@ const V=[
   ["Analysis",()=>{
     if(!analysis) return '<p class="m">Loading...</p>';
     const s=analysis.summary;
+    const testTrend=analysis.tests.filter(t=>t.attempts>0).slice(0,10).reverse();
+    const attTrend=analysis.attendanceTrend||[];
     return `<h2>Test &amp; Academic Analysis</h2>
     <div class="g">
       ${card(s.totalTests,"Tests")}
-      ${card(s.totalAttempts,"Total Attempts")}
+      ${card(s.totalAttempts,"Student Attempts")}
       ${card(s.overallAvg+"%","Overall Avg Score")}
       ${card(s.overallPassRate+"%","Pass Rate (>=40%)")}
+    </div>
+    <div class="two">
+      <div class="c" style="margin:0"><h3>Test Average % Trend</h3>${trendGraph(testTrend, t=>t.title, t=>t.avg_pct, "#5A4BDA")}</div>
+      <div class="c" style="margin:0"><h3>Daily Attendance % Trend</h3>${trendGraph(attTrend, a=>fmtCal(a.date).slice(0,5), a=>a.pct, "#12B76A")}</div>
     </div>
     <h3>Topic-wise Accuracy</h3>
     <div class="c">${analysis.topics.length?analysis.topics.map(t=>`<p style="margin:8px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No attempt data yet.</span>'}</div>
@@ -286,7 +307,7 @@ const V=[
     </form>`],
 
   ["Courses",()=>`<h2>Courses</h2>
-    ${tbl(["Course","Duration","Timings","Mode","Fees","Action"], courses.map(c=>[esc(c.name), esc(c.duration||"-"), esc(c.timings||"-"), esc(c.mode||"Offline"), "₹"+(c.fees||0), `<button class="o d" onclick="delCourse(${c.id})">Delete</button>`]))}
+    ${tbl(["Course","Duration","Timings","Mode","Action"], courses.map(c=>[esc(c.name), esc(c.duration||"-"), esc(c.timings||"-"), esc(c.mode||"Offline"), `<button class="o d" onclick="delCourse(${c.id})">Delete</button>`]))}
     <h3>Add Course</h3>
     <form class="c" onsubmit="addCourse(event)">
       <div class="fg">
@@ -296,16 +317,9 @@ const V=[
         <label>Subjects<input name="subjects" placeholder="e.g. Fundamentals, Hardware"></label>
         <label>Timings<input name="timings" placeholder="e.g. 8-10 AM"></label>
         <label>Mode<select name="mode"><option>Offline</option><option>Practical</option></select></label>
-        <label>Fees (₹)<input name="fees" type="number" value="0"></label>
       </div>
       <button class="b">Add Course</button>
     </form>`],
-
-  ["Payments",()=>`<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px"><h2 style="margin:0">Fees &amp; Payments</h2><button class="b" onclick="markAllPaid()">Mark Fee Paid for Everyone</button></div>
-    ${tbl(["Reg. No","Student","Course","Total Fee","Paid","Due","Action"], students.map(s=>{
-      const due=Math.max(0,(s.fees_total||0)-(s.fees_paid||0));
-      return [esc(s.reg_no||s.roll_no||"-"), esc(s.name), esc(s.courses||"-"), "₹"+(s.fees_total||0), `<b class="ok">₹${s.fees_paid||0}</b>`, `<b class="${due>0?"no":"ok"}">₹${due}</b>`, `<div class="rowbtn"><button class="o" onclick="recordPay(${s.id})">Record Payment</button>${due>0?`<button class="o" onclick="markFullPaid(${s.id})">Full Paid</button>`:""}</div>`];
-    }))}`],
 
   ["Website",()=>`<h2>Public Website Notices</h2>
     ${tbl(["Notice","Date","Action"], notices.map(n=>[esc(n.title), fmtD(n.created_at), `<button class="o d" onclick="delNotice(${n.id})">Delete</button>`]))}
@@ -330,18 +344,6 @@ async function delStudent(id){
 }
 async function viewStudent(id){
   try{ studentDetail=await api(`/api/teacher/students/${id}`); render(); }catch(err){ alert(err.message); }
-}
-async function recordPay(id){
-  const amt=Number(prompt("Enter payment amount received (₹):"));
-  if(!(amt>0)) return;
-  try{ await api(`/api/admin/students/${id}`,{method:"PATCH",body:JSON.stringify({add_payment:amt})}); await loadTab(); render(); }catch(err){ alert(err.message); }
-}
-async function markFullPaid(id){
-  try{ await api(`/api/admin/students/${id}`,{method:"PATCH",body:JSON.stringify({mark_full_paid:true})}); await loadTab(); render(); }catch(err){ alert(err.message); }
-}
-async function markAllPaid(){
-  if(!confirm("Mark total fee as paid for every student?")) return;
-  try{ await api("/api/admin/payments/mark-all-paid",{method:"POST"}); await loadTab(); render(); alert("Marked fee paid for everyone!"); }catch(err){ alert(err.message); }
 }
 async function addTeacher(e){
   e.preventDefault();

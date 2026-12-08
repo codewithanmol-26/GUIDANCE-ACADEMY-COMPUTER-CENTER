@@ -167,20 +167,40 @@ async function doLogin(req, res, allowed) {
 app.post('/api/auth/login', loginLimit, wrap((req, res) => doLogin(req, res, ['student', 'teacher'])));
 app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin'])));
 app.get('/api/me', auth, wrap(async (req, res) => {
-  const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,fees_total,fees_paid,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
+  const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
   res.json(u || req.user);
 }));
 app.patch('/api/me', auth, wrap(async (req, res) => {
-  const { email, phone, password } = req.body;
+  const { name, email, phone, father_name, dob, address, qualification, subject_specialty, password } = req.body;
   if (email && !okEmail(email)) return bad(res, 'Invalid email format');
   if (password && password.length < 6) return bad(res, 'Password must be at least 6 characters');
   try {
     if (password) {
-      await q('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(password, 12), req.user.id]);
+      await q('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(password, 10), req.user.id]);
     }
     const r = await q(
-      'UPDATE users SET email=COALESCE($1,email), phone=COALESCE($2,phone) WHERE id=$3 RETURNING id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,fees_total,fees_paid',
-      [email ? email.toLowerCase() : null, phone ?? null, req.user.id]
+      `UPDATE users SET
+        name=COALESCE(NULLIF($1,''),name),
+        email=COALESCE(NULLIF($2,''),email),
+        phone=COALESCE($3,phone),
+        father_name=COALESCE($4,father_name),
+        dob=COALESCE($5,dob),
+        address=COALESCE($6,address),
+        qualification=COALESCE($7,qualification),
+        subject_specialty=COALESCE($8,subject_specialty)
+       WHERE id=$9
+       RETUR id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,created_at`,
+      [
+        name ? name.trim() : null,
+        email ? email.trim().toLowerCase() : null,
+        phone ?? null,
+        father_name ?? null,
+        dob || null,
+        address ?? null,
+        qualification ?? null,
+        subject_specialty ?? null,
+        req.user.id
+      ]
     );
     res.json(r.rows[0]);
   } catch (e) {
@@ -194,7 +214,7 @@ const student = [auth, role('student')];
 
 app.get('/api/student/overview', student, wrap(async (req, res) => {
   const [profile, courses, attRows, attempts, notices] = await Promise.all([
-    q('SELECT id,name,email,phone,reg_no,roll_no,batch,fees_total,fees_paid FROM users WHERE id=$1', [req.user.id]),
+    q('SELECT id,name,email,phone,reg_no,roll_no,batch,father_name,dob,address FROM users WHERE id=$1', [req.user.id]),
     q('SELECT c.* FROM courses c JOIN enrollments e ON e.course_id=c.id WHERE e.user_id=$1 ORDER BY c.id', [req.user.id]),
     q('SELECT att_date,status FROM attendance WHERE user_id=$1 ORDER BY att_date DESC LIMIT 60', [req.user.id]),
     q('SELECT a.id,a.score,a.max_score,a.created_at,t.title,t.end_at FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC LIMIT 10', [req.user.id]),
@@ -452,7 +472,7 @@ app.get('/api/teacher/students', teacher, wrap(async (req, res) => {
 
 app.get('/api/teacher/students/:id', teacher, wrap(async (req, res) => {
   const stu = (await q(
-    `SELECT u.id, u.name, u.email, u.phone, u.reg_no, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
+    `SELECT u.id, u.name, u.email, u.phone, u.reg_no, u.roll_no, u.batch, u.father_name, u.dob, u.address, u.created_at,
       COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses
      FROM users u WHERE u.id=$1 AND u.role='student'`,
     [req.params.id]
@@ -664,8 +684,8 @@ app.get('/api/teacher/tests', teacher, wrap(async (req, res) =>
     SELECT t.id, t.title, t.subject, t.minutes, t.start_at, t.end_at, t.marks_per_q, t.negative_per_q, t.all_students, c.name AS course_name,
       (SELECT count(*) FROM questions WHERE test_id=t.id)::int AS questions,
       (SELECT count(*) FROM test_assignments WHERE test_id=t.id)::int AS assigned_count,
-      (SELECT count(*) FROM attempts WHERE test_id=t.id)::int AS attempts,
-      COALESCE((SELECT ROUND(AVG(CASE WHEN max_score>0 THEN GREATEST(0,score::numeric)/max_score*100 ELSE 0 END)) FROM attempts WHERE test_id=t.id), 0)::int AS avg_pct
+      (SELECT count(*) FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=t.id AND u.role='student')::int AS attempts,
+      COALESCE((SELECT ROUND(AVG(CASE WHEN a.max_score>0 THEN GREATEST(0,a.score::numeric)/a.max_score*100 ELSE 0 END)) FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=t.id AND u.role='student'), 0)::int AS avg_pct
     FROM tests t
     LEFT JOIN courses c ON c.id=t.course_id
     ORDER BY t.id DESC`)).rows)));
@@ -680,21 +700,25 @@ app.get('/api/teacher/tests/:id/attempts', teacher, wrap(async (req, res) =>
     `SELECT a.id, a.score, a.max_score, a.created_at, u.name, u.reg_no, u.roll_no,
       CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100)::int ELSE 0 END AS pct
      FROM attempts a JOIN users u ON u.id=a.user_id
-     WHERE a.test_id=$1 ORDER BY a.score DESC`,
+     WHERE a.test_id=$1 AND u.role='student' ORDER BY a.score DESC`,
     [req.params.id]
   )).rows)));
 
 app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
-  const [testsRes, attemptsRes, students] = await Promise.all([
-    q(`SELECT t.id, t.title,
+  const [testsRes, attemptsRes, attTrendRes, students] = await Promise.all([
+    q(`SELECT t.id, t.title, t.created_at,
         COUNT(a.id)::int AS attempts,
         COALESCE(ROUND(AVG(CASE WHEN a.max_score>0 THEN GREATEST(0,a.score::numeric)/a.max_score*100 ELSE 0 END)), 0)::int AS avg_pct,
         COALESCE(MAX(CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100) ELSE 0 END), 0)::int AS max_pct,
         COALESCE(MIN(CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100) ELSE 0 END), 0)::int AS min_pct,
         COALESCE(ROUND(COUNT(*) FILTER (WHERE a.max_score>0 AND (a.score::numeric/a.max_score)>=0.4) * 100.0 / NULLIF(COUNT(a.id),0)), 0)::int AS pass_rate
-       FROM tests t LEFT JOIN attempts a ON a.test_id=t.id
-       GROUP BY t.id, t.title ORDER BY t.id DESC`),
-    q('SELECT topic_stats, score, max_score FROM attempts'),
+       FROM tests t
+       LEFT JOIN attempts a ON a.test_id=t.id AND EXISTS (SELECT 1 FROM users u WHERE u.id=a.user_id AND u.role='student')
+       GROUP BY t.id, t.title, t.created_at ORDER BY t.id DESC`),
+    q("SELECT a.topic_stats, a.score, a.max_score FROM attempts a JOIN users u ON u.id=a.user_id WHERE u.role='student'"),
+    q(`SELECT att_date, COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE status IN ('present','late'))::int AS present
+       FROM attendance GROUP BY att_date ORDER BY att_date DESC LIMIT 12`),
     getStudentRecords()
   ]);
   const allAttempts = attemptsRes.rows;
@@ -704,6 +728,12 @@ app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
   const passCount = allAttempts.filter(a => a.max_score > 0 && a.score / a.max_score >= 0.4).length;
   const overallPassRate = allAttempts.length ? Math.round((passCount / allAttempts.length) * 100) : 0;
   const atRisk = students.filter(s => (s.att_total > 0 && s.att_pct < 75) || (s.tests_taken > 0 && s.avg_pct < 50));
+  const attendanceTrend = attTrendRes.rows.reverse().map(r => ({
+    date: r.att_date,
+    pct: r.total ? Math.round((r.present / r.total) * 100) : 0,
+    present: r.present,
+    total: r.total
+  }));
 
   res.json({
     summary: {
@@ -714,6 +744,7 @@ app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
       overallPassRate
     },
     tests: testsRes.rows,
+    attendanceTrend,
     topics: aggregateTopicStats(allAttempts),
     atRisk
   });
