@@ -89,7 +89,7 @@ const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type=
 function tpw(b){const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-label',s?'Hide password':'Show password');b.innerHTML=s?EYE_C:EYE_O;}
 
 let token=localStorage.getItem(TK)||"", user=null, tab="home", authMode="login", authErr="";
-let cache={overview:null, att:null, tests:[], results:null, doubts:[], courses:[]};
+let cache={overview:null, att:null, tests:[], results:null, doubts:[], courses:[], paperAnalysis:null};
 let S=null, iv=null;
 
 async function api(url, opts={}){
@@ -136,7 +136,7 @@ async function loadTabData(){
 }
 
 async function switchTab(t){
-  tab=t; S=null; clearInterval(iv);
+  tab=t; S=null; cache.paperAnalysis=null; clearInterval(iv);
   const m=$("#app").querySelector("main");
   if(m) m.innerHTML='<p class="m">Loading...</p>';
   try{ await loadTabData(); }catch(e){ alert(e.message); }
@@ -224,20 +224,38 @@ const V={
   test(){
     if(S && !S.done) return runTest();
     if(S && S.done) return resultView();
-    return `<h2 style="margin-bottom:14px">Available Tests</h2>
-    <div class="g">${cache.tests.length?cache.tests.map(t=>`<div class="c"><small>${t.course_name?esc(t.course_name):"All Batches"}</small><h3 style="margin:4px 0 6px">${esc(t.title)}</h3><small>${t.questions} questions · ${t.minutes} min</small><div class="tb"><button class="b" style="width:100%" onclick="startTest(${t.id})">Start Test</button></div></div>`).join(""):'<div class="c m">No tests published yet.</div>'}</div>`;
+    if(cache.paperAnalysis) return renderPaperAnalysis(cache.paperAnalysis);
+    const now=Date.now();
+    return `<h2 style="margin-bottom:14px">Online Tests</h2>
+    <div class="g">${cache.tests.length?cache.tests.map(t=>{
+      const done=!!t.attempt_id;
+      const upcoming=t.start_at && now < new Date(t.start_at).getTime();
+      const closed=t.end_at && now > new Date(t.end_at).getTime();
+      let action=`<button class="b" style="width:100%" onclick="startTest(${t.id})">Start Test</button>`;
+      if(done) action=`<button class="o" style="width:100%" onclick="openPaperAnalysis(${t.attempt_id},'test')">Score: ${t.score}/${t.max_score} · View Analysis →</button>`;
+      else if(closed) action=`<button class="o" style="width:100%;color:var(--red)" disabled>Closed (Time Over)</button>`;
+      else if(upcoming) action=`<button class="o" style="width:100%" disabled>Starts ${new Date(t.start_at).toLocaleString()}</button>`;
+      return `<div class="c">
+        <small>${esc(t.subject||t.course_name||"Online Paper")}</small>
+        <h3 style="margin:4px 0 6px">${esc(t.title)}</h3>
+        <small>${t.questions} questions · ${t.total_marks||t.questions} marks · ${t.minutes} min</small>
+        ${t.end_at?`<br><small class="${closed&&!done?"no":""}">Deadline: ${new Date(t.end_at).toLocaleString()}</small>`:""}
+        <div class="tb">${action}</div>
+      </div>`;
+    }).join(""):'<div class="c m">No tests assigned yet.</div>'}</div>`;
   },
   analysis(){
+    if(cache.paperAnalysis) return renderPaperAnalysis(cache.paperAnalysis);
     const r=cache.results;
     if(!r) return '<p class="m">Loading...</p>';
     const rows=r.attempts.slice(0,8).reverse();
     const weak=r.topicAnalysis.filter(t=>t.pct<60);
     return `<h2 style="margin-bottom:14px">Performance Analysis</h2>
     ${rows.length?`<div class="c"><small>Recent Test Scores (%)</small><div class="col" style="margin-top:28px">${rows.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<div style="height:${Math.max(6,p)}%"><b>${p}%</b></div>`}).join("")}</div></div>
-    <div class="c"><h3>Topic-wise Accuracy</h3>${r.topicAnalysis.length?r.topicAnalysis.map(t=>`<p style="margin:10px 0 4px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic stats yet.</span>'}
+    <div class="c"><h3>Overall Topic-wise Accuracy</h3>${r.topicAnalysis.length?r.topicAnalysis.map(t=>`<p style="margin:10px 0 4px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic stats yet.</span>'}
     ${weak.length?`<p class="no" style="margin-top:12px"><b>Focus needed:</b> ${weak.map(w=>esc(w.topic)).join(", ")}</p>`:""}</div>`:'<div class="c m">Take a test to see your performance analysis.</div>'}
-    <h3>All Past Results</h3>
-    <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Test</th><th>Date</th><th>Score</th><th>%</th></tr>${r.attempts.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td></tr>`}).join("")}</table></div>`:'<span class="m">No attempts yet.</span>'}</div>
+    <h3>Every Paper Analysis</h3>
+    <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Paper</th><th>Date</th><th>Marks</th><th>%</th><th>Analysis</th></tr>${r.attempts.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">View Paper Analysis</button></td></tr>`}).join("")}</table></div>`:'<span class="m">No attempts yet.</span>'}</div>
     <h3>Class Leaderboard</h3>
     <div class="c">${r.leaderboard.length?`<div class="sc"><table><tr><th>Rank</th><th>Student</th><th>Total Best Score</th></tr>${r.leaderboard.map((x,i)=>`<tr><td>#${i+1}</td><td>${esc(x.name)}${x.id===user.id?" <b>(you)</b>":""}</td><td><b>${x.points}</b></td></tr>`).join("")}</table></div>`:'<span class="m">No scores yet.</span>'}</div>`;
   },
@@ -294,11 +312,42 @@ async function startTest(id){
   try{
     const data=await api(`/api/student/tests/${id}`);
     if(!data.questions.length) return alert("This test has no questions yet.");
-    S={t:data.test, qs:data.questions, i:0, a:{}, r:{}, left:data.test.minutes*60};
+    const secs=data.test.remainingSeconds || data.test.minutes*60;
+    S={t:data.test, qs:data.questions, i:0, a:{}, r:{}, left:secs, startLeft:secs, submitting:false};
     clearInterval(iv);
-    iv=setInterval(()=>{ S.left--; S.left<=0?fin():tick(); },1000);
+    iv=setInterval(()=>{ S.left--; S.left<=0?fin(true):tick(); },1000);
     render();
   }catch(err){ alert(err.message); }
+}
+
+async function openPaperAnalysis(attemptId){
+  try{
+    cache.paperAnalysis=await api(`/api/student/attempts/${attemptId}`);
+    render(); scrollTo(0,0);
+  }catch(err){ alert(err.message); }
+}
+
+function renderPaperAnalysis(a){
+  const review=a.review||[];
+  const topics=a.topicAnalysis||[];
+  const att=(a.correct_count||0)+(a.wrong_count||0);
+  const acc=att?Math.round((a.correct_count||0)/att*100):0;
+  return `<button class="o" onclick="cache.paperAnalysis=null;render()">← Back</button>
+  <h2 style="margin-top:12px">Paper Analysis: ${esc(a.title)}</h2>
+  <div class="g" style="margin-top:12px">
+    <div class="c"><small>Total Marks</small><div class="big">${a.score} / ${a.max_score}</div></div>
+    <div class="c"><small>Accuracy</small><div class="big">${acc}%</div><small>${a.correct_count} correct · ${a.wrong_count} wrong · ${a.skipped_count} skipped</small></div>
+    <div class="c"><small>Time Taken</small><div class="big">${Math.floor((a.time_taken_sec||0)/60)}m ${(a.time_taken_sec||0)%60}s</div><small>${new Date(a.created_at).toLocaleString()}</small></div>
+  </div>
+  <div class="c"><h3>Topic-wise Breakdown</h3>${topics.length?topics.map(t=>`<p style="margin:8px 0 3px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic data.</span>'}</div>
+  <h3>Question-by-Question Review</h3>
+  ${review.map((q,k)=>`<div class="c">
+    <small style="color:var(--pw);font-weight:700">${esc(q.topic||"")}</small>
+    <div style="white-space:pre-line;margin:4px 0"><b>${k+1}. ${esc(q.text)}</b></div>
+    <div>Your answer: ${q.yourAnswer==null?'<span class="m">Not attempted</span>':`<b class="${Number(q.yourAnswer)===q.correct?"ok":"no"}">${esc((q.options||[])[q.yourAnswer])}</b>`}</div>
+    <div class="ok">Correct answer: <b>${esc((q.options||[])[q.correct])}</b></div>
+    ${q.explanation?`<small>${esc(q.explanation)}</small>`:""}
+  </div>`).join("")}`;
 }
 
 function tick(){const e=$("#tm");if(e)e.textContent=Math.floor(S.left/60)+":"+String(S.left%60).padStart(2,"0")}
@@ -315,7 +364,7 @@ function runTest(){
         <b>${esc(S.t.title)} · Q${S.i+1}/${n}</b>
         <span class="tm" id="tm"></span>
       </div>
-      <h3 style="margin:16px 0;font-size:18px">${esc(q.text)}</h3>
+      <h3 style="margin:16px 0;font-size:17px;white-space:pre-line;line-height:1.45">${esc(q.text)}</h3>
       ${q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" ${S.a[q.id]===k?"checked":""} onchange="ans(${q.id},${k})">${esc(o)}</label>`).join("")}
       <div class="tb">
         <button class="o" ${S.i?"":"disabled"} onclick="go(S.i-1)">Previous</button>
@@ -333,26 +382,33 @@ function runTest(){
   </div>`;
 }
 
-async function fin(){
+async function fin(auto=false){
+  if(!S || S.submitting) return;
+  S.submitting=true;
   clearInterval(iv);
+  const timeTakenSec=Math.max(0,(S.startLeft||0)-Math.max(0,S.left));
   try{
-    S.res=await api(`/api/student/tests/${S.t.id}/submit`,{method:"POST",body:JSON.stringify({answers:S.a})});
+    S.res=await api(`/api/student/tests/${S.t.id}/submit`,{method:"POST",body:JSON.stringify({answers:S.a, timeTakenSec})});
     S.done=true;
     render();
-  }catch(err){ alert(err.message); }
+    if(auto) alert("Time is over! Your test was submitted automatically.");
+  }catch(err){ S.submitting=false; alert(err.message); }
 }
 
 function resultView(){
   const r=S.res;
   const att=r.correctCount+r.wrongCount;
   const acc=att?Math.round(r.correctCount/att*100):0;
-  return `<h2>Result: ${esc(S.t.title)}</h2>
-  <div class="c"><div class="big">${r.score} / ${r.max}</div>
-  <p><b class="ok">${r.correctCount} correct</b> · <b class="no">${r.wrongCount} wrong</b> · ${r.skippedCount} skipped · Accuracy <b>${acc}%</b></p></div>
-  <div class="c"><h3>Topic-wise</h3><table>${Object.entries(r.topics).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v[0]}/${v[1]}</td></tr>`).join("")}</table></div>
-  <h3>Solutions</h3>
-  ${r.review.map((q,k)=>`<div class="c"><b>${k+1}. ${esc(q.text)}</b><br>Your answer: ${q.yourAnswer==null?"Not attempted":esc(q.options[q.yourAnswer])}<br><span class="ok">Correct: ${esc(q.options[q.correct])}</span>${q.explanation?`<br><small>${esc(q.explanation)}</small>`:""}</div>`).join("")}
-  <button class="b" onclick="S=null;switchTab('analysis')">View Performance Analysis</button>`;
+  return `<h2>Paper Analysis: ${esc(S.t.title)}</h2>
+  <div class="g">
+    <div class="c"><small>Total Marks</small><div class="big">${r.score} / ${r.max}</div></div>
+    <div class="c"><small>Accuracy</small><div class="big">${acc}%</div><small><b class="ok">${r.correctCount} correct</b> · <b class="no">${r.wrongCount} wrong</b> · ${r.skippedCount} skipped</small></div>
+    <div class="c"><small>Time Taken</small><div class="big">${Math.floor((r.timeTakenSec||0)/60)}m ${(r.timeTakenSec||0)%60}s</div></div>
+  </div>
+  <div class="c"><h3>Topic-wise Breakdown</h3>${Object.entries(r.topics).map(([k,v])=>{const p=v[1]?Math.round(v[0]/v[1]*100):0;return`<p style="margin:8px 0 3px">${esc(k)} <small>${v[0]}/${v[1]} (${p}%)</small></p><div class="bar"><i style="width:${p}%;${p<60?"background:var(--red)":""}"></i></div>`}).join("")}</div>
+  <h3>Solutions &amp; Answer Key</h3>
+  ${r.review.map((q,k)=>`<div class="c"><small style="color:var(--pw);font-weight:700">${esc(q.topic||"")}</small><div style="white-space:pre-line;margin:4px 0"><b>${k+1}. ${esc(q.text)}</b></div>Your answer: ${q.yourAnswer==null?"Not attempted":`<b class="${Number(q.yourAnswer)===q.correct?"ok":"no"}">${esc(q.options[q.yourAnswer])}</b>`}<br><span class="ok">Correct: <b>${esc(q.options[q.correct])}</b></span>${q.explanation?`<br><small>${esc(q.explanation)}</small>`:""}</div>`).join("")}
+  <button class="b" onclick="S=null;switchTab('analysis')">View All Paper Analyses</button>`;
 }
 
 init();

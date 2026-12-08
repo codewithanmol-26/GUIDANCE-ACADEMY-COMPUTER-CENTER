@@ -2,6 +2,7 @@
 require('dotenv').config();
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
+const MS_PAINT_QS = require('./msPaintLibrary');
 
 const COURSES = [
   { name: 'ADCA', target: 'Computer jobs and diploma', duration: '12 months', subjects: 'Fundamentals, Hardware, Software, OS, Windows, MS Office, Tally', timings: '8-10 AM / 4-6 PM', mode: 'Offline', fees: 8000 },
@@ -92,7 +93,17 @@ const TEACHERS = [
       }
     }
 
-    console.log(`Seeded ${COURSES.length} courses, ${STUDENTS.length} students, and ${TEACHERS.length} teachers.`);
+    const qbCount = Number((await pool.query('SELECT COUNT(*)::int AS c FROM question_bank')).rows[0].c);
+    if (qbCount === 0) {
+      for (const item of MS_PAINT_QS) {
+        await pool.query(
+          'INSERT INTO question_bank(subject,topic,text,options,correct,marks,negative) VALUES($1,$2,$3,$4,$5,$6,$7)',
+          [item.subject, item.topic, item.text, JSON.stringify(item.options), item.correct, item.marks, item.negative]
+        );
+      }
+    }
+
+    console.log(`Seeded ${COURSES.length} courses, ${STUDENTS.length} students, ${TEACHERS.length} teachers, and ${MS_PAINT_QS.length} MS Paint library questions.`);
   } finally {
     await pool.end();
   }

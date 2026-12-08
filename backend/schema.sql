@@ -58,13 +58,46 @@ CREATE TABLE IF NOT EXISTS attendance (
   UNIQUE (user_id, att_date)
 );
 
+CREATE TABLE IF NOT EXISTS question_bank (
+  id SERIAL PRIMARY KEY,
+  subject TEXT NOT NULL,
+  topic TEXT NOT NULL,
+  text TEXT NOT NULL,
+  options JSONB NOT NULL,
+  correct INT NOT NULL,
+  marks INT NOT NULL DEFAULT 1,
+  negative INT NOT NULL DEFAULT 0,
+  explanation TEXT DEFAULT '',
+  created_by INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS tests (
   id SERIAL PRIMARY KEY,
   course_id INT REFERENCES courses(id) ON DELETE SET NULL,
+  subject TEXT,
   title TEXT NOT NULL,
   minutes INT NOT NULL DEFAULT 30,
+  start_at TIMESTAMPTZ,
+  end_at TIMESTAMPTZ,
+  marks_per_q INT NOT NULL DEFAULT 1,
+  negative_per_q INT NOT NULL DEFAULT 0,
+  all_students BOOLEAN NOT NULL DEFAULT true,
   created_by INT REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS subject TEXT;
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS start_at TIMESTAMPTZ;
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS end_at TIMESTAMPTZ;
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS marks_per_q INT NOT NULL DEFAULT 1;
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS negative_per_q INT NOT NULL DEFAULT 0;
+ALTER TABLE tests ADD COLUMN IF NOT EXISTS all_students BOOLEAN NOT NULL DEFAULT true;
+
+CREATE TABLE IF NOT EXISTS test_assignments (
+  test_id INT REFERENCES tests(id) ON DELETE CASCADE,
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (test_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS questions (
@@ -75,8 +108,8 @@ CREATE TABLE IF NOT EXISTS questions (
   correct INT NOT NULL,
   topic TEXT,
   explanation TEXT,
-  marks INT DEFAULT 4,
-  negative INT DEFAULT 1
+  marks INT DEFAULT 1,
+  negative INT DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS attempts (
@@ -85,12 +118,22 @@ CREATE TABLE IF NOT EXISTS attempts (
   test_id INT REFERENCES tests(id) ON DELETE CASCADE,
   score INT,
   max_score INT,
+  correct_count INT NOT NULL DEFAULT 0,
+  wrong_count INT NOT NULL DEFAULT 0,
+  skipped_count INT NOT NULL DEFAULT 0,
+  time_taken_sec INT NOT NULL DEFAULT 0,
   topic_stats JSONB,
   answers JSONB,
+  review JSONB,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS correct_count INT NOT NULL DEFAULT 0;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS wrong_count INT NOT NULL DEFAULT 0;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS skipped_count INT NOT NULL DEFAULT 0;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS time_taken_sec INT NOT NULL DEFAULT 0;
 ALTER TABLE attempts ADD COLUMN IF NOT EXISTS topic_stats JSONB;
+ALTER TABLE attempts ADD COLUMN IF NOT EXISTS review JSONB;
 
 CREATE TABLE IF NOT EXISTS notices (
   id SERIAL PRIMARY KEY,

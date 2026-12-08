@@ -51,6 +51,12 @@ tr:last-child td{border-bottom:0}
 .authwrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#F4F2FF 0%,#FFFFFF 60%,#FFF9EC 100%)}
 .login{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
 .pw{position:relative;margin:3px 0 10px}.pw input{margin:0;padding-right:42px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
+.qlist{max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}
+.qitem{display:flex;gap:10px;align-items:flex-start;padding:10px;border-bottom:1px solid var(--line);font-size:13.5px}
+.qitem:last-child{border-bottom:0}.qitem input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;flex:none}
+.stulist{max-height:240px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:8px}
+.stuchk{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--text);margin:0}
+.stuchk input{width:16px;height:16px;margin:0;flex:none}
 </style>
 </head><body><div id="app"></div><script>
 const TK="ga_teacher_token", $=s=>document.querySelector(s);
@@ -64,6 +70,7 @@ let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
 let courses=[], analysis=null, attData={date:new Date().toISOString().slice(0,10), courseId:"", students:[], summary:[]};
 let tests=[], testAttempts=null, draft=[];
 let students=[], studentSearch="", studentDetail=null, doubts=[];
+let lib={questions:[], subjects:[], topics:[], sub:'', top:'', qsearch:'', selQ:new Set(), allStu:true, selS:new Set(), stuSearch:''};
 
 async function api(url, opts={}){
   const headers={"Content-Type":"application/json", ...(opts.headers||{})};
@@ -120,13 +127,17 @@ async function loadTab(){
     attData.students=att.students.map(s=>({...s, status:s.status||"present"}));
     attData.summary=sum;
   }else if(tab===2){
-    tests=await api("/api/teacher/tests");
+    const [lb, st]=await Promise.all([api("/api/teacher/library"), api("/api/teacher/students")]);
+    lib.questions=lb.questions; lib.subjects=lb.subjects; lib.topics=lb.topics;
+    students=st;
   }else if(tab===3){
-    analysis=await api("/api/teacher/analysis");
+    tests=await api("/api/teacher/tests");
   }else if(tab===4){
+    analysis=await api("/api/teacher/analysis");
+  }else if(tab===5){
     const q=studentSearch?`?search=${encodeURIComponent(studentSearch)}`:"";
     students=await api("/api/teacher/students"+q);
-  }else if(tab===5){
+  }else if(tab===6){
     doubts=await api("/api/teacher/doubts");
   }
 }
@@ -139,7 +150,7 @@ async function switchTab(i){
 
 const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
 const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
-const ICONS=["🏠","📅","🧪","📊","🗂️","💬"];
+const ICONS=["🏠","📅","📚","🧪","📊","🗂️","💬"];
 
 function render(){
   if(!token || !user){
@@ -215,6 +226,91 @@ const V=[
     <h3>Recent Attendance Summary</h3>
     ${tbl(["Date","Total","Present","Late","Absent"], attData.summary.map(r=>[String(r.att_date).slice(0,10), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
 
+  ["Library",()=>{
+    const filtered=lib.questions.filter(q=>
+      (!lib.sub || q.subject===lib.sub) &&
+      (!lib.top || q.topic===lib.top) &&
+      (!lib.qsearch || q.text.toLowerCase().includes(lib.qsearch.toLowerCase()) || q.topic.toLowerCase().includes(lib.qsearch.toLowerCase()))
+    );
+    const filteredStu=students.filter(s=>
+      !lib.stuSearch || s.name.toLowerCase().includes(lib.stuSearch.toLowerCase()) || (s.reg_no||"").toLowerCase().includes(lib.stuSearch.toLowerCase())
+    );
+    const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
+    return `<h2>Question Library &amp; Paper Builder</h2>
+    <div class="c">
+      <h3>1. Select Questions from Library (${lib.selQ.size} selected of ${lib.questions.length})</h3>
+      <div class="fg">
+        <label>Subject<select onchange="lib.sub=this.value;lib.top='';render()">
+          <option value="">All Subjects</option>
+          ${lib.subjects.map(s=>`<option value="${esc(s)}" ${lib.sub===s?"selected":""}>${esc(s)}</option>`).join("")}
+        </select></label>
+        <label>Topic<select onchange="lib.top=this.value;render()">
+          <option value="">All Topics</option>
+          ${topicsForSub.map(t=>`<option value="${esc(t)}" ${lib.top===t?"selected":""}>${esc(t)}</option>`).join("")}
+        </select></label>
+        <label>Search Question<input id="lqsearch" placeholder="Keyword..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('qlistBox').innerHTML=libQHtml()"></label>
+      </div>
+      <div class="rowbtn" style="margin-bottom:10px">
+        <button class="o" type="button" onclick="libSelectAll(true)">Select All Visible</button>
+        <button class="o" type="button" onclick="libPickRandom(25)">Pick Random 25</button>
+        <button class="o" type="button" onclick="libPickRandom(50)">Pick Random 50</button>
+        <button class="o d" type="button" onclick="lib.selQ.clear();render()">Clear Selection</button>
+      </div>
+      <div class="qlist" id="qlistBox">${libQHtml()}</div>
+    </div>
+
+    <div class="c">
+      <h3>2. Select Students</h3>
+      <div class="rowbtn" style="margin-bottom:8px">
+        <button type="button" class="${lib.allStu?"b":"o"}" onclick="lib.allStu=true;render()">All Students (${students.length})</button>
+        <button type="button" class="${!lib.allStu?"b":"o"}" onclick="lib.allStu=false;render()">Select Specific Students (${lib.selS.size})</button>
+      </div>
+      ${!lib.allStu?`
+        <div class="rowbtn" style="margin-top:8px">
+          <input style="max-width:260px;margin:0" placeholder="Search name or reg no" value="${esc(lib.stuSearch)}" oninput="lib.stuSearch=this.value;document.getElementById('stuListBox').innerHTML=libSHtml()">
+          <button type="button" class="o" onclick="students.forEach(s=>lib.selS.add(s.id));render()">Select All</button>
+          <button type="button" class="o d" onclick="lib.selS.clear();render()">Clear</button>
+        </div>
+        <div class="stulist" id="stuListBox">${libSHtml()}</div>
+      `:`<p class="m" style="margin:4px 0">Paper will be available to all enrolled students (or filter by course below).</p>`}
+    </div>
+
+    <div class="c">
+      <h3>3. Paper Timing, Marks &amp; Closing Deadline</h3>
+      <div class="fg">
+        <label>Paper Title<input id="lt" placeholder="e.g. MS Paint Practice Test" value="${esc(lib.sub?lib.sub+' Online Test':'MS Paint Online Test')}"></label>
+        <label>Course (optional)<select id="lc"><option value="">All Courses</option>${courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
+        <label>Time Period for Paper (Minutes)<input id="lmn" type="number" min="1" value="30"></label>
+        <label>Marks per Question<input id="lmq" type="number" min="1" value="1"></label>
+        <label>Negative Marks per Wrong<input id="lnq" type="number" min="0" value="0"></label>
+        <label>Available From (optional)<input id="lst" type="datetime-local"></label>
+        <label>Closing Deadline (Cant be given after)<input id="len" type="datetime-local"></label>
+      </div>
+      <button class="b" style="margin-top:6px" onclick="publishFromLibrary()">Publish Paper to Selected Students (${lib.selQ.size} Qs)</button>
+    </div>
+
+    <form class="c" onsubmit="addToLibrary(event)">
+      <h3>Add New Question to Library</h3>
+      <div class="fg">
+        <label>Subject<input name="subject" value="MS Paint" required></label>
+        <label>Topic<input name="topic" placeholder="e.g. Topic 1: Intro" required></label>
+      </div>
+      <label>Question (English / Hindi)<textarea name="text" rows="2" required></textarea></label>
+      <div class="fg">
+        <label>Option (a)<input name="o1" required></label>
+        <label>Option (b)<input name="o2" required></label>
+        <label>Option (c)<input name="o3" required></label>
+        <label>Option (d)<input name="o4" required></label>
+      </div>
+      <div class="fg">
+        <label>Correct Answer<select name="correct"><option value="0">(a)</option><option value="1">(b)</option><option value="2">(c)</option><option value="3">(d)</option></select></label>
+        <label>Marks<input name="marks" type="number" value="1"></label>
+        <label>Negative<input name="negative" type="number" value="0"></label>
+      </div>
+      <button class="o" type="submit">+ Save Question to Library</button>
+    </form>`;
+  }],
+
   ["Tests",()=>{
     if(testAttempts){
       return `<button class="o" onclick="testAttempts=null;render()">← Back to Tests</button>
@@ -222,8 +318,11 @@ const V=[
       ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", new Date(a.created_at).toLocaleDateString()]))}`;
     }
     return `<h2>Tests</h2>
-    ${tbl(["Title","Course","Questions","Attempts","Avg %","Actions"], tests.map(t=>[
-      esc(t.title), esc(t.course_name||"All"), t.questions, t.attempts, t.avg_pct+"%",
+    ${tbl(["Title","Course","Questions","Duration","Closing Time","Assigned","Attempts","Avg %","Actions"], tests.map(t=>[
+      esc(t.title), esc(t.course_name||"All"), t.questions, t.minutes+"m",
+      t.end_at ? new Date(t.end_at).toLocaleString() : "No limit",
+      t.all_students ? "All" : `${t.assigned_count} student(s)`,
+      t.attempts, t.avg_pct+"%",
       `<div class="rowbtn"><button class="o" onclick="viewAttempts(${t.id},'${esc(t.title)}')">Attempts</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>`
     ]))}
     <h2>Create New Test</h2>
@@ -372,6 +471,82 @@ async function answerDoubt(id, idx){
   const answer=$("#da"+idx).value.trim();
   if(!answer) return;
   try{ await api(`/api/teacher/doubts/${id}/answer`,{method:"POST",body:JSON.stringify({answer})}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+
+function libQHtml(){
+  const filtered=lib.questions.filter(q=>
+    (!lib.sub || q.subject===lib.sub) &&
+    (!lib.top || q.topic===lib.top) &&
+    (!lib.qsearch || q.text.toLowerCase().includes(lib.qsearch.toLowerCase()) || q.topic.toLowerCase().includes(lib.qsearch.toLowerCase()))
+  );
+  return filtered.length?filtered.map(q=>`<label class="qitem">
+    <input type="checkbox" ${lib.selQ.has(q.id)?"checked":""} onchange="libToggleQ(${q.id},this.checked)">
+    <div>
+      <small style="color:var(--pw);font-weight:700">${esc(q.subject)} · ${esc(q.topic)}</small><br>
+      <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
+      <small>${q.options.map((o,i)=>`(${"abcd"[i]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
+      <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
+    </div>
+  </label>`).join(""):'<p class="m" style="padding:12px">No questions match this filter.</p>';
+}
+function libSHtml(){
+  const filteredStu=students.filter(s=>
+    !lib.stuSearch || s.name.toLowerCase().includes(lib.stuSearch.toLowerCase()) || (s.reg_no||"").toLowerCase().includes(lib.stuSearch.toLowerCase())
+  );
+  return filteredStu.map(s=>`<label class="stuchk"><input type="checkbox" ${lib.selS.has(s.id)?"checked":""} onchange="libToggleS(${s.id},this.checked)"><span><b>${esc(s.reg_no||"-")}</b> · ${esc(s.name)}<br><small>${esc(s.courses||"")}</small></span></label>`).join("");
+}
+function libToggleQ(id, checked){ checked ? lib.selQ.add(id) : lib.selQ.delete(id); render(); }
+function libToggleS(id, checked){ checked ? lib.selS.add(id) : lib.selS.delete(id); render(); }
+function libSelectAll(checked){
+  lib.questions.filter(q=>(!lib.sub||q.subject===lib.sub)&&(!lib.top||q.topic===lib.top)&&(!lib.qsearch||q.text.toLowerCase().includes(lib.qsearch.toLowerCase())||q.topic.toLowerCase().includes(lib.qsearch.toLowerCase())))
+    .forEach(q=>checked?lib.selQ.add(q.id):lib.selQ.delete(q.id));
+  render();
+}
+function libPickRandom(n){
+  const pool=lib.questions.filter(q=>(!lib.sub||q.subject===lib.sub)&&(!lib.top||q.topic===lib.top));
+  const shuffled=[...pool].sort(()=>Math.random()-0.5).slice(0,n);
+  lib.selQ.clear(); shuffled.forEach(q=>lib.selQ.add(q.id)); render();
+}
+async function publishFromLibrary(){
+  const title=$("#lt").value.trim();
+  const minutes=Number($("#lmn").value)||30;
+  const marks_per_q=Number($("#lmq").value)||1;
+  const negative_per_q=Number($("#lnq").value)||0;
+  const course_id=$("#lc").value||null;
+  const start_at=$("#lst").value||null;
+  const end_at=$("#len").value||null;
+  if(!title) return alert("Enter a paper title.");
+  if(!lib.selQ.size) return alert("Select at least one question from the Library.");
+  if(!lib.allStu && !lib.selS.size) return alert("Select at least one student, or choose All Students.");
+  if(start_at && end_at && new Date(end_at)<=new Date(start_at)) return alert("Closing deadline must be after Start time.");
+  try{
+    await api("/api/teacher/tests",{
+      method:"POST",
+      body:JSON.stringify({
+        title, subject:lib.sub||"MS Paint", course_id, minutes, marks_per_q, negative_per_q,
+        start_at, end_at, all_students:lib.allStu, student_ids:[...lib.selS], question_ids:[...lib.selQ]
+      })
+    });
+    lib.selQ.clear(); lib.selS.clear();
+    alert("Test published to students!");
+    switchTab(3);
+  }catch(err){ alert(err.message); }
+}
+async function addToLibrary(e){
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  try{
+    await api("/api/teacher/library",{
+      method:"POST",
+      body:JSON.stringify({
+        subject:f.subject, topic:f.topic, text:f.text,
+        options:[f.o1,f.o2,f.o3,f.o4], correct:Number(f.correct), marks:Number(f.marks)||1, negative:Number(f.negative)||0
+      })
+    });
+    e.target.reset();
+    await loadTab(); render();
+    alert("Question added to Library!");
+  }catch(err){ alert(err.message); }
 }
 
 init();
