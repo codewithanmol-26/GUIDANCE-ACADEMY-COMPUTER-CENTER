@@ -1,6 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5A4BDA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Teacher Panel - Guidance Academy</title>
 <link rel="icon" href="/assets/logo.jpg">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"><style>
@@ -9,7 +14,7 @@
   --bg:#F8FAFC;--card:#FFFFFF;--text:#1B2124;--mute:#5A6475;--line:#E4E7EC;--shadow:0 4px 18px rgba(15,23,42,.05);
 }
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
+html,body{margin:0;min-height:100%;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
 h1,h2,h3{margin:0 0 8px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 h2{font-size:21px;color:#111827}h3{font-size:16px;color:#111827}
 a{color:var(--pw);text-decoration:none}
@@ -31,9 +36,9 @@ header.top .mbrand{display:none;align-items:center;gap:8px;font-weight:800;font-
 header.top .mbrand img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
 nav.mob{display:none}
 .mbtn{display:none;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-size:18px;line-height:1;cursor:pointer;color:var(--ink)}
-.drawer{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60}
+.drawer{display:none;position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:60}
 .drawer.open{display:block}
-.dbox{position:absolute;right:0;top:0;bottom:0;width:min(290px,84vw);background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:-12px 0 30px rgba(0,0,0,.15);overflow:auto}
+.dbox{position:absolute;right:12px;top:56px;width:min(255px,84vw);max-height:78vh;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 16px 36px rgba(15,23,42,.18);overflow-y:auto}
 .dbox .dhead{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .dclose{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:16px;cursor:pointer}
 .dbox a,.dbox button.ditem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border-radius:10px;border:0;background:none;font:600 14.5px 'Plus Jakarta Sans',sans-serif;color:var(--text);text-decoration:none;cursor:pointer}
@@ -52,7 +57,7 @@ main{width:100%;max-width:100%;margin:0;padding:22px 28px 60px}
 input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font:inherit;margin:3px 0 10px}
 input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
 label{font-size:13.5px;color:var(--mute);display:block;font-weight:600}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
-.sc{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.sc{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;box-shadow:var(--shadow)}.sc::-webkit-scrollbar{display:none}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:500px}td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12px;text-transform:uppercase;background:#F8FAFC}
 tr:last-child td{border-bottom:0}
 .bar{height:9px;background:#EEF2F6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
@@ -69,7 +74,7 @@ tr:last-child td{border-bottom:0}
 .stuchk input{width:16px;height:16px;margin:0;flex:none}
 </style>
 </head><body><div id="app"></div><script>
-const TK="ga_teacher_token", $=s=>document.querySelector(s);
+const TK="ga_teacher_token", CK="ga_teacher_cache_v1", $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmtD=v=>{if(!v)return"-";const dt=new Date(v);if(isNaN(dt))return String(v);const p=n=>String(n).padStart(2,"0");return`${p(dt.getDate())}/${p(dt.getMonth()+1)}/${String(dt.getFullYear()).slice(-2)}`};
 const fmtDT=v=>{if(!v)return"-";const dt=new Date(v);if(isNaN(dt))return String(v);const p=n=>String(n).padStart(2,"0");let h=dt.getHours(),ap=h>=12?"PM":"AM";h=h%12||12;return`${fmtD(dt)}, ${p(h)}:${p(dt.getMinutes())} ${ap}`};
@@ -78,6 +83,7 @@ const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke=
 const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
 function tpw(b){const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-label',s?'Hide password':'Show password');b.innerHTML=s?EYE_C:EYE_O;}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
 let courses=[], analysis=null, attData={date:new Date().toISOString().slice(0,10), courseId:"", students:[], summary:[]};
@@ -87,6 +93,21 @@ let students=[], studentSearch="", studentDetail=null, doubts=[];
 let lib={questions:[], subjects:[], topics:[], sub:'', top:'', qsearch:'', selQ:new Set(), allStu:true, selS:new Set(), stuSearch:'', uploadMode:'single'};
 let testCfg={title:'', courseId:'', minutes:30, marks:1, negative:0, startAt:'', endAt:''};
 function resetTestTimes(){const now=new Date();testCfg.startAt=toLocalInput(now);testCfg.endAt=toLocalInput(new Date(now.getTime()+24*3600*1000));}
+function saveLocal(){
+  try{localStorage.setItem(CK,JSON.stringify({user,courses,analysis,doubts,tests,students,attSummary:attData.summary,attStudents:attData.students,lib:{questions:lib.questions,subjects:lib.subjects,topics:lib.topics}}))}catch{}
+}
+function loadLocal(){
+  try{
+    const d=JSON.parse(localStorage.getItem(CK)||"null");
+    if(d&&d.user){user=d.user;courses=d.courses||[];analysis=d.analysis||null;doubts=d.doubts||[];tests=d.tests||[];students=d.students||[];attData.summary=d.attSummary||[];if(Array.isArray(d.attStudents))attData.students=d.attStudents;if(d.lib){lib.questions=d.lib.questions||[];lib.subjects=d.lib.subjects||[];lib.topics=d.lib.topics||[];}return true;}
+  }catch{}
+  return false;
+}
+async function shareText(title, text){
+  if(navigator.share){try{await navigator.share({title,text});return;}catch(e){if(e.name==='AbortError')return;}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(text);}catch{}}
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+}
 
 async function api(url, opts={}){
   const headers={"Content-Type":"application/json", ...(opts.headers||{})};
@@ -102,11 +123,16 @@ async function api(url, opts={}){
   return data;
 }
 
-function logout(){ token=""; user=null; localStorage.removeItem(TK); location.href="/"; }
+function logout(){ token=""; user=null; localStorage.removeItem(TK); localStorage.removeItem(CK); location.href="/"; }
 
 async function init(){
   if(!token){ location.replace("/?login=1"); return; }
-  $("#app").innerHTML='<div class="authwrap"><div class="login" style="text-align:center"><p style="font-weight:700;color:var(--pw);margin:0">Loading Portal...</p><small>Connecting to server</small></div></div>';
+  const hadCache=loadLocal();
+  if(hadCache && user && ["teacher","director","admin"].includes(user.role)){
+    render();
+  }else{
+    $("#app").innerHTML='<div class="authwrap"><div class="login" style="text-align:center"><p style="font-weight:700;color:var(--pw);margin:0">Loading Portal...</p><small>Connecting to server</small></div></div>';
+  }
   try{
     let cachedCourses=null;
     try{ cachedCourses=JSON.parse(sessionStorage.getItem("ga_courses")||"null"); }catch{}
@@ -115,13 +141,12 @@ async function init(){
       cachedCourses ? Promise.resolve(cachedCourses) : api("/api/courses").then(rows=>{try{sessionStorage.setItem("ga_courses",JSON.stringify(rows))}catch{}return rows;}).catch(()=>[]),
       loadTab()
     ]);
-    user=me;
-    courses=cs;
-    if(!["teacher","director","admin"].includes(user.role)){ localStorage.removeItem(TK); location.replace("/?login=1"); return; }
-    render();
+    user=me; courses=cs;
+    if(!["teacher","director","admin"].includes(user.role)){ logout(); return; }
+    saveLocal(); render();
   }catch(e){
-    if(e.status===401){ localStorage.removeItem(TK); location.replace("/?login=1"); return; }
-    $("#app").innerHTML=`<div class="authwrap"><div class="login"><h2 style="margin:0 0 8px">Could not load portal</h2><p class="err">${esc(e.message||"Connection error")}</p><div style="display:flex;gap:8px;margin-top:12px"><button class="b" onclick="init()">Retry</button><button class="o" onclick="logout()">Back to Login</button></div></div></div>`;
+    if(e.status===401){ logout(); return; }
+    if(!hadCache) $("#app").innerHTML=`<div class="authwrap"><div class="login"><h2 style="margin:0 0 8px">Could not load portal</h2><p class="err">${esc(e.message||"Connection error")}</p><div style="display:flex;gap:8px;margin-top:12px"><button class="b" onclick="init()">Retry</button><button class="o" onclick="logout()">Back to Login</button></div></div></div>`;
   }
 }
 
@@ -135,7 +160,7 @@ async function doLogin(e){
     token=r.token; localStorage.setItem(TK,token);
     user=await api("/api/me");
     courses=await api("/api/courses").catch(()=>[]);
-    await loadTab();
+    await loadTab(); saveLocal();
     render();
   }catch(err){ authErr=err.message; render(); }
 }
@@ -168,14 +193,15 @@ async function loadTab(){
   }else if(tab===7){
     user=await api("/api/me");
   }
+  saveLocal();
 }
 
 async function switchTab(i){
   tab=i; testAttempts=null; studentDetail=null;
-  const m=$("#app").querySelector("main");
-  if(m) m.innerHTML='<p class="m">Loading...</p>';
-  try{ await loadTab(); }catch(e){ alert(e.message); }
-  render(); scrollTo(0,0);
+  const has=(i===0&&analysis)||(i===1&&attData.students.length)||(i===2&&lib.questions.length)||(i===3&&(tests.length||lib.questions.length))||(i===4&&analysis)||(i===5&&students.length)||(i===6&&doubts.length)||(i===7&&user);
+  if(has){ render(); scrollTo(0,0); }
+  else{ const m=$("#app").querySelector("main"); if(m) m.innerHTML='<p class="m">Loading...</p>'; }
+  try{ await loadTab(); if(tab===i&&!testAttempts&&!studentDetail){ render(); if(!has) scrollTo(0,0); } }catch(e){ if(!has) alert(e.message); }
 }
 
 const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
@@ -236,7 +262,6 @@ function render(){
       <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>${esc(roleLabel)}</small></div>
       ${[2,5,6,7].map(i=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#tdrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${V[i][0]}</button>`).join("")}
       ${["director","admin"].includes(user.role)?`<a href="/admin"><span>🛡️</span> Admin Panel</a>`:""}
-      <a href="/"><span>🌐</span> Public Website</a>
       <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#tdrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
     </div>
   </div>
@@ -260,7 +285,10 @@ const V=[
     ${tbl(["Student","Reg. No","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.name), esc(x.reg_no||x.roll_no||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
   }],
 
-  ["Attendance",()=>`<h2>Mark Daily Attendance</h2>
+  ["Attendance",()=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0">Mark Daily Attendance</h2>
+      ${attData.students.length?`<button class="o" onclick="shareDailyAtt()">📤 Share Attendance</button>`:""}
+    </div>
     <div class="c">
       <div class="fg">
         <label>Date<input id="attDate" type="date" value="${esc(attData.date)}" onchange="attData.date=this.value;loadTab().then(render)"></label>
@@ -348,7 +376,7 @@ const V=[
 
   ["Tests",()=>{
     if(testAttempts){
-      return `<button class="o" onclick="testAttempts=null;render()">← Back to Tests</button>
+      return `<div class="rowbtn"><button class="o" onclick="testAttempts=null;render()">← Back to Tests</button><button class="o" onclick="shareTestAttempts()">📤 Share Results</button></div>
       <h2 style="margin-top:12px">Attempts: ${esc(testAttempts.title)}</h2>
       ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", fmtD(a.created_at)]))}`;
     }
@@ -466,7 +494,7 @@ const V=[
   ["Students",()=>{
     if(studentDetail){
       const d=studentDetail, st=d.student;
-      return `<button class="o" onclick="studentDetail=null;render()">← Back to Student Records</button>
+      return `<div class="rowbtn"><button class="o" onclick="studentDetail=null;render()">← Back to Student Records</button><button class="o" onclick="shareStuDetail('att')">📤 Share Attendance</button><button class="o" onclick="shareStuDetail('res')">📤 Share Result</button></div>
       <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.reg_no||st.roll_no||"No Reg. No")})</h2>
       <div class="g">
         ${card(d.attendanceSummary.pct+"%","Attendance ("+d.attendanceSummary.present+"/"+d.attendanceSummary.total+")")}
@@ -750,6 +778,34 @@ async function addToLibrary(e){
     alert("Question added to Library!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="+ Upload to Library";} }
+}
+
+function shareDailyAtt(){
+  if(!attData.students.length) return;
+  const p=attData.students.filter(s=>s.status==="present").length;
+  const l=attData.students.filter(s=>s.status==="late").length;
+  const a=attData.students.filter(s=>s.status==="absent").length;
+  const absList=attData.students.filter(s=>s.status==="absent").map(s=>`${s.name} (${s.reg_no||"-"})`).join(", ");
+  const msg=`Guidance Academy - Attendance (${fmtCal(attData.date)})\nTotal: ${attData.students.length} | Present: ${p} | Late: ${l} | Absent: ${a}${absList?"\nAbsent: "+absList:""}`;
+  shareText("Daily Attendance", msg);
+}
+function shareTestAttempts(){
+  if(!testAttempts) return;
+  const top=testAttempts.rows.slice(0,10).map((a,i)=>`${i+1}. ${a.name} (${a.reg_no||"-"}): ${a.score}/${a.max_score} (${a.pct}%)`).join("\n");
+  const msg=`Guidance Academy - Test Result: ${testAttempts.title}\nAttempts: ${testAttempts.rows.length}\n${top||"No attempts yet."}`;
+  shareText("Test Results: "+testAttempts.title, msg);
+}
+function shareStuDetail(kind){
+  if(!studentDetail) return;
+  const d=studentDetail, st=d.student;
+  if(kind==="att"){
+    const msg=`Guidance Academy - Student Attendance\nStudent: ${st.name}${st.reg_no?" ("+st.reg_no+")":""}\nAttendance: ${d.attendanceSummary.pct}% (${d.attendanceSummary.present}/${d.attendanceSummary.total} days)`;
+    shareText("Student Attendance", msg);
+  }else{
+    const lines=d.attempts.slice(0,5).map(a=>`- ${a.title}: ${a.score}/${a.max_score}`).join("\n");
+    const msg=`Guidance Academy - Student Test Result\nStudent: ${st.name}${st.reg_no?" ("+st.reg_no+")":""}\nTests Taken: ${d.attempts.length}\n${lines||"No attempts yet."}`;
+    shareText("Student Result", msg);
+  }
 }
 
 init();

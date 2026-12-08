@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5A4BDA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Guidance Academy & Computer Center, Saharsa</title>
 <link rel="icon" href="/assets/logo.jpg">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -15,8 +20,8 @@
   --shadow:0 4px 20px rgba(15,23,42,.06);--shadow-lg:0 14px 36px rgba(90,75,218,.14);
 }
 *{box-sizing:border-box}
-html{scroll-padding-top:76px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.6 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:76px;scroll-behavior:smooth;overflow-x:hidden}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font:15.5px/1.6 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
 h1,h2,h3{margin:0;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -49,11 +54,11 @@ nav.mob{display:none}
   nav.mob span{display:block;font-size:18px;margin-bottom:2px}
 }
 
-/* Mobile Drawer */
-.drawer{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:30;display:flex;justify-content:flex-end}
+/* Top-Right Mobile Menu */
+.drawer{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:30;display:flex;justify-content:flex-end;align-items:flex-start;padding:64px 12px 12px}
 .drawer[hidden]{display:none}
-.dbox{width:min(300px,82vw);background:#fff;height:100%;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
-.dbox a{padding:12px 14px;border-radius:10px;text-decoration:none;font-weight:600;color:var(--text)}
+.dbox{width:min(265px,84vw);background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px;max-height:78vh;overflow-y:auto;box-shadow:0 16px 36px rgba(15,23,42,.18)}
+.dbox a{padding:10px 12px;border-radius:10px;text-decoration:none;font-weight:600;color:var(--text)}
 .dbox a:hover{background:var(--pw-soft);color:var(--pw)}
 
 /* PW-style Hero */
@@ -198,6 +203,7 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
     <a href="tel:9934352753">📱 Call 9934352753</a>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <button class="btn btn-pw" style="width:100%" type="button" onclick="drawer.hidden=true;openLogin()">Student / Teacher Login</button>
+    <button class="btn btn-out" id="instBtn" hidden style="width:100%" type="button" onclick="installApp()">📲 Install App on Phone</button>
     <a href="/admin" style="text-align:center;font-size:13.5px;color:var(--mute)">Admin Panel</a>
   </div>
 </div>
@@ -621,6 +627,10 @@ fstep2.onsubmit=async e=>{
   finally{ fsub2.disabled=false; fsub2.textContent='Verify OTP & Reset Password'; }
 };
 if(location.search.includes('login=1') || location.hash==='#login') openLogin();
+let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;const b=document.getElementById('instBtn');if(b)b.hidden=false;});
+async function installApp(){if(!dp)return;dp.prompt();await dp.userChoice.catch(()=>{});dp=null;const b=document.getElementById('instBtn');if(b)b.hidden=true;}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script>
 </body>
 </html>
