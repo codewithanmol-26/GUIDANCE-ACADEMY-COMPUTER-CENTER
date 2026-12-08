@@ -95,7 +95,7 @@ async function init(){
     try{
       const [me]=await Promise.all([api("/api/me"), loadTab()]);
       user=me;
-      if(user.role!=="admin"){ authErr="Admin account required."; logout(); return; }
+      if(!["admin","director"].includes(user.role)){ authErr="Admin or Director account required."; logout(); return; }
     }catch{ token=""; localStorage.removeItem(TK); }
   }
   render();
@@ -128,9 +128,9 @@ function startAdminCooldown(sec=30){
 async function sendAdminOtp(e, isResend=false){
   if(e) e.preventDefault();
   authErr=""; authOk="";
-  if(!isResend && e) forgotEmail=String(e.target.email.value||"").trim();
+  if(!isResend && e) forgotEmail=String(e.target.login_id.value||"").trim();
   try{
-    const r=await api("/api/auth/forgot-password",{method:"POST",body:JSON.stringify({email:forgotEmail})});
+    const r=await api("/api/auth/forgot-password",{method:"POST",body:JSON.stringify({login_id:forgotEmail})});
     otpStep=2; authOk=r.message; render(); startAdminCooldown(r.cooldown||30);
   }catch(err){ authErr=err.message; render(); }
 }
@@ -138,7 +138,7 @@ async function resetAdminPwd(e){
   e.preventDefault(); authErr=""; authOk="";
   const f=Object.fromEntries(new FormData(e.target));
   try{
-    const r=await api("/api/auth/reset-password",{method:"POST",body:JSON.stringify({email:forgotEmail,otp:f.otp,new_password:f.new_password})});
+    const r=await api("/api/auth/reset-password",{method:"POST",body:JSON.stringify({login_id:forgotEmail,otp:f.otp,new_password:f.new_password})});
     forgotMode=false; otpStep=1; clearInterval(otpTimer); authOk=r.message; render();
   }catch(err){ authErr=err.message; render(); }
 }
@@ -197,21 +197,21 @@ function render(){
     $("#app").innerHTML=`<div class="authwrap"><div class="login">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
         <img src="/assets/logo.jpg" alt="Logo" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);object-fit:cover">
-        <div><h1 style="font-size:20px;margin:0">${forgotMode?'Reset Admin Password':'Admin Panel'}</h1><small>Guidance Academy &amp; Computer Center</small></div>
+        <div><h1 style="font-size:20px;margin:0">${forgotMode?'Reset Password':'Admin &amp; Director Panel'}</h1><small>Guidance Academy &amp; Computer Center</small></div>
       </div>
       ${authOk?`<p style="background:#ECFDF3;color:#027A48;border:1px solid #A6F4C5;padding:9px 12px;border-radius:10px;font-size:13.5px;font-weight:600;margin:0 0 10px">${esc(authOk)}</p>`:""}
       ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
       ${!forgotMode?`<form onsubmit="doLogin(event)">
-        <label>Admin Email<input name="email" type="email" value="${esc(forgotEmail)}" required></label>
+        <label>Admin Email or Director Code<input name="login_id" value="${esc(forgotEmail)}" placeholder="email or GAD101" required></label>
         <label>Password${pw('name="password" required')}</label>
         <button class="b" style="width:100%;margin-top:6px">Log in</button>
       </form>
-      <p style="margin:10px 0 0;text-align:center"><button type="button" onclick="forgotMode=true;otpStep=1;authErr='';authOk='';render()" style="background:none;border:0;color:var(--pw);font:600 13.5px inherit;cursor:pointer">Forgot Password? Reset via Email OTP</button></p>`:
+      <p style="margin:10px 0 0;text-align:center"><button type="button" onclick="forgotMode=true;otpStep=1;authErr='';authOk='';render()" style="background:none;border:0;color:var(--pw);font:600 13.5px inherit;cursor:pointer">Forgot Password? Reset with OTP</button></p>`:
       otpStep===1?`<form onsubmit="sendAdminOtp(event)">
-        <label>Admin Email<input name="email" type="email" value="${esc(forgotEmail)}" required></label>
+        <label>Director Code or Admin Email<input name="login_id" value="${esc(forgotEmail)}" placeholder="e.g. GAD101 or email" required></label>
         <button class="b" style="width:100%;margin-top:6px">Send OTP</button>
       </form>`:`<form onsubmit="resetAdminPwd(event)">
-        <p class="m" style="margin:0 0 8px">OTP sent to <b>${esc(forgotEmail)}</b></p>
+        <p class="m" style="margin:0 0 8px">Account: <b>${esc(forgotEmail)}</b></p>
         <label>6-Digit OTP<input name="otp" inputmode="numeric" pattern="\\d{6}" maxlength="6" placeholder="Enter OTP" required></label>
         <label>New Password (6+ chars)${pw('name="new_password" minlength="6" required')}</label>
         <button class="b" style="width:100%;margin-top:6px">Verify OTP &amp; Reset</button>
@@ -352,18 +352,20 @@ const V=[
     ${tbl(["Reg. No","Name","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.reg_no||x.roll_no||"-"), esc(x.name), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
   }],
 
-  ["Teachers",()=>`<h2>Teachers</h2>
-    ${tbl(["Teacher Code","Name","Email","Phone","Action"], teachers.map(t=>[`<b>${esc(t.teacher_code||"-")}</b>`, esc(t.name), esc(t.email||"-"), esc(t.phone||"-"), `<button class="o d" onclick="delTeacher(${t.id})">Delete</button>`]))}
-    <h3>Add Teacher</h3>
+  ["Teachers",()=>`<h2>Faculty &amp; Director of Coaching</h2>
+    ${tbl(["Code","Role","Name","Designation / Email","Phone","Action"], teachers.map(t=>[`<b>${esc(t.teacher_code||"-")}</b>`, `<span style="text-transform:capitalize;font-weight:700;color:${t.role==="director"?"var(--pw)":"var(--text)"}">${esc(t.role||"teacher")}</span>`, esc(t.name), `${esc(t.designation||"-")}${t.email?"<br><small>"+esc(t.email)+"</small>":""}`, esc(t.phone||"-"), `<button class="o d" onclick="delTeacher(${t.id})">Delete</button>`]))}
+    <h3>Add Faculty or Director</h3>
     <form class="c" onsubmit="addTeacher(event)">
       <div class="fg">
-        <label>Teacher Code<input name="teacher_code" placeholder="e.g. GAT103" required></label>
+        <label>Role<select name="role"><option value="teacher">Teacher / Faculty</option><option value="director">Director of Coaching</option></select></label>
+        <label>Code<input name="teacher_code" placeholder="e.g. GAT103 or GAD102" required></label>
         <label>Name<input name="name" required></label>
+        <label>Designation<input name="designation" placeholder="e.g. Director of Coaching"></label>
         <label>Phone<input name="phone" type="tel"></label>
         <label>Email (optional)<input name="email" type="email"></label>
         <label>Password (6+ chars)${pw('name="password" minlength="6" required')}</label>
       </div>
-      <button class="b">Add Teacher</button>
+      <button class="b">Add Profile</button>
     </form>`],
 
   ["Courses",()=>`<h2>Courses</h2>
@@ -389,48 +391,81 @@ const V=[
     </form>`]
 ];
 
+let busy=false;
 async function addStudent(e){
   e.preventDefault();
+  if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Create student record for "${f.name}"?`)) return;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Creating...";}
   try{
     const res=await api("/api/admin/students",{method:"POST",body:JSON.stringify(f)});
     await loadTab(); render();
     alert(`Student created!\nReg. No: ${res.reg_no}\nDefault Password: ${res.default_password}`);
   }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Create Student Record";} }
 }
 async function delStudent(id){
+  if(busy) return;
   if(!confirm("Delete this student record?")) return;
+  busy=true;
   try{ await api(`/api/admin/students/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 async function viewStudent(id){
   try{ studentDetail=await api(`/api/teacher/students/${id}`); render(); }catch(err){ alert(err.message); }
 }
 async function addTeacher(e){
   e.preventDefault();
+  if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Create ${f.role==="director"?"Director":"Faculty"} profile for "${f.name}" (${f.teacher_code})?`)) return;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
   try{ await api("/api/admin/teachers",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Add Profile";} }
 }
 async function delTeacher(id){
-  if(!confirm("Delete this teacher?")) return;
+  if(busy) return;
+  if(!confirm("Delete this faculty / director profile?")) return;
+  busy=true;
   try{ await api(`/api/admin/teachers/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 async function addCourse(e){
   e.preventDefault();
+  if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Add course "${f.name}"?`)) return;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Adding...";}
   try{ await api("/api/admin/courses",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Add Course";} }
 }
 async function delCourse(id){
+  if(busy) return;
   if(!confirm("Delete this course?")) return;
+  busy=true;
   try{ await api(`/api/admin/courses/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 async function addNotice(e){
   e.preventDefault();
+  if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Publish notice "${f.title}" on the public website?`)) return;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Publishing...";}
   try{ await api("/api/admin/notices",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Publish Notice";} }
 }
 async function delNotice(id){
+  if(busy) return;
   if(!confirm("Delete notice?")) return;
+  busy=true;
   try{ await api(`/api/admin/notices/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 
 init();

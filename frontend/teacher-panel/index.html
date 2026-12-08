@@ -106,7 +106,7 @@ function logout(){ token=""; user=null; localStorage.removeItem(TK); location.hr
 
 async function init(){
   if(!token){ location.replace("/?login=1"); return; }
-  $("#app").innerHTML='<div class="authwrap"><div class="login" style="text-align:center"><p style="font-weight:700;color:var(--pw);margin:0">Loading Teacher Panel...</p><small>Connecting to server</small></div></div>';
+  $("#app").innerHTML='<div class="authwrap"><div class="login" style="text-align:center"><p style="font-weight:700;color:var(--pw);margin:0">Loading Portal...</p><small>Connecting to server</small></div></div>';
   try{
     let cachedCourses=null;
     try{ cachedCourses=JSON.parse(sessionStorage.getItem("ga_courses")||"null"); }catch{}
@@ -117,7 +117,7 @@ async function init(){
     ]);
     user=me;
     courses=cs;
-    if(!["teacher","admin"].includes(user.role)){ localStorage.removeItem(TK); location.replace("/?login=1"); return; }
+    if(!["teacher","director","admin"].includes(user.role)){ localStorage.removeItem(TK); location.replace("/?login=1"); return; }
     render();
   }catch(e){
     if(e.status===401){ localStorage.removeItem(TK); location.replace("/?login=1"); return; }
@@ -205,18 +205,21 @@ function render(){
     $("#app").innerHTML=`<div class="authwrap"><div class="login" style="text-align:center"><p class="m">Redirecting to login...</p><a class="b" href="/?login=1">Go to Login</a></div></div>`;
     return;
   }
+  const panelTitle=user.role==="director"?"Director Panel":(user.role==="admin"?"Faculty & Admin Panel":"Teacher Panel");
+  const roleLabel=user.role==="director"?(user.designation||"Director of Coaching"):(user.designation||user.teacher_code||"Faculty");
   $("#app").innerHTML=`<div class="shell">
     <aside class="side">
-      <a class="sbrand" href="/"><img src="/assets/logo.jpg" alt="Logo"><div><b>Guidance Academy</b><small>Teacher Panel</small></div></a>
+      <a class="sbrand" href="/"><img src="/assets/logo.jpg" alt="Logo"><div><b>Guidance Academy</b><small>${esc(panelTitle)}</small></div></a>
       <div class="snav">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})"><span>${ICONS[i]}</span>${v[0]}</button>`).join("")}</div>
       <div class="sfoot">
-        <div style="font-size:13px"><b>${esc(user.name)}</b><br><small>${esc(user.teacher_code||"Faculty")}</small></div>
+        <div style="font-size:13px"><b>${esc(user.name)}</b><br><small>${esc(roleLabel)}</small></div>
+        ${["director","admin"].includes(user.role)?`<a class="o" href="/admin" style="text-align:center;text-decoration:none;display:block">🛡️ Admin Panel</a>`:""}
         <button class="o" style="width:100%" onclick="logout()">Log out</button>
       </div>
     </aside>
     <div class="work">
       <header class="top">
-        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><span>Teacher Panel</span></div>
+        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><span>${esc(panelTitle)}</span></div>
         <div class="dtitle"><b>${ICONS[tab]} ${V[tab][0]}</b></div>
         <div style="display:flex;align-items:center;gap:8px">
           <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.teacher_code||user.name)}</small>
@@ -230,8 +233,9 @@ function render(){
   <div class="drawer" id="tdrawer" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="dbox">
       <div class="dhead"><b>More Options</b><button class="dclose" onclick="$('#tdrawer').classList.remove('open')">✕</button></div>
-      <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>${esc(user.teacher_code||"Faculty")}</small></div>
+      <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>${esc(roleLabel)}</small></div>
       ${[2,5,6,7].map(i=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#tdrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${V[i][0]}</button>`).join("")}
+      ${["director","admin"].includes(user.role)?`<a href="/admin"><span>🛡️</span> Admin Panel</a>`:""}
       <a href="/"><span>🌐</span> Public Website</a>
       <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#tdrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
     </div>
@@ -279,7 +283,7 @@ const V=[
           <option value="absent" ${s.status==="absent"?"selected":""}>Absent</option>
         </select>`
       ])):'<p class="m">No students found.</p>'}
-      ${attData.students.length?`<button class="b" onclick="saveAttendance()">Save Attendance</button>`:""}
+      ${attData.students.length?`<button class="b" onclick="saveAttendance(this)">Save Attendance</button>`:""}
     </div>
     <h3>Recent Attendance Summary</h3>
     ${tbl(["Date","Total","Present","Late","Absent"], attData.summary.map(r=>[fmtCal(r.att_date), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
@@ -431,7 +435,7 @@ const V=[
         <div class="stulist" id="stuListBox">${libSHtml()}</div>
       `:`<p class="m" style="margin:4px 0">Paper will be available to all enrolled students (or filtered by Course if chosen above).</p>`}
       <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-      <button class="b" onclick="publishTestUnified()">Publish Test (${lib.selQ.size + draft.length} Questions)</button>
+      <button class="b" onclick="publishTestUnified(this)">Publish Test (${lib.selQ.size + draft.length} Questions)</button>
     </div>`;
   }],
 
@@ -493,17 +497,18 @@ const V=[
   }],
 
   ["Doubts",()=>`<h2>Student Doubts</h2>
-    ${doubts.map((d,i)=>`<div class="c"><small>${esc(d.name)} · ${esc(d.subject||"General")}</small><br><b>${esc(d.question)}</b>${d.answer?`<p class="ok">Answered: ${esc(d.answer)}</p>`:`<textarea id="da${i}" rows="2" placeholder="Type your answer"></textarea><button class="b" onclick="answerDoubt(${d.id},${i})">Send answer</button>`}</div>`).join("")||'<p class="m">No doubts.</p>'}`],
+    ${doubts.map((d,i)=>`<div class="c"><small>${esc(d.name)} · ${esc(d.subject||"General")}</small><br><b>${esc(d.question)}</b>${d.answer?`<p class="ok">Answered: ${esc(d.answer)}</p>`:`<textarea id="da${i}" rows="2" placeholder="Type your answer"></textarea><button class="b" onclick="answerDoubt(${d.id},${i},this)">Send answer</button>`}</div>`).join("")||'<p class="m">No doubts.</p>'}`],
 
   ["Profile",()=>{
     const ini=(user.name||"T").split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
     const dobVal=user.dob?String(user.dob).slice(0,10):"";
-    return `<h2>Teacher Profile</h2>
+    const isDir=user.role==="director";
+    return `<h2>${isDir?"Director of Coaching Profile":"Teacher Profile"}</h2>
     <div class="c" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <div class="av">${esc(ini)}</div>
       <div>
         <h3 style="margin:0">${esc(user.name)}</h3>
-        <small>Teacher Code: <b>${esc(user.teacher_code||"-")}</b>${user.subject_specialty?" · "+esc(user.subject_specialty):""}${user.qualification?" · "+esc(user.qualification):""}</small>
+        <small>${isDir?"Director Code":"Teacher Code"}: <b>${esc(user.teacher_code||"-")}</b>${user.designation?" · "+esc(user.designation):""}${user.subject_specialty?" · "+esc(user.subject_specialty):""}${user.qualification?" · "+esc(user.qualification):""}</small>
       </div>
     </div>
     <div class="c">
@@ -511,11 +516,12 @@ const V=[
       <form onsubmit="updateTeacherProfile(event)">
         <div class="fg">
           <label>Full Name<input name="name" value="${esc(user.name||"")}" required></label>
+          <label>Designation<input name="designation" value="${esc(user.designation||(isDir?"Director of Coaching":"Faculty"))}" placeholder="e.g. Director of Coaching"></label>
           <label>Subject Specialty<input name="subject_specialty" value="${esc(user.subject_specialty||"")}" placeholder="e.g. ADCA, Tally, MS Office"></label>
           <label>Qualification<input name="qualification" value="${esc(user.qualification||"")}" placeholder="e.g. MCA, BCA"></label>
           <label>Date of Birth<input name="dob" type="date" value="${esc(dobVal)}"></label>
           <label>Mobile Number<input name="phone" type="tel" value="${esc(user.phone||"")}" placeholder="10-digit mobile"></label>
-          <label>Email<input name="email" type="email" value="${esc(user.email||"")}" placeholder="teacher@email.com"></label>
+          <label>Email<input name="email" type="email" value="${esc(user.email||"")}" placeholder="email@example.com"></label>
           <label>New Password (optional)${pw('name="password" minlength="6" placeholder="Leave blank to keep current"')}</label>
         </div>
         <label>Address<input name="address" value="${esc(user.address||"")}" placeholder="Full address"></label>
@@ -525,9 +531,13 @@ const V=[
   }]
 ];
 
+let busy=false;
 function markAll(status){ attData.students.forEach(s=>s.status=status); render(); }
 
-async function saveAttendance(){
+async function saveAttendance(btn){
+  if(busy) return;
+  if(!confirm(`Save attendance for ${attData.students.length} student(s) on ${fmtCal(attData.date)}?`)) return;
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
   try{
     await api("/api/teacher/attendance",{
       method:"POST",
@@ -540,6 +550,7 @@ async function saveAttendance(){
     alert("Attendance saved!");
     await loadTab(); render();
   }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Attendance";} }
 }
 
 function addQuestion(e){
@@ -562,30 +573,42 @@ async function viewAttempts(id, title){
 }
 
 async function delTest(id){
+  if(busy) return;
   if(!confirm("Delete this test and all its attempts?")) return;
+  busy=true;
   try{ await api(`/api/teacher/tests/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 
 async function viewStudent(id){
   try{ studentDetail=await api(`/api/teacher/students/${id}`); render(); }catch(err){ alert(err.message); }
 }
 
-async function answerDoubt(id, idx){
+async function answerDoubt(id, idx, btn){
+  if(busy) return;
   const answer=$("#da"+idx).value.trim();
   if(!answer) return;
+  if(!confirm("Send this answer to the student?")) return;
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Sending...";}
   try{ await api(`/api/teacher/doubts/${id}/answer`,{method:"POST",body:JSON.stringify({answer})}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Send answer";} }
 }
 async function updateTeacherProfile(e){
   e.preventDefault();
+  if(busy) return;
+  if(!confirm("Save changes to your profile?")) return;
   const f=Object.fromEntries(new FormData(e.target));
   if(!f.password) delete f.password;
   if(!f.email) delete f.email;
   if(!f.dob) delete f.dob;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
   try{
     user=await api("/api/me",{method:"PATCH",body:JSON.stringify(f)});
     render();
     alert("Profile updated!");
   }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Profile Changes";} }
 }
 
 function libQHtml(){
@@ -639,11 +662,15 @@ function libViewHtml(){
   </div>`).join(""):'<p class="m" style="padding:12px">No questions match this filter.</p>';
 }
 async function delLibQ(id){
+  if(busy) return;
   if(!confirm("Delete this question from Library?")) return;
+  busy=true;
   try{ await api(`/api/teacher/library/${id}`,{method:"DELETE"}); lib.selQ.delete(id); await loadTab(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 async function bulkUploadLibrary(e){
   e.preventDefault();
+  if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
   const raw=f.bulk.trim();
   let items=[];
@@ -659,13 +686,19 @@ async function bulkUploadLibrary(e){
         return {subject:f.subject, topic:f.topic, text:parts[0], options:parts.slice(1,5), correct:ans, marks:1, negative:0};
       });
     }
+    if(!items.length) return alert("No questions found to upload.");
+    if(!confirm(`Upload ${items.length} question(s) to Library (${f.subject})?`)) return;
+    const btn=e.target.querySelector('button[type="submit"],button.b');
+    busy=true; if(btn){btn.disabled=true;btn.textContent="Uploading...";}
     const r=await api("/api/teacher/library",{method:"POST",body:JSON.stringify({items})});
     e.target.reset();
     await loadTab(); render();
     alert(`Uploaded ${r.count || items.length} question(s) to Library!`);
   }catch(err){ alert(err.message); }
+  finally{ busy=false; const btn=e.target.querySelector('button[type="submit"],button.b'); if(btn){btn.disabled=false;btn.textContent="Upload All Questions";} }
 }
-async function publishTestUnified(){
+async function publishTestUnified(btn){
+  if(busy) return;
   const title=($("#lt").value||"").trim();
   const minutes=Number($("#lmn").value)||30;
   const marks_per_q=Number($("#lmq").value)||1;
@@ -674,11 +707,14 @@ async function publishTestUnified(){
   const startRaw=$("#lst").value;
   const endRaw=$("#len").value;
   if(!title) return alert("Enter a paper title.");
-  if(!lib.selQ.size && !draft.length) return alert("Select questions from Library or add a custom question.");
+  const qCount=lib.selQ.size + draft.length;
+  if(!qCount) return alert("Select questions from Library or add a custom question.");
   if(!lib.allStu && !lib.selS.size) return alert("Select at least one student, or choose All Students.");
   const start_at=startRaw ? new Date(startRaw).toISOString() : new Date().toISOString();
   const end_at=endRaw ? new Date(endRaw).toISOString() : new Date(new Date(start_at).getTime()+24*3600*1000).toISOString();
   if(new Date(end_at)<=new Date(start_at)) return alert("Closing time must be after Start time.");
+  if(!confirm(`Publish test "${title}" with ${qCount} question(s) for ${lib.allStu?"All Students":lib.selS.size+" selected student(s)"}?`)) return;
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Publishing...";}
   try{
     await api("/api/teacher/tests",{
       method:"POST",
@@ -692,10 +728,15 @@ async function publishTestUnified(){
     await loadTab(); render();
     alert("Test published!");
   }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent=`Publish Test (${lib.selQ.size + draft.length} Questions)`;} }
 }
 async function addToLibrary(e){
   e.preventDefault();
+  if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Upload this question to "${f.subject}" library?`)) return;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Uploading...";}
   try{
     await api("/api/teacher/library",{
       method:"POST",
@@ -708,6 +749,7 @@ async function addToLibrary(e){
     await loadTab(); render();
     alert("Question added to Library!");
   }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="+ Upload to Library";} }
 }
 
 init();

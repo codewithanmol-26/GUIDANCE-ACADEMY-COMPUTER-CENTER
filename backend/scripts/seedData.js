@@ -42,8 +42,9 @@ const STUDENTS = [
 const REMOVED_NON_ADCA = ['GACC414', 'GACC429', 'GACC430', 'GACC431', 'GACC432'];
 
 const TEACHERS = [
-  ['GAT101', 'Faculty 1 (Computer)', 'GAT@101'],
-  ['GAT102', 'Faculty 2 (Coaching & Accounts)', 'GAT@102']
+  ['GAT101', 'Faculty 1 (Computer)', 'GAT@101', 'teacher', 'Computer Faculty', null],
+  ['GAT102', 'Faculty 2 (Coaching & Accounts)', 'GAT@102', 'teacher', 'Coaching & Accounts Faculty', null],
+  ['GAD101', 'Director (Guidance Academy)', 'GAD@101', 'director', 'Director of Coaching', 'guidanceacademycomputercenter@gmail.com']
 ];
 
 (async () => {
@@ -85,13 +86,13 @@ const TEACHERS = [
       }
     }
 
-    for (const [code, name, pass] of TEACHERS) {
+    for (const [code, name, pass, role, designation, email] of TEACHERS) {
       const existing = await pool.query('SELECT id FROM users WHERE teacher_code=$1', [code]);
       if (!existing.rowCount) {
         const hash = await bcrypt.hash(pass, 10);
         await pool.query(
-          "INSERT INTO users(name,teacher_code,password_hash,role) VALUES($1,$2,$3,'teacher')",
-          [name, code, hash]
+          "INSERT INTO users(name,teacher_code,email,password_hash,role,designation) VALUES($1,$2,$3,$4,$5,$6)",
+          [name, code, email, hash, role || 'teacher', designation || null]
         );
       }
     }

@@ -290,7 +290,8 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
     <div>
       <h2>Visit or Call Us</h2>
       <p style="color:#E2E8F0;font-size:17px">Radha Krishna Building, Ward No- 42,<br>Saharsa, 852201 (Bihar)</p>
-      <div style="margin:16px 0">
+      <p style="margin:6px 0 12px;font-size:15px">✉️ <a href="mailto:guidanceacademycomputercenter@gmail.com" style="color:var(--gold);text-decoration:none;font-weight:700">guidanceacademycomputercenter@gmail.com</a></p>
+      <div style="margin:12px 0">
         <a class="num" href="tel:9934352753">9934352753</a>
         <a class="num" href="tel:7004221713">7004221713</a>
         <a class="num" href="tel:9934464302">9934464302</a>
@@ -332,9 +333,10 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
     <div>
       <h4>Portal Access</h4>
       <a href="/?login=1" onclick="openLogin();return false">Student Login</a>
-      <a href="/?login=1" onclick="openLogin();return false">Teacher Login</a>
+      <a href="/?login=1" onclick="openLogin();return false">Teacher &amp; Director Login</a>
       <a href="/admin">Admin Panel</a>
       <a href="tel:9934352753">Call: 9934352753</a>
+      <a href="mailto:guidanceacademycomputercenter@gmail.com">guidanceacademycomputercenter@gmail.com</a>
     </div>
   </div>
   <div class="fbot">
@@ -361,27 +363,30 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
       <button type="button" id="ltab2" style="flex:1;padding:8px" onclick="setLTab('signup')">New Student</button>
     </div>
     <div id="lpane_login">
-      <p class="note" style="margin:0 0 12px">Use Student Reg. No. (e.g. <b>GACC401</b>), Teacher Code (e.g. <b>GAT101</b>), or Email.</p>
+      <p class="note" style="margin:0 0 12px">Use Student Reg. No. (<b>GACC401</b>), Teacher Code (<b>GAT101</b>), or Director Code (<b>GAD101</b>).</p>
       <p id="lok" hidden style="background:#ECFDF3;color:#027A48;border:1px solid #A6F4C5;padding:9px 12px;border-radius:10px;font-size:13.5px;font-weight:600;margin:0 0 10px"></p>
       <form id="lform">
-        <input name="login_id" id="lid" placeholder="Reg. No., Teacher Code, or Email" required autocomplete="username">
+        <input name="login_id" id="lid" placeholder="Reg. No., Teacher Code, or Director Code" required autocomplete="username">
         <div class="pw"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <p class="lerr" id="lerr" hidden></p>
         <button class="btn btn-pw" type="submit" id="lsub" style="width:100%">Log in</button>
-        <button type="button" onclick="setLTab('forgot')" style="background:none;border:0;color:var(--pw);font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;padding:2px;text-align:center">Forgot Password? Reset with Email OTP</button>
+        <button type="button" onclick="setLTab('forgot')" style="background:none;border:0;color:var(--pw);font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;padding:2px;text-align:center">Forgot Password? Reset with OTP</button>
       </form>
     </div>
     <div id="lpane_forgot" hidden>
-      <p class="note" style="margin:0 0 12px">Enter the email saved on your account to receive a 6-digit OTP.</p>
+      <p class="note" style="margin:0 0 12px">Enter your <b>Student Reg. No.</b> (e.g. GACC401) or <b>Teacher / Director Code</b> (e.g. GAT101 / GAD101) to receive an OTP on email.</p>
       <form id="fstep1">
-        <input id="femail" name="email" type="email" placeholder="Registered Email Address" required autocomplete="email">
+        <input id="femail" name="login_id" placeholder="Student Reg. No. or Teacher / Director Code" required autocomplete="username">
         <p class="lerr" id="ferr1" hidden></p>
         <button class="btn btn-pw" type="submit" id="fsub1" style="width:100%">Send OTP</button>
       </form>
       <form id="fstep2" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;background:var(--pw-soft);padding:8px 12px;border-radius:10px">
-          <span>OTP sent to <b id="fshowmail"></b></span>
-          <button type="button" onclick="resetForgotStep()" style="background:none;border:0;color:var(--pw);font:700 12.5px inherit;cursor:pointer">Change</button>
+        <div style="font-size:13px;background:var(--pw-soft);padding:9px 12px;border-radius:10px;line-height:1.4">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span>Code: <b id="fshowid"></b></span>
+            <button type="button" onclick="resetForgotStep()" style="background:none;border:0;color:var(--pw);font:700 12.5px inherit;cursor:pointer">Change</button>
+          </div>
+          <small id="fshowmail" style="color:var(--mute);display:block;margin-top:3px"></small>
         </div>
         <input id="fotp" name="otp" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="Enter 6-digit OTP" required autocomplete="one-time-code">
         <div class="pw"><input name="new_password" type="password" minlength="6" placeholder="New Password (6+ chars)" required autocomplete="new-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
@@ -446,7 +451,18 @@ function applyNotices(rows){if(Array.isArray(rows)&&rows.length)nl.innerHTML=row
 try{const cc=JSON.parse(localStorage.getItem("ga_pub_courses")||"null");if(cc)applyCourses(cc);const nn=JSON.parse(localStorage.getItem("ga_pub_notices")||"null");if(nn)applyNotices(nn);}catch{}
 fetch("/api/courses").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){try{localStorage.setItem("ga_pub_courses",JSON.stringify(rows))}catch{}applyCourses(rows)}}).catch(()=>{});
 fetch("/api/notices").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){try{localStorage.setItem("ga_pub_notices",JSON.stringify(rows))}catch{}applyNotices(rows)}}).catch(()=>{});
-fg.innerHTML=["Faculty 1|ADCA & Computer","Faculty 2|Tally & Coaching"].map(x=>{const[a,b]=x.split("|");return`<div class="card"><div class="avatar">${a.slice(-1)}</div><b>${a}</b><br><small style="color:var(--mute)">${b}</small></div>`}).join("");
+function applyFaculty(rows){
+  if(!Array.isArray(rows)||!rows.length)return;
+  fg.innerHTML=rows.map(r=>{
+    const isDir=r.role==='director';
+    const ini=(r.name||'G').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const sub=r.designation||(isDir?'Director of Coaching':(r.subject_specialty||'Faculty'));
+    return`<div class="card"><div class="avatar" style="${isDir?'background:var(--gold);color:#111':''}">${esc(ini)}</div>${isDir?'<span class="badge hot" style="margin-bottom:6px">DIRECTOR</span><br>':''}<b>${esc(r.name)}</b><br><small style="color:var(--mute)">${esc(sub)}${r.qualification?' · '+esc(r.qualification):''}</small></div>`;
+  }).join("");
+}
+applyFaculty([{name:"Director (Guidance Academy)",role:"director",designation:"Director of Coaching"},{name:"Faculty 1",role:"teacher",designation:"ADCA & Computer"},{name:"Faculty 2",role:"teacher",designation:"Tally & Coaching"}]);
+try{const cf=JSON.parse(localStorage.getItem("ga_pub_faculty")||"null");if(cf)applyFaculty(cf);}catch{}
+fetch("/api/faculty").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){try{localStorage.setItem("ga_pub_faculty",JSON.stringify(rows))}catch{}applyFaculty(rows)}}).catch(()=>{});
 rg.innerHTML=[["500+","Students trained"],["95%","Exam success rate"],["120+","Job placements"]].map(x=>`<div class="card"><div class="big">${x[0]}</div><b>${x[1]}</b></div>`).join("");
 tg.innerHTML=[["Very practical classes. I learned Excel and Tally in two months.","Student A, DCA"],["Weekly MCQ tests and attendance tracking keep everyone regular.","Student B, ADCA"]].map(x=>`<div class="card"><p style="margin:0 0 8px">“${x[0]}”</p><b style="color:var(--pw)">${x[1]}</b></div>`).join("");
 
@@ -545,7 +561,7 @@ document.getElementById('lform').onsubmit=async e=>{
   try{
     const data=await postAuth('/api/auth/login', f);
     if(data.role==='student'){ localStorage.setItem('ga_student_token', data.token); location.href='/student'; }
-    else if(data.role==='teacher'){ localStorage.setItem('ga_teacher_token', data.token); location.href='/teacher'; }
+    else if(data.role==='teacher' || data.role==='director'){ localStorage.setItem('ga_teacher_token', data.token); location.href='/teacher'; }
     else throw new Error('Use /admin for admin login');
   }catch(err){ lerr.textContent=err.message; lerr.hidden=false; lsub.disabled=false; lsub.textContent='Log in'; }
 };
@@ -562,14 +578,16 @@ fstep1.onsubmit=async e=>{
   e.preventDefault(); ferr1.hidden=true; fsub1.disabled=true; fsub1.textContent='Sending OTP...';
   forgotAddr=document.getElementById('femail').value.trim();
   try{
-    const data=await postAuth('/api/auth/forgot-password', { email: forgotAddr });
-    document.getElementById('fshowmail').textContent=forgotAddr;
+    const data=await postAuth('/api/auth/forgot-password', { login_id: forgotAddr });
+    document.getElementById('fshowid').textContent=forgotAddr.toUpperCase();
+    document.getElementById('fshowmail').textContent=data.message||('OTP sent to '+(data.target||'email'));
     fstep1.hidden=true; fstep2.hidden=false;
     startCooldown(data.cooldown||30);
     document.getElementById('fotp').focus();
   }catch(err){
     if(err.retryAfter){
-      document.getElementById('fshowmail').textContent=forgotAddr;
+      document.getElementById('fshowid').textContent=forgotAddr.toUpperCase();
+      document.getElementById('fshowmail').textContent='';
       fstep1.hidden=true; fstep2.hidden=false;
       startCooldown(err.retryAfter);
       ferr2.textContent=err.message; ferr2.hidden=false;
@@ -581,7 +599,8 @@ fstep1.onsubmit=async e=>{
 async function resendOtp(){
   ferr2.hidden=true; fresend.disabled=true; fresend.textContent='Sending...';
   try{
-    const data=await postAuth('/api/auth/forgot-password', { email: forgotAddr });
+    const data=await postAuth('/api/auth/forgot-password', { login_id: forgotAddr });
+    document.getElementById('fshowmail').textContent=data.message||('OTP sent to '+(data.target||'email'));
     startCooldown(data.cooldown||30);
   }catch(err){
     ferr2.textContent=err.message; ferr2.hidden=false;
@@ -593,7 +612,7 @@ fstep2.onsubmit=async e=>{
   e.preventDefault(); ferr2.hidden=true; fsub2.disabled=true; fsub2.textContent='Resetting...';
   const f=Object.fromEntries(new FormData(e.target));
   try{
-    const data=await postAuth('/api/auth/reset-password', { email: forgotAddr, otp: f.otp, new_password: f.new_password });
+    const data=await postAuth('/api/auth/reset-password', { login_id: forgotAddr, otp: f.otp, new_password: f.new_password });
     resetForgotStep(); fstep2.reset();
     setLTab('login');
     if(data.login_id) document.getElementById('lid').value=data.login_id;

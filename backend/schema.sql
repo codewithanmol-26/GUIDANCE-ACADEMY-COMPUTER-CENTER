@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   roll_no TEXT,
   batch TEXT,
   password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student','teacher','admin')),
+  role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student','teacher','director','admin')),
   fees_total INT NOT NULL DEFAULT 0,
   fees_paid INT NOT NULL DEFAULT 0,
   father_name TEXT,
@@ -16,11 +16,14 @@ CREATE TABLE IF NOT EXISTS users (
   address TEXT,
   qualification TEXT,
   subject_specialty TEXT,
+  designation TEXT,
   active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
 ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student','teacher','director','admin'));
 ALTER TABLE users ADD COLUMN IF NOT EXISTS reg_no TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS teacher_code TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS roll_no TEXT;
@@ -32,6 +35,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS dob DATE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS qualification TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS subject_specialty TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS designation TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_reg_no ON users (reg_no) WHERE reg_no IS NOT NULL;

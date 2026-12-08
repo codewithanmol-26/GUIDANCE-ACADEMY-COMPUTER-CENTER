@@ -348,31 +348,45 @@ const V={
   }
 };
 
+let busy=false;
 async function updateProfile(e){
   e.preventDefault();
+  if(busy) return;
+  if(!confirm("Save changes to your profile?")) return;
   const f=Object.fromEntries(new FormData(e.target));
   if(!f.password) delete f.password;
   if(!f.email) delete f.email;
   if(!f.dob) delete f.dob;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.dataset.lbl=btn.textContent;btn.textContent="Saving...";}
   try{
     user=await api("/api/me",{method:"PATCH",body:JSON.stringify(f)});
     cache.overview=await api("/api/student/overview");
     render();
     alert("Profile updated!");
   }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent=btn.dataset.lbl||"Save Profile Changes";} }
 }
 
 async function postDoubt(e){
   e.preventDefault();
+  if(busy) return;
+  if(!confirm("Submit this doubt to teachers?")) return;
   const f=Object.fromEntries(new FormData(e.target));
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Sending...";}
   try{
     await api("/api/student/doubts",{method:"POST",body:JSON.stringify(f)});
     cache.doubts=await api("/api/student/doubts");
     render();
   }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn) btn.disabled=false; }
 }
 
 async function startTest(id){
+  if(busy) return;
+  if(!confirm("Start this test now? The timer will begin immediately and you get one attempt.")) return;
+  busy=true;
   try{
     const data=await api(`/api/student/tests/${id}`);
     if(!data.questions.length) return alert("This test has no questions yet.");
@@ -382,6 +396,7 @@ async function startTest(id){
     iv=setInterval(()=>{ S.left--; S.left<=0?fin(true):tick(); },1000);
     render();
   }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 
 async function openPaperAnalysis(attemptId){

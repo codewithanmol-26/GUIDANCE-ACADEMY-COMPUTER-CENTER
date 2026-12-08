@@ -31,10 +31,16 @@ const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, validate: fals
 const otpLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, validate: false, message: { error: 'Too many OTP requests. Please wait 15 minutes.' } });
 
 // ---------- helpers ----------
+const COACHING_EMAIL = process.env.COACHING_EMAIL || 'guidanceacademycomputercenter@gmail.com';
 const escHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const hashOtp = (email, otp) => crypto.createHmac('sha256', process.env.JWT_SECRET || 'ga-otp-secret').update(String(email).toLowerCase() + ':' + String(otp).trim()).digest('hex');
+const maskEmail = e => {
+  const [loc, dom] = String(e || '').split('@');
+  if (!dom) return e;
+  return (loc.length <= 2 ? loc[0] + '*' : loc.slice(0, 2) + '***') + '@' + dom;
+};
+const hashOtp = (target, otp) => crypto.createHmac('sha256', process.env.JWT_SECRET || 'ga-otp-secret').update(String(target).toLowerCase() + ':' + String(otp).trim()).digest('hex');
 
-async function sendOtpEmail({ to, name, otp, loginId }) {
+async function sendOtpEmail({ to, name, otp, loginId, roleLabel }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     const err = new Error('Email service not configured. Add RESEND_API_KEY in environment variables.');
@@ -46,17 +52,17 @@ async function sendOtpEmail({ to, name, otp, loginId }) {
     <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:500px;margin:0 auto;padding:24px;border:1px solid #E4E7EC;border-radius:14px;background:#FFFFFF;color:#1B2124">
       <h2 style="margin:0 0 8px;color:#5A4BDA">Guidance Academy &amp; Computer Center</h2>
       <p style="margin:0 0 16px;color:#5A6475;font-size:14px">Password Reset Verification</p>
-      <p style="margin:0 0 12px">Hello <b>${escHtml(name || 'User')}</b>,</p>
-      <p style="margin:0 0 16px">Use this 6-digit OTP to reset the password for your account${loginId ? ` (<b>${escHtml(loginId)}</b>)` : ''}:</p>
+      <p style="margin:0 0 12px">Hello <b>${escHtml(name || 'User')}</b>${roleLabel ? ` (${escHtml(roleLabel)})` : ''},</p>
+      <p style="margin:0 0 16px">Use this 6-digit OTP to reset the password for account ID <b>${escHtml(loginId || to)}</b>:</p>
       <div style="background:#F1EFFF;border:1px dashed #5A4BDA;border-radius:12px;padding:16px;text-align:center;font-size:30px;font-weight:800;letter-spacing:8px;color:#4335B8;margin:16px 0">${otp}</div>
       <p style="margin:0 0 8px;font-size:13.5px;color:#5A6475">This OTP is valid for <b>10 minutes</b>. Do not share it with anyone.</p>
-      <p style="margin:0;font-size:12.5px;color:#94A3B8">If you did not request a password reset, you can safely ignore this email.</p>
+      <p style="margin:0;font-size:12.5px;color:#94A3B8">Coaching Support: ${escHtml(COACHING_EMAIL)}</p>
     </div>`;
-  const text = `Hello ${name || 'User'},\n\nYour Guidance Academy password reset OTP is: ${otp}\nValid for 10 minutes.${loginId ? ` Account ID: ${loginId}` : ''}\n\nIf you did not request this, ignore this email.`;
+  const text = `Hello ${name || 'User'},\n\nYour Guidance Academy password reset OTP for ${loginId || to} is: ${otp}\nValid for 10 minutes.\n\nCoaching Email: ${COACHING_EMAIL}`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject: `${otp} is your Guidance Academy Password Reset OTP`, html, text })
+    body: JSON.stringify({ from, to: [to], reply_to: COACHING_EMAIL, subject: `${otp} is your Guidance Academy OTP (${loginId || name || 'Reset'})`, html, text })
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -65,6 +71,38 @@ async function sendOtpEmail({ to, name, otp, loginId }) {
     throw err;
   }
   return data;
+}
+let schemaReady = null;
+function ensureLatestSchema() {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      await q(`
+        ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+        ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student','teacher','director','admin'));
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS designation TEXT;
+        CREATE TABLE IF NOT EXISTS password_reset_otps (
+          id SERIAL PRIMARY KEY,
+          user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          email TEXT NOT NULL,
+          otp_hash TEXT NOT NULL,
+          attempts INT NOT NULL DEFAULT 0,
+          expires_at TIMESTAMPTZ NOT NULL,
+          used_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ DEFAULT now()
+        );
+      `);
+      const dir = await q("SELECT id FROM users WHERE role='director' OR UPPER(teacher_code)='GAD101' LIMIT 1");
+      if (!dir.rowCount) {
+        const hash = await bcrypt.hash('GAD@101', 10);
+        const emailUsed = await q('SELECT id FROM users WHERE LOWER(email)=$1 LIMIT 1', [COACHING_EMAIL.toLowerCase()]);
+        await q(
+          "INSERT INTO users(name,teacher_code,email,password_hash,role,designation) VALUES($1,'GAD101',$2,$3,'director','Director of Coaching') ON CONFLICT DO NOTHING",
+          ['Director (Guidance Academy)', emailUsed.rowCount ? null : COACHING_EMAIL, hash]
+        );
+      }
+    })().catch(err => { schemaReady = null; throw err; });
+  }
+  return schemaReady;
 }
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const sign = u => jwt.sign({ id: u.id, role: u.role, name: u.name }, process.env.JWT_SECRET, { expiresIn: '7d' });
@@ -174,6 +212,14 @@ app.get('/api/notices', wrap(async (req, res) => {
   res.json((await q('SELECT * FROM notices ORDER BY id DESC LIMIT 20')).rows);
 }));
 
+app.get('/api/faculty', wrap(async (req, res) => {
+  await ensureLatestSchema();
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.json((await q(
+    "SELECT id,name,teacher_code,role,designation,qualification,subject_specialty FROM users WHERE role IN ('director','teacher') AND active=true ORDER BY CASE WHEN role='director' THEN 0 ELSE 1 END, id ASC"
+  )).rows);
+}));
+
 // ---------- AUTH ----------
 async function nextRegNo(client = pool) {
   const r = await client.query("SELECT reg_no FROM users WHERE reg_no ~ '^GACC[0-9]+$' ORDER BY SUBSTRING(reg_no FROM '[0-9]+')::int DESC LIMIT 1");
@@ -204,37 +250,56 @@ app.post('/api/auth/signup', loginLimit, wrap(async (req, res) => {
   }
 }));
 
+async function findUserByIdentifier(raw, cols = 'id,name,email,role,reg_no,teacher_code,designation,password_hash') {
+  await ensureLatestSchema();
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  let u;
+  if (!s.includes('@') && normReg(s).startsWith('GACC')) {
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [normReg(s)])).rows[0];
+  }
+  if (!u && !s.includes('@')) {
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','director','admin')`, [normCode(s)])).rows[0];
+  }
+  if (!u && !s.includes('@')) {
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [normCode(s)])).rows[0];
+  }
+  if (!u && s.includes('@')) {
+    u = (await q(`SELECT ${cols} FROM users WHERE LOWER(email)=$1`, [s.toLowerCase()])).rows[0];
+  }
+  return u || null;
+}
+
 async function doLogin(req, res, allowed) {
+  await ensureLatestSchema();
   const raw = String(req.body.login_id || req.body.reg_no || req.body.teacher_code || req.body.email || '').trim();
   const password = String(req.body.password || '');
   if (!raw || !password) return res.status(401).json({ error: 'Login ID and password required' });
 
-  const cols = 'id,name,email,role,reg_no,teacher_code,password_hash';
+  const cols = 'id,name,email,role,reg_no,teacher_code,designation,password_hash';
   let u;
-  if (req.body.reg_no || (!raw.includes('@') && allowed.includes('student') && normReg(raw).startsWith('GACC'))) {
-    const reg = normReg(raw);
-    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [reg])).rows[0];
-  }
-  if (!u && (req.body.teacher_code || (!raw.includes('@') && allowed.includes('teacher')))) {
-    const code = normCode(raw);
-    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','admin')`, [code])).rows[0];
-  }
-  if (!u && raw.includes('@')) {
-    u = (await q(`SELECT ${cols} FROM users WHERE LOWER(email)=$1`, [raw.toLowerCase()])).rows[0];
+  if (req.body.reg_no) {
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [normReg(req.body.reg_no)])).rows[0];
+  } else if (req.body.teacher_code) {
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','director','admin')`, [normCode(req.body.teacher_code)])).rows[0];
+  } else {
+    u = await findUserByIdentifier(raw, cols);
   }
   const pass = u && await bcrypt.compare(password, u.password_hash);
   if (!pass || !allowed.includes(u.role)) return res.status(401).json({ error: 'Invalid credentials' });
-  res.json({ token: sign(u), role: u.role, name: u.name, reg_no: u.reg_no, teacher_code: u.teacher_code });
+  res.json({ token: sign(u), role: u.role, name: u.name, reg_no: u.reg_no, teacher_code: u.teacher_code, designation: u.designation });
 }
-app.post('/api/auth/login', loginLimit, wrap((req, res) => doLogin(req, res, ['student', 'teacher'])));
-app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin'])));
+app.post('/api/auth/login', loginLimit, wrap((req, res) => doLogin(req, res, ['student', 'teacher', 'director'])));
+app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin', 'director'])));
 
 app.post('/api/auth/forgot-password', otpLimit, wrap(async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase();
-  if (!okEmail(email)) return bad(res, 'Please enter a valid email address');
-  const u = (await q('SELECT id,name,email,role,reg_no,teacher_code FROM users WHERE LOWER(email)=$1', [email])).rows[0];
-  if (!u) return res.status(404).json({ error: 'No account found with this email. Log in and add your email in Profile, or contact Admin.' });
+  const rawId = String(req.body.login_id || req.body.reg_no || req.body.teacher_code || req.body.email || '').trim();
+  if (!rawId) return bad(res, 'Enter Student Reg. No. or Teacher / Director Code');
+  const u = await findUserByIdentifier(rawId, 'id,name,email,role,reg_no,teacher_code');
+  if (!u) return res.status(404).json({ error: 'No account found with this Student Reg. No. or Teacher / Director Code.' });
 
+  const targetEmail = (u.email && okEmail(u.email)) ? u.email.toLowerCase() : COACHING_EMAIL;
+  const sentToCoaching = !(u.email && okEmail(u.email));
   const lastOtp = (await q(
     'SELECT created_at FROM password_reset_otps WHERE user_id=$1 AND used_at IS NULL ORDER BY id DESC LIMIT 1',
     [u.id]
@@ -252,37 +317,47 @@ app.post('/api/auth/forgot-password', otpLimit, wrap(async (req, res) => {
   }
 
   const otp = String(crypto.randomInt(100000, 1000000));
-  const otpHash = hashOtp(email, otp);
+  const loginId = u.reg_no || u.teacher_code || u.email;
+  const otpHash = hashOtp(u.id + ':' + targetEmail, otp);
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
   await q('UPDATE password_reset_otps SET used_at=now() WHERE user_id=$1 AND used_at IS NULL', [u.id]);
   const inserted = (await q(
     'INSERT INTO password_reset_otps(user_id,email,otp_hash,expires_at) VALUES($1,$2,$3,$4) RETURNING id',
-    [u.id, email, otpHash, expiresAt]
+    [u.id, targetEmail, otpHash, expiresAt]
   )).rows[0];
 
   try {
-    await sendOtpEmail({ to: u.email, name: u.name, otp, loginId: u.reg_no || u.teacher_code || u.email });
+    await sendOtpEmail({ to: targetEmail, name: u.name, otp, loginId, roleLabel: u.role });
   } catch (err) {
     await q('DELETE FROM password_reset_otps WHERE id=$1', [inserted.id]).catch(() => {});
     return res.status(err.status || 502).json({ error: err.message });
   }
-  res.json({ ok: true, message: 'OTP sent to your email. Check Inbox or Spam.', cooldown: 30 });
+  const masked = maskEmail(targetEmail);
+  res.json({
+    ok: true,
+    cooldown: 30,
+    target: masked,
+    sentToCoaching,
+    message: sentToCoaching
+      ? `No personal email on file — OTP sent to Coaching Email (${COACHING_EMAIL}). Contact coaching to get your OTP.`
+      : `OTP sent to registered email (${masked}). Check Inbox or Spam.`
+  });
 }));
 
 app.post('/api/auth/reset-password', loginLimit, wrap(async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase();
+  const rawId = String(req.body.login_id || req.body.reg_no || req.body.teacher_code || req.body.email || '').trim();
   const otp = String(req.body.otp || '').trim();
   const newPassword = String(req.body.new_password || '');
-  if (!okEmail(email)) return bad(res, 'Valid email required');
-  if (!/^\d{6}$/.test(otp)) return bad(res, 'Enter the 6-digit OTP from your email');
+  if (!rawId) return bad(res, 'Student Reg. No. or Teacher / Director Code required');
+  if (!/^\d{6}$/.test(otp)) return bad(res, 'Enter the 6-digit OTP');
   if (newPassword.length < 6) return bad(res, 'New password must be at least 6 characters');
 
-  const u = (await q('SELECT id,role,reg_no,teacher_code,email FROM users WHERE LOWER(email)=$1', [email])).rows[0];
+  const u = await findUserByIdentifier(rawId, 'id,role,reg_no,teacher_code,email');
   if (!u) return bad(res, 'Account not found');
 
   const row = (await q(
-    'SELECT id,otp_hash,attempts,expires_at FROM password_reset_otps WHERE user_id=$1 AND used_at IS NULL ORDER BY id DESC LIMIT 1',
+    'SELECT id,email,otp_hash,attempts,expires_at FROM password_reset_otps WHERE user_id=$1 AND used_at IS NULL ORDER BY id DESC LIMIT 1',
     [u.id]
   )).rows[0];
   if (!row) return bad(res, 'No active OTP found. Please request a new OTP.');
@@ -290,11 +365,11 @@ app.post('/api/auth/reset-password', loginLimit, wrap(async (req, res) => {
   if (row.attempts >= 5) return res.status(429).json({ error: 'Too many wrong attempts. Please request a new OTP.' });
 
   const expected = Buffer.from(row.otp_hash, 'hex');
-  const actual = Buffer.from(hashOtp(email, otp), 'hex');
+  const actual = Buffer.from(hashOtp(u.id + ':' + row.email, otp), 'hex');
   const match = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
   if (!match) {
     await q('UPDATE password_reset_otps SET attempts = attempts + 1 WHERE id=$1', [row.id]);
-    return bad(res, 'Invalid OTP. Please check your email and try again.');
+    return bad(res, 'Invalid OTP. Please check and try again.');
   }
 
   const hash = await bcrypt.hash(newPassword, 10);
@@ -308,11 +383,13 @@ app.post('/api/auth/reset-password', loginLimit, wrap(async (req, res) => {
   });
 }));
 app.get('/api/me', auth, wrap(async (req, res) => {
-  const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
+  await ensureLatestSchema();
+  const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,designation,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
   res.json(u || req.user);
 }));
 app.patch('/api/me', auth, wrap(async (req, res) => {
-  const { name, email, phone, father_name, dob, address, qualification, subject_specialty, password } = req.body;
+  await ensureLatestSchema();
+  const { name, email, phone, father_name, dob, address, qualification, subject_specialty, designation, password } = req.body;
   if (email && !okEmail(email)) return bad(res, 'Invalid email format');
   if (password && password.length < 6) return bad(res, 'Password must be at least 6 characters');
   try {
@@ -328,9 +405,10 @@ app.patch('/api/me', auth, wrap(async (req, res) => {
         dob=COALESCE($5,dob),
         address=COALESCE($6,address),
         qualification=COALESCE($7,qualification),
-        subject_specialty=COALESCE($8,subject_specialty)
-       WHERE id=$9
-       RETURNING id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,created_at`,
+        subject_specialty=COALESCE($8,subject_specialty),
+        designation=COALESCE($9,designation)
+       WHERE id=$10
+       RETURNING id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,designation,created_at`,
       [
         name ? name.trim() : null,
         email ? email.trim().toLowerCase() : null,
@@ -340,6 +418,7 @@ app.patch('/api/me', auth, wrap(async (req, res) => {
         address ?? null,
         qualification ?? null,
         subject_specialty ?? null,
+        designation ?? null,
         req.user.id
       ]
     );
@@ -603,8 +682,8 @@ app.post('/api/student/doubts', student, wrap(async (req, res) => {
   )).rows[0]);
 }));
 
-// ---------- TEACHER & ADMIN (Attendance, Tests, Analysis, Student Records) ----------
-const teacher = [auth, role('teacher', 'admin')];
+// ---------- TEACHER & DIRECTOR & ADMIN (Attendance, Tests, Analysis, Student Records) ----------
+const teacher = [auth, role('teacher', 'director', 'admin')];
 
 app.get('/api/teacher/students', teacher, wrap(async (req, res) => {
   const rows = await getStudentRecords({ search: req.query.search || '', courseId: req.query.course_id || null });
@@ -907,13 +986,13 @@ app.post('/api/teacher/doubts/:id/answer', teacher, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---------- ADMIN ----------
-const admin = [auth, role('admin')];
+// ---------- ADMIN & DIRECTOR ----------
+const admin = [auth, role('director', 'admin')];
 
 app.get('/api/admin/overview', admin, wrap(async (req, res) => {
   const [students, teachers, courses, tests, attempts] = await Promise.all([
     getStudentRecords(),
-    q("SELECT COUNT(*)::int AS count FROM users WHERE role='teacher'"),
+    q("SELECT COUNT(*)::int AS count FROM users WHERE role IN ('teacher','director')"),
     q('SELECT c.id, c.name, COUNT(e.user_id)::int AS students FROM courses c LEFT JOIN enrollments e ON e.course_id=c.id WHERE c.active GROUP BY c.id, c.name ORDER BY c.id'),
     q('SELECT COUNT(*)::int AS count FROM tests'),
     q('SELECT COUNT(*)::int AS count FROM attempts')
@@ -1008,28 +1087,32 @@ app.delete('/api/admin/students/:id', admin, wrap(async (req, res) => {
 app.get('/api/admin/users', admin, wrap(async (req, res) =>
   res.json((await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,role,created_at FROM users ORDER BY id DESC')).rows)));
 
-app.get('/api/admin/teachers', admin, wrap(async (req, res) =>
-  res.json((await q("SELECT id,name,teacher_code,email,phone,created_at FROM users WHERE role='teacher' ORDER BY id DESC")).rows)));
+app.get('/api/admin/teachers', admin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  res.json((await q("SELECT id,name,teacher_code,role,designation,email,phone,created_at FROM users WHERE role IN ('teacher','director') ORDER BY CASE WHEN role='director' THEN 0 ELSE 1 END, id DESC")).rows);
+}));
 
 app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
-  const { name, teacher_code, email, phone, password } = req.body;
+  await ensureLatestSchema();
+  const { name, teacher_code, email, phone, password, role: userRole, designation } = req.body;
+  const targetRole = userRole === 'director' ? 'director' : 'teacher';
   if (!name || !teacher_code || !password || password.length < 6) {
-    return bad(res, 'Teacher code, name and 6+ char password required');
+    return bad(res, 'Code, name and 6+ char password required');
   }
   if (email && !okEmail(email)) return bad(res, 'Invalid email format');
   try {
     res.json((await q(
-      "INSERT INTO users(name,teacher_code,email,phone,password_hash,role) VALUES($1,$2,$3,$4,$5,'teacher') RETURNING id,name,teacher_code,email,phone",
-      [name.trim(), normCode(teacher_code), email ? email.toLowerCase() : null, phone || null, await bcrypt.hash(password, 10)]
+      'INSERT INTO users(name,teacher_code,email,phone,password_hash,role,designation) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,teacher_code,role,designation,email,phone',
+      [name.trim(), normCode(teacher_code), email ? email.toLowerCase() : null, phone || null, await bcrypt.hash(password, 10), targetRole, designation ? designation.trim() : null]
     )).rows[0]);
   } catch (e) {
-    if (e.code === '23505') return bad(res, 'Teacher code or email already exists');
+    if (e.code === '23505') return bad(res, 'Code or email already exists');
     throw e;
   }
 }));
 
 app.delete('/api/admin/teachers/:id', admin, wrap(async (req, res) => {
-  await q("DELETE FROM users WHERE id=$1 AND role='teacher'", [req.params.id]);
+  await q("DELETE FROM users WHERE id=$1 AND role IN ('teacher','director')", [req.params.id]);
   res.json({ ok: true });
 }));
 
