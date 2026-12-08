@@ -39,6 +39,8 @@ const role = (...r) => (req, res, next) => (r.includes(req.user.role) ? next() :
 const bad = (res, msg) => res.status(400).json({ error: msg });
 const okEmail = e => typeof e === 'string' && /^\S+@\S+\.\S+$/.test(e);
 const todayISO = () => new Date().toISOString().slice(0, 10);
+const normReg = s => String(s || '').trim().toUpperCase().replace(/^GACC-?2026-?/, 'GACC').replace(/\s+/g, '');
+const normCode = s => String(s || '').trim().toUpperCase().replace(/\s+/g, '');
 
 function aggregateTopicStats(attemptRows) {
   const topics = {};
@@ -64,7 +66,7 @@ async function getStudentRecords({ search = '', courseId = null } = {}) {
   const conds = ["u.role='student'"];
   if (search) {
     params.push(`%${search.toLowerCase()}%`);
-    conds.push(`(LOWER(u.name) LIKE $${params.length} OR LOWER(u.email) LIKE $${params.length} OR LOWER(COALESCE(u.roll_no,'')) LIKE $${params.length})`);
+    conds.push(`(LOWER(u.name) LIKE $${params.length} OR LOWER(COALESCE(u.email,'')) LIKE $${params.length} OR LOWER(COALESCE(u.reg_no,'')) LIKE $${params.length} OR LOWER(COALESCE(u.roll_no,'')) LIKE $${params.length})`);
   }
   if (courseId) {
     params.push(Number(courseId));
@@ -72,7 +74,7 @@ async function getStudentRecords({ search = '', courseId = null } = {}) {
   }
 
   const sql = `
-    SELECT u.id, u.name, u.email, u.phone, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
+    SELECT u.id, u.name, u.email, u.phone, u.reg_no, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
       COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
       COALESCE((SELECT COUNT(*) FROM attendance a WHERE a.user_id=u.id), 0)::int AS att_total,
       COALESCE((SELECT COUNT(*) FROM attendance a WHERE a.user_id=u.id AND a.status IN ('present','late')), 0)::int AS att_present,
@@ -80,7 +82,7 @@ async function getStudentRecords({ search = '', courseId = null } = {}) {
       COALESCE((SELECT ROUND(AVG(CASE WHEN t.max_score > 0 THEN GREATEST(0, t.score::numeric) / t.max_score * 100 ELSE 0 END)) FROM attempts t WHERE t.user_id=u.id), 0)::int AS avg_pct
     FROM users u
     WHERE ${conds.join(' AND ')}
-    ORDER BY u.id DESC`;
+    ORDER BY COALESCE(u.reg_no, '') ASC, u.id DESC`;
   const rows = (await q(sql, params)).rows;
   return rows.map(r => ({
     ...r,
@@ -101,38 +103,79 @@ app.get('/api/notices', wrap(async (req, res) =>
   res.json((await q('SELECT * FROM notices ORDER BY id DESC LIMIT 20')).rows)));
 
 // ---------- AUTH ----------
+async function nextRegNo(client = pool) {
+  const r = await client.query("SELECT reg_no FROM users WHERE reg_no ~ '^GACC[0-9]+$' ORDER BY SUBSTRING(reg_no FROM '[0-9]+')::int DESC LIMIT 1");
+  const last = r.rows[0]?.reg_no ? Number(r.rows[0].reg_no.replace(/\D/g, '')) : 400;
+  return 'GACC' + (last + 1);
+}
+
 app.post('/api/auth/signup', loginLimit, wrap(async (req, res) => {
-  const { name, email, phone, password, roll_no, course_id } = req.body;
-  if (!name || !okEmail(email) || !password || password.length < 8) {
-    return bad(res, 'Name, valid email and 8+ character password required');
+  const { name, email, phone, password, reg_no, course_id } = req.body;
+  if (!name || !password || password.length < 6) {
+    return bad(res, 'Name and 6+ character password required');
   }
+  if (email && !okEmail(email)) return bad(res, 'Invalid email format');
+  const reg = reg_no ? normReg(reg_no) : await nextRegNo();
   try {
     const r = await q(
-      "INSERT INTO users(name,email,phone,roll_no,password_hash,role) VALUES($1,$2,$3,$4,$5,'student') RETURNING id,name,role",
-      [name.trim(), email.toLowerCase(), phone || null, roll_no || null, await bcrypt.hash(password, 12)]
+      "INSERT INTO users(name,email,phone,reg_no,password_hash,role) VALUES($1,$2,$3,$4,$5,'student') RETURNING id,name,role,reg_no",
+      [name.trim(), email ? email.toLowerCase() : null, phone || null, reg, await bcrypt.hash(password, 12)]
     );
     const user = r.rows[0];
     if (course_id) {
       await q('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [user.id, Number(course_id)]);
     }
-    res.json({ token: sign(user), role: 'student', name: user.name });
+    res.json({ token: sign(user), role: 'student', name: user.name, reg_no: user.reg_no });
   } catch (e) {
-    if (e.code === '23505') return bad(res, 'Email already registered');
+    if (e.code === '23505') return bad(res, 'Registration number or email already registered');
     throw e;
   }
 }));
 
 async function doLogin(req, res, allowed) {
-  const u = (await q('SELECT * FROM users WHERE email=$1', [String(req.body.email || '').toLowerCase()])).rows[0];
-  const pass = u && await bcrypt.compare(String(req.body.password || ''), u.password_hash);
-  if (!pass || !allowed.includes(u.role)) return res.status(401).json({ error: 'Invalid email or password' });
-  res.json({ token: sign(u), role: u.role, name: u.name });
+  const raw = String(req.body.login_id || req.body.reg_no || req.body.teacher_code || req.body.email || '').trim();
+  const password = String(req.body.password || '');
+  if (!raw || !password) return res.status(401).json({ error: 'Login ID and password required' });
+
+  let u;
+  if (req.body.reg_no || (!raw.includes('@') && allowed.includes('student') && normReg(raw).startsWith('GACC'))) {
+    const reg = normReg(raw);
+    u = (await q("SELECT * FROM users WHERE UPPER(reg_no)=$1 AND role='student'", [reg])).rows[0];
+  }
+  if (!u && (req.body.teacher_code || (!raw.includes('@') && allowed.includes('teacher')))) {
+    const code = normCode(raw);
+    u = (await q("SELECT * FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','admin')", [code])).rows[0];
+  }
+  if (!u && raw.includes('@')) {
+    u = (await q('SELECT * FROM users WHERE LOWER(email)=$1', [raw.toLowerCase()])).rows[0];
+  }
+  const pass = u && await bcrypt.compare(password, u.password_hash);
+  if (!pass || !allowed.includes(u.role)) return res.status(401).json({ error: 'Invalid credentials' });
+  res.json({ token: sign(u), role: u.role, name: u.name, reg_no: u.reg_no, teacher_code: u.teacher_code });
 }
 app.post('/api/auth/login', loginLimit, wrap((req, res) => doLogin(req, res, ['student', 'teacher'])));
 app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin'])));
 app.get('/api/me', auth, wrap(async (req, res) => {
-  const u = (await q('SELECT id,name,email,phone,roll_no,batch,role,fees_total,fees_paid,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
+  const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,fees_total,fees_paid,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
   res.json(u || req.user);
+}));
+app.patch('/api/me', auth, wrap(async (req, res) => {
+  const { email, phone, password } = req.body;
+  if (email && !okEmail(email)) return bad(res, 'Invalid email format');
+  if (password && password.length < 6) return bad(res, 'Password must be at least 6 characters');
+  try {
+    if (password) {
+      await q('UPDATE users SET password_hash=$1 WHERE id=$2', [await bcrypt.hash(password, 12), req.user.id]);
+    }
+    const r = await q(
+      'UPDATE users SET email=COALESCE($1,email), phone=COALESCE($2,phone) WHERE id=$3 RETURNING id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,fees_total,fees_paid',
+      [email ? email.toLowerCase() : null, phone ?? null, req.user.id]
+    );
+    res.json(r.rows[0]);
+  } catch (e) {
+    if (e.code === '23505') return bad(res, 'Email already in use');
+    throw e;
+  }
 }));
 
 // ---------- STUDENT ----------
@@ -140,7 +183,7 @@ const student = [auth, role('student')];
 
 app.get('/api/student/overview', student, wrap(async (req, res) => {
   const [profile, courses, attRows, attempts, notices] = await Promise.all([
-    q('SELECT id,name,email,phone,roll_no,batch,fees_total,fees_paid FROM users WHERE id=$1', [req.user.id]),
+    q('SELECT id,name,email,phone,reg_no,roll_no,batch,fees_total,fees_paid FROM users WHERE id=$1', [req.user.id]),
     q('SELECT c.* FROM courses c JOIN enrollments e ON e.course_id=c.id WHERE e.user_id=$1 ORDER BY c.id', [req.user.id]),
     q('SELECT att_date,status FROM attendance WHERE user_id=$1 ORDER BY att_date DESC LIMIT 60', [req.user.id]),
     q('SELECT a.id,a.score,a.max_score,a.created_at,t.title FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC LIMIT 10', [req.user.id]),
@@ -280,7 +323,7 @@ app.get('/api/teacher/students', teacher, wrap(async (req, res) => {
 
 app.get('/api/teacher/students/:id', teacher, wrap(async (req, res) => {
   const stu = (await q(
-    `SELECT u.id, u.name, u.email, u.phone, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
+    `SELECT u.id, u.name, u.email, u.phone, u.reg_no, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
       COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses
      FROM users u WHERE u.id=$1 AND u.role='student'`,
     [req.params.id]
@@ -311,13 +354,13 @@ app.get('/api/teacher/attendance', teacher, wrap(async (req, res) => {
     filter = `AND EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=u.id AND e.course_id=$2)`;
   }
   const rows = (await q(`
-    SELECT u.id, u.name, u.roll_no, u.batch,
+    SELECT u.id, u.name, u.reg_no, u.roll_no, u.batch,
       COALESCE((SELECT string_agg(c.name, ', ') FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
       a.status
     FROM users u
     LEFT JOIN attendance a ON a.user_id=u.id AND a.att_date=$1
     WHERE u.role='student' ${filter}
-    ORDER BY u.name ASC`, params)).rows;
+    ORDER BY COALESCE(u.reg_no, '') ASC, u.name ASC`, params)).rows;
   res.json({ date, students: rows });
 }));
 
@@ -404,7 +447,7 @@ app.delete('/api/teacher/tests/:id', teacher, wrap(async (req, res) => {
 
 app.get('/api/teacher/tests/:id/attempts', teacher, wrap(async (req, res) =>
   res.json((await q(
-    `SELECT a.id, a.score, a.max_score, a.created_at, u.name, u.roll_no,
+    `SELECT a.id, a.score, a.max_score, a.created_at, u.name, u.reg_no, u.roll_no,
       CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100)::int ELSE 0 END AS pct
      FROM attempts a JOIN users u ON u.id=a.user_id
      WHERE a.test_id=$1 ORDER BY a.score DESC`,
@@ -488,31 +531,35 @@ app.get('/api/admin/students', admin, wrap(async (req, res) =>
   res.json(await getStudentRecords({ search: req.query.search || '', courseId: req.query.course_id || null }))));
 
 app.post('/api/admin/students', admin, wrap(async (req, res) => {
-  const { name, email, phone, roll_no, batch, password, course_id, fees_total, fees_paid } = req.body;
-  if (!name || !okEmail(email) || !password || password.length < 8) {
-    return bad(res, 'Name, valid email and 8+ character password required');
-  }
+  const { name, email, phone, reg_no, roll_no, batch, password, course_id, fees_total, fees_paid } = req.body;
+  if (!name) return bad(res, 'Student name is required');
+  if (email && !okEmail(email)) return bad(res, 'Invalid email format');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const reg = reg_no ? normReg(reg_no) : await nextRegNo(client);
+    const numPart = reg.replace(/\D/g, '') || '100';
+    const rawPass = password && String(password).trim() ? String(password).trim() : `GACC@${numPart}`;
+    if (rawPass.length < 6) { await client.query('ROLLBACK'); return bad(res, 'Password must be at least 6 characters'); }
+
     let totalFee = Number(fees_total) || 0;
     if (!totalFee && course_id) {
       const c = (await client.query('SELECT fees FROM courses WHERE id=$1', [Number(course_id)])).rows[0];
       if (c) totalFee = Number(c.fees) || 0;
     }
     const r = await client.query(
-      "INSERT INTO users(name,email,phone,roll_no,batch,password_hash,role,fees_total,fees_paid) VALUES($1,$2,$3,$4,$5,$6,'student',$7,$8) RETURNING id,name,email,roll_no,batch,fees_total,fees_paid",
-      [name.trim(), email.toLowerCase(), phone || null, roll_no || null, batch || null, await bcrypt.hash(password, 12), totalFee, Number(fees_paid) || 0]
+      "INSERT INTO users(name,email,phone,reg_no,roll_no,batch,password_hash,role,fees_total,fees_paid) VALUES($1,$2,$3,$4,$5,$6,$7,'student',$8,$9) RETURNING id,name,email,reg_no,roll_no,batch,fees_total,fees_paid",
+      [name.trim(), email ? email.toLowerCase() : null, phone || null, reg, roll_no || null, batch || null, await bcrypt.hash(rawPass, 12), totalFee, Number(fees_paid) || 0]
     );
     const stu = r.rows[0];
     if (course_id) {
       await client.query('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [stu.id, Number(course_id)]);
     }
     await client.query('COMMIT');
-    res.json(stu);
+    res.json({ ...stu, default_password: rawPass });
   } catch (e) {
     await client.query('ROLLBACK');
-    if (e.code === '23505') return bad(res, 'Email already registered');
+    if (e.code === '23505') return bad(res, 'Registration number or email already exists');
     throw e;
   } finally {
     client.release();
@@ -540,21 +587,24 @@ app.delete('/api/admin/students/:id', admin, wrap(async (req, res) => {
 }));
 
 app.get('/api/admin/users', admin, wrap(async (req, res) =>
-  res.json((await q('SELECT id,name,email,phone,roll_no,role,created_at FROM users ORDER BY id DESC')).rows)));
+  res.json((await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,role,created_at FROM users ORDER BY id DESC')).rows)));
 
 app.get('/api/admin/teachers', admin, wrap(async (req, res) =>
-  res.json((await q("SELECT id,name,email,phone,created_at FROM users WHERE role='teacher' ORDER BY id DESC")).rows)));
+  res.json((await q("SELECT id,name,teacher_code,email,phone,created_at FROM users WHERE role='teacher' ORDER BY id DESC")).rows)));
 
 app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
-  const { name, email, phone, password } = req.body;
-  if (!name || !okEmail(email) || !password || password.length < 8) return bad(res, 'Valid name, email and 8+ char password required');
+  const { name, teacher_code, email, phone, password } = req.body;
+  if (!name || !teacher_code || !password || password.length < 6) {
+    return bad(res, 'Teacher code, name and 6+ char password required');
+  }
+  if (email && !okEmail(email)) return bad(res, 'Invalid email format');
   try {
     res.json((await q(
-      "INSERT INTO users(name,email,phone,password_hash,role) VALUES($1,$2,$3,$4,'teacher') RETURNING id,name,email,phone",
-      [name.trim(), email.toLowerCase(), phone || null, await bcrypt.hash(password, 12)]
+      "INSERT INTO users(name,teacher_code,email,phone,password_hash,role) VALUES($1,$2,$3,$4,$5,'teacher') RETURNING id,name,teacher_code,email,phone",
+      [name.trim(), normCode(teacher_code), email ? email.toLowerCase() : null, phone || null, await bcrypt.hash(password, 12)]
     )).rows[0]);
   } catch (e) {
-    if (e.code === '23505') return bad(res, 'Email already registered');
+    if (e.code === '23505') return bad(res, 'Teacher code or email already exists');
     throw e;
   }
 }));

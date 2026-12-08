@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Teacher Panel - Guidance Academy</title>
+<link rel="icon" href="/assets/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet"><style>
 :root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--ok:#2e8b1f;--ac:#0b1f5c;--onac:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}}
@@ -112,7 +113,7 @@ function render(){
       <p class="m">Attendance, Tests, Analysis &amp; Student Records</p>
       ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
       <form onsubmit="doLogin(event)">
-        <label>Email<input name="email" type="email" required></label>
+        <label>Teacher Code<input name="teacher_code" placeholder="e.g. GAT101" required></label>
         <label>Password<input name="password" type="password" required></label>
         <button class="b" style="width:100%">Log in</button>
       </form>
@@ -120,7 +121,7 @@ function render(){
     </div>`;
     return;
   }
-  $("#app").innerHTML=`<header><b>Teacher Panel</b><span><small>${esc(user.name)}</small> <button class="o" onclick="logout()">Log out</button></span></header>
+  $("#app").innerHTML=`<header><b>Teacher Panel</b><span><small>${esc(user.name)}${user.teacher_code?" · "+esc(user.teacher_code):""}</small> <button class="o" onclick="logout()">Log out</button></span></header>
   <div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})">${v[0]}</button>`).join("")}</div>
   <main>${V[tab][1]()}</main>`;
 }
@@ -139,7 +140,7 @@ const V=[
       ${card(pendingDoubts,"Doubts Waiting")}
     </div>
     <h3>Students Needing Attention</h3>
-    ${tbl(["Student","Roll No","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.name), esc(x.roll_no||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
+    ${tbl(["Student","Reg. No","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.name), esc(x.reg_no||x.roll_no||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
   }],
 
   ["Attendance",()=>`<h2>Mark Daily Attendance</h2>
@@ -155,8 +156,8 @@ const V=[
         <button class="o" type="button" onclick="markAll('present')">Mark All Present</button>
         <button class="o" type="button" onclick="markAll('absent')">Mark All Absent</button>
       </div>
-      ${attData.students.length?tbl(["Roll No","Student","Course","Status"], attData.students.map((s,i)=>[
-        esc(s.roll_no||"-"),
+      ${attData.students.length?tbl(["Reg. No","Student","Course","Status"], attData.students.map((s,i)=>[
+        esc(s.reg_no||s.roll_no||"-"),
         esc(s.name),
         esc(s.courses||"-"),
         `<select onchange="attData.students[${i}].status=this.value" style="margin:0;padding:6px">
@@ -174,7 +175,7 @@ const V=[
     if(testAttempts){
       return `<button class="o" onclick="testAttempts=null;render()">← Back to Tests</button>
       <h2 style="margin-top:12px">Attempts: ${esc(testAttempts.title)}</h2>
-      ${tbl(["Roll No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", new Date(a.created_at).toLocaleDateString()]))}`;
+      ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", new Date(a.created_at).toLocaleDateString()]))}`;
     }
     return `<h2>Tests</h2>
     ${tbl(["Title","Course","Questions","Attempts","Avg %","Actions"], tests.map(t=>[
@@ -227,21 +228,21 @@ const V=[
     <h3>Per-Test Performance</h3>
     ${tbl(["Test","Attempts","Avg %","Highest","Lowest","Pass Rate"], analysis.tests.map(t=>[esc(t.title), t.attempts, t.avg_pct+"%", t.max_pct+"%", t.min_pct+"%", t.pass_rate+"%"]))}
     <h3>At-Risk Students (Attendance &lt; 75% or Avg Score &lt; 50%)</h3>
-    ${tbl(["Roll No","Name","Course","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.roll_no||"-"), esc(x.name), esc(x.courses||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
+    ${tbl(["Reg. No","Name","Course","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.reg_no||x.roll_no||"-"), esc(x.name), esc(x.courses||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
   }],
 
   ["Students",()=>{
     if(studentDetail){
       const d=studentDetail, st=d.student;
       return `<button class="o" onclick="studentDetail=null;render()">← Back to Student Records</button>
-      <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.roll_no||"No Roll")})</h2>
+      <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.reg_no||st.roll_no||"No Reg. No")})</h2>
       <div class="g">
         ${card(d.attendanceSummary.pct+"%","Attendance ("+d.attendanceSummary.present+"/"+d.attendanceSummary.total+")")}
         ${card(d.attempts.length,"Tests Taken")}
         ${card("₹"+(st.fees_paid||0),"Fees Paid")}
         ${card("₹"+Math.max(0,(st.fees_total||0)-(st.fees_paid||0)),"Fees Due")}
       </div>
-      <div class="c"><b>Email:</b> ${esc(st.email)} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}</div>
+      <div class="c"><b>Reg. No:</b> ${esc(st.reg_no||"-")} · <b>Email:</b> ${esc(st.email||"-")} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}</div>
       <h3>Topic Performance</h3>
       <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test topic data yet.</span>'}</div>
       <h3>Recent Test Scores</h3>
@@ -251,12 +252,12 @@ const V=[
     }
     return `<h2>Student Records</h2>
     <div class="rowbtn" style="margin-bottom:12px">
-      <input style="max-width:320px;margin:0" placeholder="Search name, email, or roll no" value="${esc(studentSearch)}" oninput="studentSearch=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
+      <input style="max-width:320px;margin:0" placeholder="Search name, reg no (GACC401), or email" value="${esc(studentSearch)}" oninput="studentSearch=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
       <button class="b" onclick="loadTab().then(render)">Search</button>
     </div>
-    ${tbl(["Roll No","Name","Course","Attendance","Avg Score","Action"], students.map(s=>[
-      esc(s.roll_no||"-"),
-      `${esc(s.name)}<br><small>${esc(s.email)}</small>`,
+    ${tbl(["Reg. No","Name","Course","Attendance","Avg Score","Action"], students.map(s=>[
+      esc(s.reg_no||s.roll_no||"-"),
+      `${esc(s.name)}${s.email?"<br><small>"+esc(s.email)+"</small>":""}`,
       esc(s.courses||"-"),
       `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span> <small>(${s.att_present}/${s.att_total})</small>`,
       `${s.avg_pct}% <small>(${s.tests_taken})</small>`,

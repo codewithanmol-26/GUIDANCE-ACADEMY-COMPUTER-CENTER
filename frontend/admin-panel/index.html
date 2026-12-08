@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Admin Panel - Guidance Academy</title>
+<link rel="icon" href="/assets/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet"><style>
 :root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--ok:#2e8b1f;--ac:#0b1f5c;--onac:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}}
@@ -141,14 +142,14 @@ const V=[
     if(studentDetail){
       const d=studentDetail, st=d.student;
       return `<button class="o" onclick="studentDetail=null;render()">← Back to Students</button>
-      <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.roll_no||"No Roll")})</h2>
+      <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.reg_no||st.roll_no||"No Reg. No")})</h2>
       <div class="g">
         ${card(d.attendanceSummary.pct+"%","Attendance ("+d.attendanceSummary.present+"/"+d.attendanceSummary.total+")")}
         ${card(d.attempts.length,"Tests Taken")}
         ${card("₹"+(st.fees_paid||0),"Fees Paid")}
         ${card("₹"+Math.max(0,(st.fees_total||0)-(st.fees_paid||0)),"Fees Due")}
       </div>
-      <div class="c"><b>Email:</b> ${esc(st.email)} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}</div>
+      <div class="c"><b>Reg. No:</b> ${esc(st.reg_no||"-")} · <b>Email:</b> ${esc(st.email||"-")} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}</div>
       <h3>Topic Accuracy</h3>
       <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test data yet.</span>'}</div>
       <h3>Test Attempts</h3>
@@ -156,12 +157,12 @@ const V=[
     }
     return `<h2>Student Records</h2>
     <div class="rowbtn" style="margin-bottom:12px">
-      <input style="max-width:320px;margin:0" placeholder="Search name, email, or roll no" value="${esc(search)}" oninput="search=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
+      <input style="max-width:320px;margin:0" placeholder="Search name, reg no (GACC401), or email" value="${esc(search)}" oninput="search=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
       <button class="b" onclick="loadTab().then(render)">Search</button>
     </div>
-    ${tbl(["Roll No","Student","Course / Batch","Attendance","Avg Score","Paid / Due","Actions"], students.map(s=>[
-      esc(s.roll_no||"-"),
-      `${esc(s.name)}<br><small>${esc(s.email)}${s.phone?" · "+esc(s.phone):""}</small>`,
+    ${tbl(["Reg. No","Student","Course / Batch","Attendance","Avg Score","Paid / Due","Actions"], students.map(s=>[
+      esc(s.reg_no||s.roll_no||"-"),
+      `${esc(s.name)}${s.email||s.phone?"<br><small>"+esc(s.email||"")+(s.email&&s.phone?" · ":"")+esc(s.phone||"")+"</small>":""}`,
       `${esc(s.courses||"-")}${s.batch?"<br><small>"+esc(s.batch)+"</small>":""}`,
       `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span>`,
       `${s.avg_pct}% <small>(${s.tests_taken})</small>`,
@@ -172,21 +173,21 @@ const V=[
     <form class="c" onsubmit="addStudent(event)">
       <div class="fg">
         <label>Full Name<input name="name" required></label>
-        <label>Roll No<input name="roll_no" placeholder="e.g. GA-101"></label>
-        <label>Email<input name="email" type="email" required></label>
+        <label>Reg. No (auto GACCxxx if blank)<input name="reg_no" placeholder="e.g. GACC433"></label>
         <label>Phone<input name="phone" type="tel"></label>
+        <label>Email (optional)<input name="email" type="email"></label>
         <label>Course<select name="course_id"><option value="">None</option>${courses.map(c=>`<option value="${c.id}">${esc(c.name)} (₹${c.fees})</option>`).join("")}</select></label>
         <label>Batch<input name="batch" placeholder="e.g. Morning 8-10"></label>
         <label>Initial Paid (₹)<input name="fees_paid" type="number" value="0"></label>
-        <label>Password (8+ chars)<input name="password" type="password" minlength="8" required></label>
+        <label>Password (auto GACC@xxx if blank)<input name="password" type="text" placeholder="Optional"></label>
       </div>
       <button class="b">Create Student Record</button>
     </form>`;
   }],
 
   ["Attendance",()=>`<h2>Attendance Overview</h2>
-    ${tbl(["Roll No","Student","Course","Attendance","Progress"], students.map(s=>[
-      esc(s.roll_no||"-"), esc(s.name), esc(s.courses||"-"),
+    ${tbl(["Reg. No","Student","Course","Attendance","Progress"], students.map(s=>[
+      esc(s.reg_no||s.roll_no||"-"), esc(s.name), esc(s.courses||"-"),
       `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span> <small>(${s.att_present}/${s.att_total})</small>`,
       `<div class="bar" style="min-width:90px"><i style="width:${s.att_pct}%;${s.att_total&&s.att_pct<75?"background:var(--red)":""}"></i></div>`
     ]))}
@@ -209,18 +210,19 @@ const V=[
     <h3>Tests Breakdown</h3>
     ${tbl(["Test","Attempts","Avg %","Highest","Lowest","Pass Rate"], analysis.tests.map(t=>[esc(t.title), t.attempts, t.avg_pct+"%", t.max_pct+"%", t.min_pct+"%", t.pass_rate+"%"]))}
     <h3>At-Risk Students</h3>
-    ${tbl(["Roll No","Name","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.roll_no||"-"), esc(x.name), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
+    ${tbl(["Reg. No","Name","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.reg_no||x.roll_no||"-"), esc(x.name), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
   }],
 
   ["Teachers",()=>`<h2>Teachers</h2>
-    ${tbl(["Name","Email","Phone","Action"], teachers.map(t=>[esc(t.name), esc(t.email), esc(t.phone||"-"), `<button class="o d" onclick="delTeacher(${t.id})">Delete</button>`]))}
+    ${tbl(["Teacher Code","Name","Email","Phone","Action"], teachers.map(t=>[`<b>${esc(t.teacher_code||"-")}</b>`, esc(t.name), esc(t.email||"-"), esc(t.phone||"-"), `<button class="o d" onclick="delTeacher(${t.id})">Delete</button>`]))}
     <h3>Add Teacher</h3>
     <form class="c" onsubmit="addTeacher(event)">
       <div class="fg">
+        <label>Teacher Code<input name="teacher_code" placeholder="e.g. GAT103" required></label>
         <label>Name<input name="name" required></label>
-        <label>Email<input name="email" type="email" required></label>
         <label>Phone<input name="phone" type="tel"></label>
-        <label>Password (8+ chars)<input name="password" type="password" minlength="8" required></label>
+        <label>Email (optional)<input name="email" type="email"></label>
+        <label>Password (6+ chars)<input name="password" type="password" minlength="6" required></label>
       </div>
       <button class="b">Add Teacher</button>
     </form>`],
@@ -242,9 +244,9 @@ const V=[
     </form>`],
 
   ["Payments",()=>`<h2>Fees &amp; Payments</h2>
-    ${tbl(["Roll No","Student","Course","Total Fee","Paid","Due","Action"], students.map(s=>{
+    ${tbl(["Reg. No","Student","Course","Total Fee","Paid","Due","Action"], students.map(s=>{
       const due=Math.max(0,(s.fees_total||0)-(s.fees_paid||0));
-      return [esc(s.roll_no||"-"), esc(s.name), esc(s.courses||"-"), "₹"+(s.fees_total||0), `<b class="ok">₹${s.fees_paid||0}</b>`, `<b class="${due>0?"no":"ok"}">₹${due}</b>`, `<button class="o" onclick="recordPay(${s.id})">Record Payment</button>`];
+      return [esc(s.reg_no||s.roll_no||"-"), esc(s.name), esc(s.courses||"-"), "₹"+(s.fees_total||0), `<b class="ok">₹${s.fees_paid||0}</b>`, `<b class="${due>0?"no":"ok"}">₹${due}</b>`, `<button class="o" onclick="recordPay(${s.id})">Record Payment</button>`];
     }))}`],
 
   ["Website",()=>`<h2>Public Website Notices</h2>
@@ -258,7 +260,11 @@ const V=[
 async function addStudent(e){
   e.preventDefault();
   const f=Object.fromEntries(new FormData(e.target));
-  try{ await api("/api/admin/students",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  try{
+    const res=await api("/api/admin/students",{method:"POST",body:JSON.stringify(f)});
+    await loadTab(); render();
+    alert(`Student created!\nReg. No: ${res.reg_no}\nDefault Password: ${res.default_password}`);
+  }catch(err){ alert(err.message); }
 }
 async function delStudent(id){
   if(!confirm("Delete this student record?")) return;

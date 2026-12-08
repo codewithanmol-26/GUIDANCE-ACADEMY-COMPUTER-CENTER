@@ -1,8 +1,10 @@
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
-  email TEXT UNIQUE NOT NULL,
+  email TEXT UNIQUE,
   phone TEXT,
+  reg_no TEXT UNIQUE,
+  teacher_code TEXT UNIQUE,
   roll_no TEXT,
   batch TEXT,
   password_hash TEXT NOT NULL,
@@ -13,15 +15,21 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
+ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reg_no TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS teacher_code TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS roll_no TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS batch TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS fees_total INT NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS fees_paid INT NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true;
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_reg_no ON users (reg_no) WHERE reg_no IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_teacher_code ON users (teacher_code) WHERE teacher_code IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS courses (
   id SERIAL PRIMARY KEY,
-  name TEXT NOT NULL,
+  name TEXT UNIQUE NOT NULL,
   target TEXT,
   duration TEXT,
   subjects TEXT,
@@ -30,6 +38,8 @@ CREATE TABLE IF NOT EXISTS courses (
   fees INT DEFAULT 0,
   active BOOLEAN DEFAULT true
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_courses_name ON courses (name);
 
 CREATE TABLE IF NOT EXISTS enrollments (
   user_id INT REFERENCES users(id) ON DELETE CASCADE,

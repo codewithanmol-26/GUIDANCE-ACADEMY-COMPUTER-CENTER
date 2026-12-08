@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Student Portal - Guidance Academy</title>
+<link rel="icon" href="/assets/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--ok:#2e8b1f;--ac:#0b1f5c;--onac:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -114,17 +115,20 @@ function render(){
       <h1>Guidance Academy</h1>
       <p class="m">Student Portal · Attendance, Tests &amp; Analysis</p>
       <div class="tb" style="margin-bottom:14px">
-        <button class="${authMode==="login"?"b":"o"}" onclick="authMode='login';authErr='';render()">Log in</button>
-        <button class="${authMode==="signup"?"b":"o"}" onclick="authMode='signup';authErr='';render()">New student signup</button>
+        <button class="${authMode==="login"?"b":"o"}" onclick="authMode='login';authErr='';render()">Student Login</button>
+        <button class="${authMode==="signup"?"b":"o"}" onclick="authMode='signup';authErr='';render()">New Registration</button>
       </div>
       ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
       <form onsubmit="doAuth(event)">
-        ${authMode==="signup"?`<label>Full Name<input name="name" required></label>
-        <label>Roll Number<input name="roll_no" placeholder="Optional"></label>
-        <label>Phone<input name="phone" type="tel" placeholder="Optional"></label>
-        ${cache.courses.length?`<label>Course<select name="course_id"><option value="">Select course</option>${cache.courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>`:""}`:""}
-        <label>Email<input name="email" type="email" required></label>
-        <label>Password<input name="password" type="password" minlength="8" required></label>
+        ${authMode==="login"
+          ?`<label>Registration Number<input name="reg_no" placeholder="e.g. GACC401" required></label>
+            <label>Password<input name="password" type="password" minlength="6" required></label>`
+          :`<label>Full Name<input name="name" required></label>
+            <label>Registration No. (optional)<input name="reg_no" placeholder="Auto-generated if blank"></label>
+            <label>Phone<input name="phone" type="tel" placeholder="Optional"></label>
+            <label>Email (for password recovery later)<input name="email" type="email" placeholder="Optional"></label>
+            ${cache.courses.length?`<label>Course<select name="course_id"><option value="">Select course</option>${cache.courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>`:""}
+            <label>Password (6+ chars)<input name="password" type="password" minlength="6" required></label>`}
         <button class="b" style="width:100%">${authMode==="login"?"Log in":"Create student account"}</button>
       </form>
       <p class="m" style="margin-top:14px"><a href="/">← Back to website</a></p>
@@ -132,7 +136,7 @@ function render(){
     return;
   }
   const tabs=[["home","🏠","Home"],["att","📅","Attendance"],["test","🧪","Tests"],["analysis","📊","Analysis"],["record","🗂️","Record"]];
-  $("#app").innerHTML=`<header><b>Guidance Academy</b><span><small>${esc(user.name)}${user.roll_no?" · "+esc(user.roll_no):""}</small> <button class="o" onclick="logout()">Log out</button></span></header>
+  $("#app").innerHTML=`<header><b>Guidance Academy</b><span><small>${esc(user.name)}${user.reg_no?" · "+esc(user.reg_no):""}</small> <button class="o" onclick="logout()">Log out</button></span></header>
   <nav>${tabs.map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>
   <main>${V[tab]()}</main>`;
 }
@@ -194,19 +198,39 @@ const V={
     const due=Math.max(0,(p.fees_total||0)-(p.fees_paid||0));
     return `<h2>My Student Record</h2>
     <div class="c"><table>
+      <tr><th>Reg. Number</th><td><b>${esc(p.reg_no||"-")}</b></td></tr>
       <tr><th>Name</th><td>${esc(p.name)}</td></tr>
-      <tr><th>Roll No</th><td>${esc(p.roll_no||"-")}</td></tr>
-      <tr><th>Email</th><td>${esc(p.email)}</td></tr>
+      <tr><th>Email</th><td>${esc(p.email||"Not added (add below for password recovery)")}</td></tr>
       <tr><th>Phone</th><td>${esc(p.phone||"-")}</td></tr>
       <tr><th>Batch</th><td>${esc(p.batch||"-")}</td></tr>
       <tr><th>Courses</th><td>${o&&o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"-"}</td></tr>
       <tr><th>Fees</th><td>Total ₹${p.fees_total||0} · Paid <b class="ok">₹${p.fees_paid||0}</b> · Due <b class="${due>0?"no":"ok"}">₹${due}</b></td></tr>
     </table></div>
+    <h3>Update Email &amp; Password</h3>
+    <div class="c"><form onsubmit="updateProfile(event)">
+      <label>Recovery Email<input name="email" type="email" value="${esc(p.email||"")}" placeholder="student@email.com"></label>
+      <label>Phone<input name="phone" type="tel" value="${esc(p.phone||"")}" placeholder="Mobile number"></label>
+      <label>New Password (leave blank to keep current)<input name="password" type="password" minlength="6" placeholder="6+ characters"></label>
+      <button class="b">Save Profile</button>
+    </form></div>
     <h2>Ask a Doubt</h2>
     <div class="c"><form onsubmit="postDoubt(event)"><input name="subject" placeholder="Topic / Subject (e.g. Hardware, Windows)"><textarea name="question" rows="2" placeholder="Ask your question" required></textarea><button class="b">Post doubt</button></form></div>
     ${cache.doubts.map(d=>`<div class="c"><small>${esc(d.subject||"General")}</small><br><b>${esc(d.question)}</b><p class="m" style="margin:6px 0 0">${d.answer?'<span class="ok">Teacher: '+esc(d.answer)+'</span>':'Waiting for teacher reply'}</p></div>`).join("")}`;
   }
 };
+
+async function updateProfile(e){
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  if(!f.password) delete f.password;
+  if(!f.email) delete f.email;
+  try{
+    user=await api("/api/me",{method:"PATCH",body:JSON.stringify(f)});
+    cache.overview=await api("/api/student/overview");
+    render();
+    alert("Profile updated!");
+  }catch(err){ alert(err.message); }
+}
 
 async function postDoubt(e){
   e.preventDefault();

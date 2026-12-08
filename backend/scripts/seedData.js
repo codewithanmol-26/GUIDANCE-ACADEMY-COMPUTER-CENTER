@@ -1,0 +1,101 @@
+// Usage: npm run seed
+require('dotenv').config();
+const { Pool } = require('pg');
+const bcrypt = require('bcryptjs');
+
+const COURSES = [
+  { name: 'ADCA', target: 'Computer jobs and diploma', duration: '12 months', subjects: 'Fundamentals, Hardware, Software, OS, Windows, MS Office, Tally', timings: '8-10 AM / 4-6 PM', mode: 'Offline', fees: 8000 },
+  { name: 'ADCA & COACHING', target: 'Diploma + school/competitive coaching', duration: '12 months', subjects: 'ADCA + Academic Coaching', timings: 'Morning / Evening', mode: 'Offline', fees: 10000 },
+  { name: 'COACHING', target: 'School & foundation coaching', duration: '12 months', subjects: 'Academic Subjects & Regular Tests', timings: 'Morning / Evening', mode: 'Offline', fees: 3000 },
+  { name: 'DCA', target: 'Office and basic jobs', duration: '6 months', subjects: 'Basics, MS Office, Internet', timings: '10 AM-12 PM', mode: 'Offline', fees: 4500 },
+  { name: 'Tally with GST', target: 'Accounts jobs', duration: '3 months', subjects: 'Vouchers, Reports, GST', timings: '2-4 PM', mode: 'Offline', fees: 3500 },
+  { name: 'MS Office', target: 'Skill upgrade', duration: '2 months', subjects: 'Word, Excel, PowerPoint', timings: 'Evening 4-6 PM', mode: 'Practical', fees: 2000 },
+  { name: 'Typing (Hindi + English)', target: 'Typing tests', duration: '2 months', subjects: 'Speed, Accuracy', timings: 'Flexible', mode: 'Practical', fees: 1500 }
+];
+
+const STUDENTS = [
+  ['GACC401', 'Aarohi Kumari', 'ADCA'],
+  ['GACC402', 'Manjeet Raj', 'ADCA'],
+  ['GACC403', 'Kittu Kumari', 'ADCA'],
+  ['GACC404', 'Prachi Kumari', 'ADCA & COACHING'],
+  ['GACC405', 'Sanjana Kumari', 'ADCA'],
+  ['GACC406', 'Roshni Kumari', 'ADCA'],
+  ['GACC407', 'Satyam Kumar', 'ADCA'],
+  ['GACC409', 'Anshu Priya', 'ADCA'],
+  ['GACC410', 'Sonakshi Chauhan', 'ADCA'],
+  ['GACC412', 'Bani Kumari', 'ADCA'],
+  ['GACC413', 'Navneet Kumar', 'ADCA'],
+  ['GACC414', 'Aayu Kumar', 'COACHING'],
+  ['GACC416', 'Rajesh Kumar', 'ADCA'],
+  ['GACC418', 'Abhiyanshu Raj', 'ADCA & COACHING'],
+  ['GACC419', 'Divikaya Roy', 'ADCA'],
+  ['GACC420', 'Anushka Upadhyay', 'ADCA'],
+  ['GACC421', 'Prachi Kumari', 'ADCA'],
+  ['GACC422', 'Pooja Kumari', 'ADCA & COACHING'],
+  ['GACC423', 'Diwakar Kumar', 'ADCA'],
+  ['GACC424', 'Aman Kumar Thakur', 'ADCA'],
+  ['GACC425', 'Karan Kumar', 'ADCA'],
+  ['GACC426', 'Akshay Kumar Choudhary', 'ADCA'],
+  ['GACC428', 'Kavita Kumari', 'ADCA'],
+  ['GACC429', 'Ishanvi', 'COACHING'],
+  ['GACC430', 'Shivam Kumar', 'COACHING'],
+  ['GACC431', 'Priya Kumari', 'COACHING'],
+  ['GACC432', 'Ganga Kumari', 'COACHING']
+];
+
+const TEACHERS = [
+  ['GAT101', 'Faculty 1 (Computer)', 'GAT@101'],
+  ['GAT102', 'Faculty 2 (Coaching & Accounts)', 'GAT@102']
+];
+
+(async () => {
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
+  });
+
+  try {
+    const courseMap = {};
+    for (const c of COURSES) {
+      let res = await pool.query('SELECT id, fees FROM courses WHERE name=$1', [c.name]);
+      if (!res.rowCount) {
+        res = await pool.query(
+          'INSERT INTO courses(name,target,duration,subjects,timings,mode,fees) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id, fees',
+          [c.name, c.target, c.duration, c.subjects, c.timings, c.mode, c.fees]
+        );
+      }
+      courseMap[c.name] = res.rows[0];
+    }
+
+    for (const [regNo, name, courseName] of STUDENTS) {
+      const c = courseMap[courseName];
+      let u = (await pool.query('SELECT id FROM users WHERE reg_no=$1', [regNo])).rows[0];
+      if (!u) {
+        const num = regNo.replace(/\D/g, '');
+        const hash = await bcrypt.hash(`GACC@${num}`, 10);
+        u = (await pool.query(
+          "INSERT INTO users(name,reg_no,password_hash,role,fees_total) VALUES($1,$2,$3,'student',$4) RETURNING id",
+          [name, regNo, hash, c ? c.fees : 0]
+        )).rows[0];
+      }
+      if (u && c) {
+        await pool.query('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [u.id, c.id]);
+      }
+    }
+
+    for (const [code, name, pass] of TEACHERS) {
+      const existing = await pool.query('SELECT id FROM users WHERE teacher_code=$1', [code]);
+      if (!existing.rowCount) {
+        const hash = await bcrypt.hash(pass, 10);
+        await pool.query(
+          "INSERT INTO users(name,teacher_code,password_hash,role) VALUES($1,$2,$3,'teacher')",
+          [name, code, hash]
+        );
+      }
+    }
+
+    console.log(`Seeded ${COURSES.length} courses, ${STUDENTS.length} students, and ${TEACHERS.length} teachers.`);
+  } finally {
+    await pool.end();
+  }
+})().catch(e => { console.error(e.message); process.exit(1); });
