@@ -118,7 +118,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 
 <header><div class="wrap bar">
 <a class="brand" href="#top" aria-label="Guidance Academy home"><svg><use href="#logo"/></svg><span>GUIDANCE ACADEMY<br>&amp; COMPUTER CENTER</span></a>
-<nav aria-label="Main"><a href="#courses">Courses</a><a href="#batches">Batches</a><a href="#faculty">Faculty</a><a href="#results">Results</a><a href="#portal">Student Portal</a><a href="#contact">Contact</a></nav>
+<nav aria-label="Main"><a href="#courses">Courses</a><a href="#batches">Batches</a><a href="#faculty">Faculty</a><a href="#results">Results</a><a href="/student">Student Portal</a><a href="#contact">Contact</a></nav>
 <a class="call" href="tel:9934352753">Call now</a>
 </div></header>
 
@@ -143,7 +143,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 <h2>Courses</h2>
 <p class="lead">Compare courses by mode, duration and fees, then enroll in one tap.</p>
 <div class="chips" id="cf"><input id="cs" type="search" placeholder="Search courses" aria-label="Search courses">
-<button aria-pressed="true" data-m="All">All</button><button aria-pressed="false" data-m="Offline">Offline</button><button aria-pressed="false" data-m="Online">Online</button></div>
+<button aria-pressed="true" data-m="All">All</button><button aria-pressed="false" data-m="Offline">Classroom</button><button aria-pressed="false" data-m="Practical">Lab Practical</button></div>
 <div class="grid" id="cg"></div>
 <p class="note">Fees, timings and faculty shown are sample values. Replace them with your real details.</p>
 </div></section>
@@ -172,14 +172,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 <p class="note">Results and testimonials are sample placeholders until you add real ones.</p>
 </div></section>
 <section id="portal"><div class="wrap">
-<h2>Student portal demo</h2>
-<p class="lead">This is how a student dashboard and online test will work. It runs in your browser with sample data. Real logins and saved results need a backend.</p>
-<div class="grid" style="margin-bottom:22px">
-<div class="card" style="--c:#1f6fd1"><h3>My courses</h3><p>ADCA, Module 2: Hardware<br><b>62% complete</b></p></div>
-<div class="card" style="--c:#2e8b1f"><h3>Next class</h3><p>Mon 8:00 AM<br>Operating Systems, Lab 1</p></div>
-<div class="card" style="--c:#f07b12"><h3>Fee status</h3><p>Paid ₹4,000<br><b>Due ₹4,000 by 10 Oct</b></p></div>
-<div class="card" style="--c:#7a3fd1"><h3>Leaderboard</h3><p>Your rank <b>#4</b> of 32<br>Attendance 91%</p></div>
-</div>
+<h2>Student portal &amp; test practice</h2>
+<p class="lead">Students can track daily attendance, take online MCQ tests, and view topic-wise performance analysis. Try the quick practice test below or log in to your portal.</p>
+<div class="btns" style="margin-bottom:20px"><a class="btn b1" href="/student">Open Student Portal</a><a class="btn" style="background:var(--navy);color:#fff" href="/teacher">Teacher Panel</a></div>
 <div class="panel" id="test" style="--c:var(--red)"></div>
 </div></section>
 <section id="why"><div class="wrap">
@@ -209,7 +204,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 </div></section>
 </main>
 
-<footer>&copy; 2026 Guidance Academy &amp; Computer Center, Saharsa</footer>
+<footer>&copy; 2026 Guidance Academy &amp; Computer Center, Saharsa · <a href="/student">Student Portal</a> · <a href="/teacher">Teacher Panel</a> · <a href="/admin">Admin</a></footer>
 <a class="wa" href="https://wa.me/919934352753" target="_blank" rel="noopener">WhatsApp us</a>
 
 <script>
@@ -232,20 +227,24 @@ window.open('https://wa.me/919934352753?text='+t,'_blank')};
 </script>
 
 <script>
-const C=[
+const DEFAULT_C=[
 {n:"ADCA",t:"Computer jobs and diploma",d:"12 months",s:"Fundamentals, Hardware, Software, OS, Windows",b:"8-10 AM / 4-6 PM",m:"Offline",f:"₹8,000",fa:"Computer faculty"},
 {n:"DCA",t:"Office and basic jobs",d:"6 months",s:"Basics, MS Office, Internet",b:"10 AM-12 PM",m:"Offline",f:"₹4,500",fa:"Computer faculty"},
 {n:"Tally with GST",t:"Accounts jobs",d:"3 months",s:"Vouchers, Reports, GST",b:"2-4 PM",m:"Offline",f:"₹3,500",fa:"Accounts faculty"},
-{n:"MS Office",t:"Skill upgrade",d:"2 months",s:"Word, Excel, PowerPoint",b:"Evening / Online live",m:"Online",f:"₹2,000",fa:"Computer faculty"},
-{n:"Typing (Hindi + English)",t:"Typing tests",d:"2 months",s:"Speed, Accuracy",b:"Flexible",m:"Offline",f:"₹1,500",fa:"Typing instructor"}];
+{n:"MS Office",t:"Skill upgrade",d:"2 months",s:"Word, Excel, PowerPoint",b:"Evening 4-6 PM",m:"Practical",f:"₹2,000",fa:"Computer faculty"},
+{n:"Typing (Hindi + English)",t:"Typing tests",d:"2 months",s:"Speed, Accuracy",b:"Flexible",m:"Practical",f:"₹1,500",fa:"Typing instructor"}];
+let C=[...DEFAULT_C];
 let mode="All";
-function rc(){const q=cs.value.toLowerCase();cg.innerHTML=C.filter(c=>(mode=="All"||c.m==mode)&&c.n.toLowerCase().includes(q)).map(c=>`<article class="card" style="--c:var(--${c.n=="ADCA"?"red":"navy"})"><h3>${c.n}</h3><span class="tag">${c.m}</span>
-<dl><div><dt>Target</dt><dd>${c.t}</dd></div><div><dt>Duration</dt><dd>${c.d}</dd></div><div><dt>Subjects</dt><dd>${c.s}</dd></div><div><dt>Timings</dt><dd>${c.b}</dd></div><div><dt>Fees</dt><dd>${c.f}</dd></div><div><dt>Faculty</dt><dd>${c.fa}</dd></div></dl>
-${c.n=="ADCA"?'<a href="#syllabus">Syllabus</a><br>':''}<button class="btn b1" onclick="en('${c.n}')">Enroll</button></article>`).join("")||"<p>No course found.</p>"}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function rc(){const q=cs.value.toLowerCase();cg.innerHTML=C.filter(c=>(mode=="All"||c.m==mode)&&c.n.toLowerCase().includes(q)).map(c=>`<article class="card" style="--c:var(--${c.n=="ADCA"?"red":"navy"})"><h3>${esc(c.n)}</h3><span class="tag">${esc(c.m||"Offline")}</span>
+<dl><div><dt>Target</dt><dd>${esc(c.t)}</dd></div><div><dt>Duration</dt><dd>${esc(c.d)}</dd></div><div><dt>Subjects</dt><dd>${esc(c.s)}</dd></div><div><dt>Timings</dt><dd>${esc(c.b)}</dd></div><div><dt>Fees</dt><dd>${esc(c.f)}</dd></div></dl>
+${c.n=="ADCA"?'<a href="#syllabus">Syllabus</a><br>':''}<button class="btn b1" onclick="en('${esc(c.n)}')">Enroll</button></article>`).join("")||"<p>No course found.</p>"}
 function en(n){[...c.options].forEach(o=>{if(n.startsWith(o.text.split(" ")[0]))c.value=o.text});location.hash="#contact"}
 cs.oninput=rc;cf.querySelectorAll("button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;cf.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));rc()});rc();
-bl.innerHTML=[["ADCA Morning","5 Oct","Seats: 12"],["ADCA Evening","12 Oct","Seats: 8"],["Tally with GST","19 Oct","Seats: 15"]].map(x=>`<div class="notice"><b>${x[0]}</b><br><small>Starts ${x[1]} · ${x[2]}</small></div>`).join("");
-nl.innerHTML=[["Admissions open for October batches","1 Oct"],["Monthly test on Saturday, 10 AM","28 Sep"],["Diwali holiday: center closed 20-23 Oct","25 Sep"]].map(x=>`<div class="notice">${x[0]}<br><small>${x[1]}</small></div>`).join("");
+bl.innerHTML=[["ADCA Morning","8:00 AM","Seats: 12"],["ADCA Evening","4:00 PM","Seats: 8"],["Tally with GST","2:00 PM","Seats: 15"]].map(x=>`<div class="notice"><b>${x[0]}</b><br><small>Batch ${x[1]} · ${x[2]}</small></div>`).join("");
+nl.innerHTML=[["Admissions open for new batches","Latest"],["Weekly MCQ test every Saturday, 10 AM","Latest"]].map(x=>`<div class="notice">${x[0]}<br><small>${x[1]}</small></div>`).join("");
+fetch("/api/courses").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){C=rows.map(r=>({n:r.name,t:r.target||"-",d:r.duration||"-",s:r.subjects||"-",b:r.timings||"-",m:r.mode||"Offline",f:"₹"+(r.fees||0)}));rc()}}).catch(()=>{});
+fetch("/api/notices").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){nl.innerHTML=rows.map(n=>`<div class="notice">${esc(n.title)}<br><small>${new Date(n.created_at).toLocaleDateString()}</small></div>`).join("")}}).catch(()=>{});
 fg.innerHTML=["Faculty Name 1|ADCA, OS","Faculty Name 2|Tally, GST","Faculty Name 3|MS Office"].map(x=>{const[a,b]=x.split("|");return`<div class="card"><div class="avatar">${a.slice(-1)}</div><b>${a}</b><br><small>${b}</small></div>`}).join("");
 rg.innerHTML=[["500+","Students trained"],["95%","Pass in final exam"],["120+","Placed in jobs"]].map(x=>`<div class="card" style="--c:var(--gold)"><div class="big">${x[0]}</div>${x[1]}</div>`).join("");
 tg.innerHTML=[["Very practical classes. I learned Excel and Tally in two months.","Student A, DCA"],["Teachers explain slowly and clear every doubt.","Student B, ADCA"]].map(x=>`<div class="card"><blockquote>“${x[0]}”</blockquote><p><b>${x[1]}</b></p></div>`).join("");

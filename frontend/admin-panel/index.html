@@ -12,53 +12,293 @@ header b{font:800 15px Sora,sans-serif;color:var(--ac)}
 .tabs{display:flex;overflow-x:auto;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:calc(53px + env(safe-area-inset-top,0px));background:var(--bg);z-index:4}
 .tabs button{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:7px 14px;font:600 14px Hind,sans-serif;cursor:pointer}
 .tabs button[aria-current=true]{background:var(--ac);color:var(--onac);border-color:var(--ac)}
-main{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+main{max-width:1040px;margin:0 auto;padding:16px 16px 60px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
 .c{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.g .c{margin:0}
 .big{font:800 26px Sora,sans-serif;color:var(--ac)}small,.m{color:var(--mute);font-size:14px}
-.b,.o{border-radius:10px;padding:9px 15px;font:600 14px Hind,sans-serif;cursor:pointer}.b{background:var(--ac);color:var(--onac);border:0}.o{background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.o.d{color:var(--red)}
+.b,.o{border-radius:10px;padding:8px 14px;font:600 14px Hind,sans-serif;cursor:pointer;display:inline-block}.b{background:var(--ac);color:var(--onac);border:0}.o{background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.o.d{color:var(--red)}
 input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;margin:3px 0 10px}
 label{font-size:14px;color:var(--mute);display:block}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
-.sc{overflow-x:auto;margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:480px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.sc{overflow-x:auto;margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
 .bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-.login{max-width:360px;margin:14vh auto;padding:0 16px}.ok{color:var(--ok)}.no{color:var(--red)}
+.login{max-width:380px;margin:12vh auto;padding:0 16px}.ok{color:var(--ok)}.no{color:var(--red)}.err{color:var(--red);font-size:14px}
+.rowbtn{display:flex;gap:6px;flex-wrap:wrap}
 </style>
 </head><body><div id="app"></div><script>
-const K="ga_admin",TITLE="Admin Panel";
-const SEED={students:[{n:"Aman Kumar",em:"aman@mail.com",c:"ADCA",paid:8000,att:94},{n:"Priya Singh",em:"priya@mail.com",c:"DCA",paid:2000,att:88},{n:"Rahul Raj",em:"rahul@mail.com",c:"Tally with GST",paid:3500,att:72}],
-teachers:[{n:"Teacher One",em:"t1@mail.com",s:"Computer"},{n:"Teacher Two",em:"t2@mail.com",s:"Accounts"}],
-courses:[{n:"ADCA",dur:"12 months",fee:8000,mode:"Offline"},{n:"DCA",dur:"6 months",fee:4500,mode:"Offline"},{n:"Tally with GST",dur:"3 months",fee:3500,mode:"Offline"}],
-batches:[{c:"ADCA",n:"Morning 8-10",start:"2026-10-05",seats:12}],notices:["Admissions open for October batches"],testi:[{n:"Student A",t:"Very practical classes."}],tag:"Learn today, lead tomorrow"};
-const $=s=>document.querySelector(s),e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let D,F={},fid=0,tab=0,U=null;
-try{D=JSON.parse(localStorage.getItem(K))}catch(x){}D=D||SEED;
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(x){}};
-const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
-function frm(fs,cb,btn){const id=++fid;F[id]=cb;return`<form class="c" onsubmit="sub(event,${id})"><div class="fg">${fs.map(f=>`<label>${f[1]}${f[2]=="select"?`<select name="${f[0]}">${f[3].map(o=>`<option>${e(o)}</option>`).join("")}</select>`:`<input name="${f[0]}" type="${f[2]||"text"}" required>`}</label>`).join("")}</div><button class="b">${btn}</button></form>`}
-function sub(ev,id){ev.preventDefault();F[id](Object.fromEntries(new FormData(ev.target)));save();render()}
-const del=(k,i)=>{if(confirm("Delete?")){D[k].splice(i,1);save();render()}};
-const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
-function render(){
- if(!U){$("#app").innerHTML=`<div class="login"><h1>${TITLE}</h1><p class="m">Demo login: any details work. Data stays on this device.</p><form onsubmit="U=$('#u').value;render();return false"><label>Name<input id="u" required></label><label>Password<input type="password" required></label><button class="b" style="width:100%">Log in</button></form></div>`;return}
- $("#app").innerHTML=`<header><b>${TITLE}</b><span><small>${e(U)}</small> <button class="o" onclick="U=null;render()">Log out</button></span></header><div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="tab=${i};render()">${v[0]}</button>`).join("")}</div><main>${V[tab][1]()}</main>`}
+const TK="ga_admin_token", $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
+let overview=null, students=[], courses=[], teachers=[], notices=[], analysis=null, attSummary=[];
+let search="", studentDetail=null;
 
-let q="";
-const fee=s=>(D.courses.find(c=>c.n==s)||{fee:0}).fee,cn=()=>D.courses.map(c=>c.n);
-function pay(i){const a=+prompt("Amount received (₹)");if(a>0){D.students[i].paid+=a;save();render()}}
-const sr=()=>tbl(["Name","Course","Paid","Attendance",""],D.students.map((s,i)=>[s,i]).filter(([s])=>s.n.toLowerCase().includes(q.toLowerCase())).map(([s,i])=>[e(s.n)+"<br><small>"+e(s.em)+"</small>",e(s.c),"₹"+s.paid,s.att+"%",`<button class="o d" onclick="del('students',${i})">Remove</button>`]));
-const dl=(k,i)=>`<button class="o d" onclick="del('${k}',${i})">Delete</button>`;
+async function api(url, opts={}){
+  const headers={"Content-Type":"application/json", ...(opts.headers||{})};
+  if(token) headers.Authorization="Bearer "+token;
+  const res=await fetch(url,{...opts,headers});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok){
+    if(res.status===401 && token) logout();
+    throw new Error(data.error||"Request failed");
+  }
+  return data;
+}
+
+function logout(){ token=""; user=null; localStorage.removeItem(TK); render(); }
+
+async function init(){
+  if(token){
+    try{
+      user=await api("/api/me");
+      if(user.role!=="admin"){ authErr="Admin account required."; logout(); return; }
+      await loadTab();
+    }catch{ token=""; localStorage.removeItem(TK); }
+  }
+  render();
+}
+
+async function doLogin(e){
+  e.preventDefault(); authErr="";
+  const f=Object.fromEntries(new FormData(e.target));
+  try{
+    const r=await api("/api/auth/admin-login",{method:"POST",body:JSON.stringify(f)});
+    token=r.token; localStorage.setItem(TK,token);
+    user=await api("/api/me");
+    await loadTab();
+    render();
+  }catch(err){ authErr=err.message; render(); }
+}
+
+async function loadTab(){
+  if(!token) return;
+  if(tab===0) overview=await api("/api/admin/overview");
+  else if(tab===1 || tab===6){
+    const q=search?`?search=${encodeURIComponent(search)}`:"";
+    const [st, cs]=await Promise.all([api("/api/admin/students"+q), api("/api/admin/courses")]);
+    students=st; courses=cs;
+  }else if(tab===2){
+    const [st, sum]=await Promise.all([api("/api/admin/students"), api("/api/teacher/attendance/summary")]);
+    students=st; attSummary=sum;
+  }else if(tab===3){
+    analysis=await api("/api/teacher/analysis");
+  }else if(tab===4){
+    teachers=await api("/api/admin/teachers");
+  }else if(tab===5){
+    courses=await api("/api/admin/courses");
+  }else if(tab===7){
+    notices=await api("/api/admin/notices");
+  }
+}
+
+async function switchTab(i){
+  tab=i; studentDetail=null;
+  try{ await loadTab(); }catch(e){ alert(e.message); }
+  render();
+}
+
+const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
+const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
+
+function render(){
+  if(!token || !user){
+    $("#app").innerHTML=`<div class="login">
+      <h1>Admin Panel</h1>
+      <p class="m">Guidance Academy &amp; Computer Center</p>
+      ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
+      <form onsubmit="doLogin(event)">
+        <label>Admin Email<input name="email" type="email" required></label>
+        <label>Password<input name="password" type="password" required></label>
+        <button class="b" style="width:100%">Log in</button>
+      </form>
+      <p class="m" style="margin-top:14px"><a href="/">← Back to website</a></p>
+    </div>`;
+    return;
+  }
+  $("#app").innerHTML=`<header><b>Admin Panel</b><span><small>${esc(user.name)}</small> <button class="o" onclick="logout()">Log out</button></span></header>
+  <div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})">${v[0]}</button>`).join("")}</div>
+  <main>${V[tab][1]()}</main>`;
+}
+
 const V=[
-["Overview",()=>{const col=D.students.reduce((s,x)=>s+x.paid,0),tot=D.students.reduce((s,x)=>s+fee(x.c),0);
- return`<h2>Overview</h2><div class="g">${card(D.students.length,"Students")}${card(D.teachers.length,"Teachers")}${card(D.courses.length,"Courses")}${card("₹"+col,"Fees collected")}${card("₹"+(tot-col),"Fees due")}</div>
- <div class="c"><h3>Students per course</h3>${D.courses.map(c=>{const n=D.students.filter(s=>s.c==c.n).length;return`<p style="margin:8px 0 2px">${e(c.n)} <small>${n}</small></p><div class="bar"><i style="width:${Math.min(100,n*20)}%"></i></div>`}).join("")}</div>`}],
-["Students",()=>`<h2>Students</h2><input placeholder="Search by name" oninput="q=this.value;document.getElementById('st').innerHTML=sr()" aria-label="Search"><div id="st">${sr()}</div><h3>Add student</h3>${frm([["n","Name"],["em","Email","email"],["c","Course","select",cn()]],f=>D.students.push({n:f.n,em:f.em,c:f.c,paid:0,att:100}),"Add student")}`],
-["Teachers",()=>`<h2>Teachers</h2>${tbl(["Name","Email","Subject",""],D.teachers.map((t,i)=>[e(t.n),e(t.em),e(t.s),dl("teachers",i)]))}${frm([["n","Name"],["em","Email","email"],["s","Subject"]],f=>D.teachers.push(f),"Add teacher")}<p class="m">Live version: POST /api/admin/teachers</p>`],
-["Courses",()=>`<h2>Courses</h2>${tbl(["Course","Duration","Mode","Fees",""],D.courses.map((c,i)=>[e(c.n),e(c.dur),e(c.mode),"₹"+c.fee,dl("courses",i)]))}${frm([["n","Course name"],["dur","Duration"],["mode","Mode","select",["Offline","Online"]],["fee","Fees (₹)","number"]],f=>D.courses.push({...f,fee:+f.fee}),"Add course")}
- <h2>Batches</h2>${tbl(["Course","Batch","Starts","Seats",""],D.batches.map((b,i)=>[e(b.c),e(b.n),e(b.start),b.seats,dl("batches",i)]))}${frm([["c","Course","select",cn()],["n","Batch name"],["start","Start date","date"],["seats","Seats","number"]],f=>D.batches.push(f),"Add batch")}`],
-["Payments",()=>`<h2>Fees and payments</h2>${tbl(["Student","Course","Paid","Due",""],D.students.map((s,i)=>[e(s.n),e(s.c),"₹"+s.paid,"₹"+Math.max(0,fee(s.c)-s.paid),`<button class="o" onclick="pay(${i})">Record payment</button>`]))}<p class="m">Live version adds Razorpay and payment verification.</p>`],
-["Attendance",()=>`<h2>Attendance</h2>${tbl(["Student","Attendance",""],D.students.map(s=>[e(s.n),s.att+"%",`<div class="bar" style="min-width:90px"><i style="width:${s.att}%;${s.att<75?"background:var(--red)":""}"></i></div>`]))}<p class="m">Red means below 75%. Teachers mark daily attendance in their panel.</p>`],
-["Website",()=>`<h2>Notices</h2>${tbl(["Notice",""],D.notices.map((n,i)=>[e(n),dl("notices",i)]))}${frm([["t","New notice"]],f=>D.notices.unshift(f.t),"Publish notice")}
- <h2>Testimonials</h2>${tbl(["Name","Text",""],D.testi.map((t,i)=>[e(t.n),e(t.t),dl("testi",i)]))}${frm([["n","Student name"],["t","Testimonial"]],f=>D.testi.push(f),"Add testimonial")}
- <h2>Home page tagline</h2>${frm([["t","Tagline"]],f=>D.tag=f.t,"Save")}<p class="m">Current: ${e(D.tag)}</p>`]];
-render();
+  ["Overview",()=>{
+    if(!overview) return '<p class="m">Loading...</p>';
+    const o=overview, c=o.counts;
+    return `<h2>Overview</h2>
+    <div class="g">
+      ${card(c.students,"Students")}
+      ${card(c.teachers,"Teachers")}
+      ${card(c.courses,"Courses")}
+      ${card(c.tests,"Tests")}
+      ${card(o.avgAtt+"%","Avg Attendance")}
+      ${card("₹"+o.feesCollected,"Fees Collected")}
+      ${card("₹"+o.feesDue,"Fees Due")}
+    </div>
+    <div class="c"><h3>Students per Course</h3>
+      ${o.studentsPerCourse.length?o.studentsPerCourse.map(x=>`<p style="margin:8px 0 2px">${esc(x.name)} <small>${x.students} student(s)</small></p><div class="bar"><i style="width:${Math.min(100,x.students*10)}%"></i></div>`).join(""):'<span class="m">No courses created yet.</span>'}
+    </div>`;
+  }],
+
+  ["Students",()=>{
+    if(studentDetail){
+      const d=studentDetail, st=d.student;
+      return `<button class="o" onclick="studentDetail=null;render()">← Back to Students</button>
+      <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.roll_no||"No Roll")})</h2>
+      <div class="g">
+        ${card(d.attendanceSummary.pct+"%","Attendance ("+d.attendanceSummary.present+"/"+d.attendanceSummary.total+")")}
+        ${card(d.attempts.length,"Tests Taken")}
+        ${card("₹"+(st.fees_paid||0),"Fees Paid")}
+        ${card("₹"+Math.max(0,(st.fees_total||0)-(st.fees_paid||0)),"Fees Due")}
+      </div>
+      <div class="c"><b>Email:</b> ${esc(st.email)} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}</div>
+      <h3>Topic Accuracy</h3>
+      <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test data yet.</span>'}</div>
+      <h3>Test Attempts</h3>
+      ${tbl(["Test","Score","Date"], d.attempts.map(a=>[esc(a.title), `<b>${a.score}/${a.max_score}</b>`, new Date(a.created_at).toLocaleDateString()]))}`;
+    }
+    return `<h2>Student Records</h2>
+    <div class="rowbtn" style="margin-bottom:12px">
+      <input style="max-width:320px;margin:0" placeholder="Search name, email, or roll no" value="${esc(search)}" oninput="search=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
+      <button class="b" onclick="loadTab().then(render)">Search</button>
+    </div>
+    ${tbl(["Roll No","Student","Course / Batch","Attendance","Avg Score","Paid / Due","Actions"], students.map(s=>[
+      esc(s.roll_no||"-"),
+      `${esc(s.name)}<br><small>${esc(s.email)}${s.phone?" · "+esc(s.phone):""}</small>`,
+      `${esc(s.courses||"-")}${s.batch?"<br><small>"+esc(s.batch)+"</small>":""}`,
+      `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span>`,
+      `${s.avg_pct}% <small>(${s.tests_taken})</small>`,
+      `₹${s.fees_paid||0} / ₹${Math.max(0,(s.fees_total||0)-(s.fees_paid||0))}`,
+      `<div class="rowbtn"><button class="o" onclick="viewStudent(${s.id})">Record</button><button class="o d" onclick="delStudent(${s.id})">Delete</button></div>`
+    ]))}
+    <h3>Add New Student</h3>
+    <form class="c" onsubmit="addStudent(event)">
+      <div class="fg">
+        <label>Full Name<input name="name" required></label>
+        <label>Roll No<input name="roll_no" placeholder="e.g. GA-101"></label>
+        <label>Email<input name="email" type="email" required></label>
+        <label>Phone<input name="phone" type="tel"></label>
+        <label>Course<select name="course_id"><option value="">None</option>${courses.map(c=>`<option value="${c.id}">${esc(c.name)} (₹${c.fees})</option>`).join("")}</select></label>
+        <label>Batch<input name="batch" placeholder="e.g. Morning 8-10"></label>
+        <label>Initial Paid (₹)<input name="fees_paid" type="number" value="0"></label>
+        <label>Password (8+ chars)<input name="password" type="password" minlength="8" required></label>
+      </div>
+      <button class="b">Create Student Record</button>
+    </form>`;
+  }],
+
+  ["Attendance",()=>`<h2>Attendance Overview</h2>
+    ${tbl(["Roll No","Student","Course","Attendance","Progress"], students.map(s=>[
+      esc(s.roll_no||"-"), esc(s.name), esc(s.courses||"-"),
+      `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span> <small>(${s.att_present}/${s.att_total})</small>`,
+      `<div class="bar" style="min-width:90px"><i style="width:${s.att_pct}%;${s.att_total&&s.att_pct<75?"background:var(--red)":""}"></i></div>`
+    ]))}
+    <p class="m">Red means below 75%. Teachers (and admins) can mark daily attendance from <a href="/teacher">Teacher Panel → Attendance</a>.</p>
+    <h3>Recent Daily Attendance</h3>
+    ${tbl(["Date","Total Marked","Present","Late","Absent"], attSummary.map(r=>[String(r.att_date).slice(0,10), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
+
+  ["Analysis",()=>{
+    if(!analysis) return '<p class="m">Loading...</p>';
+    const s=analysis.summary;
+    return `<h2>Test &amp; Academic Analysis</h2>
+    <div class="g">
+      ${card(s.totalTests,"Tests")}
+      ${card(s.totalAttempts,"Total Attempts")}
+      ${card(s.overallAvg+"%","Overall Avg Score")}
+      ${card(s.overallPassRate+"%","Pass Rate (>=40%)")}
+    </div>
+    <h3>Topic-wise Accuracy</h3>
+    <div class="c">${analysis.topics.length?analysis.topics.map(t=>`<p style="margin:8px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No attempt data yet.</span>'}</div>
+    <h3>Tests Breakdown</h3>
+    ${tbl(["Test","Attempts","Avg %","Highest","Lowest","Pass Rate"], analysis.tests.map(t=>[esc(t.title), t.attempts, t.avg_pct+"%", t.max_pct+"%", t.min_pct+"%", t.pass_rate+"%"]))}
+    <h3>At-Risk Students</h3>
+    ${tbl(["Roll No","Name","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.roll_no||"-"), esc(x.name), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
+  }],
+
+  ["Teachers",()=>`<h2>Teachers</h2>
+    ${tbl(["Name","Email","Phone","Action"], teachers.map(t=>[esc(t.name), esc(t.email), esc(t.phone||"-"), `<button class="o d" onclick="delTeacher(${t.id})">Delete</button>`]))}
+    <h3>Add Teacher</h3>
+    <form class="c" onsubmit="addTeacher(event)">
+      <div class="fg">
+        <label>Name<input name="name" required></label>
+        <label>Email<input name="email" type="email" required></label>
+        <label>Phone<input name="phone" type="tel"></label>
+        <label>Password (8+ chars)<input name="password" type="password" minlength="8" required></label>
+      </div>
+      <button class="b">Add Teacher</button>
+    </form>`],
+
+  ["Courses",()=>`<h2>Courses</h2>
+    ${tbl(["Course","Duration","Timings","Mode","Fees","Action"], courses.map(c=>[esc(c.name), esc(c.duration||"-"), esc(c.timings||"-"), esc(c.mode||"Offline"), "₹"+(c.fees||0), `<button class="o d" onclick="delCourse(${c.id})">Delete</button>`]))}
+    <h3>Add Course</h3>
+    <form class="c" onsubmit="addCourse(event)">
+      <div class="fg">
+        <label>Course Name<input name="name" required></label>
+        <label>Target<input name="target" placeholder="e.g. Computer diploma"></label>
+        <label>Duration<input name="duration" placeholder="e.g. 12 months"></label>
+        <label>Subjects<input name="subjects" placeholder="e.g. Fundamentals, Hardware"></label>
+        <label>Timings<input name="timings" placeholder="e.g. 8-10 AM"></label>
+        <label>Mode<select name="mode"><option>Offline</option><option>Practical</option></select></label>
+        <label>Fees (₹)<input name="fees" type="number" value="0"></label>
+      </div>
+      <button class="b">Add Course</button>
+    </form>`],
+
+  ["Payments",()=>`<h2>Fees &amp; Payments</h2>
+    ${tbl(["Roll No","Student","Course","Total Fee","Paid","Due","Action"], students.map(s=>{
+      const due=Math.max(0,(s.fees_total||0)-(s.fees_paid||0));
+      return [esc(s.roll_no||"-"), esc(s.name), esc(s.courses||"-"), "₹"+(s.fees_total||0), `<b class="ok">₹${s.fees_paid||0}</b>`, `<b class="${due>0?"no":"ok"}">₹${due}</b>`, `<button class="o" onclick="recordPay(${s.id})">Record Payment</button>`];
+    }))}`],
+
+  ["Website",()=>`<h2>Public Website Notices</h2>
+    ${tbl(["Notice","Date","Action"], notices.map(n=>[esc(n.title), new Date(n.created_at).toLocaleDateString(), `<button class="o d" onclick="delNotice(${n.id})">Delete</button>`]))}
+    <form class="c" onsubmit="addNotice(event)">
+      <label>New Notice<input name="title" placeholder="e.g. Weekly test this Saturday at 10 AM" required></label>
+      <button class="b">Publish Notice</button>
+    </form>`]
+];
+
+async function addStudent(e){
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  try{ await api("/api/admin/students",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function delStudent(id){
+  if(!confirm("Delete this student record?")) return;
+  try{ await api(`/api/admin/students/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function viewStudent(id){
+  try{ studentDetail=await api(`/api/teacher/students/${id}`); render(); }catch(err){ alert(err.message); }
+}
+async function recordPay(id){
+  const amt=Number(prompt("Enter payment amount received (₹):"));
+  if(!(amt>0)) return;
+  try{ await api(`/api/admin/students/${id}`,{method:"PATCH",body:JSON.stringify({add_payment:amt})}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function addTeacher(e){
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  try{ await api("/api/admin/teachers",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function delTeacher(id){
+  if(!confirm("Delete this teacher?")) return;
+  try{ await api(`/api/admin/teachers/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function addCourse(e){
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  try{ await api("/api/admin/courses",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function delCourse(id){
+  if(!confirm("Delete this course?")) return;
+  try{ await api(`/api/admin/courses/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function addNotice(e){
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  try{ await api("/api/admin/notices",{method:"POST",body:JSON.stringify(f)}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+async function delNotice(id){
+  if(!confirm("Delete notice?")) return;
+  try{ await api(`/api/admin/notices/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+}
+
+init();
 </script></body></html>

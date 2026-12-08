@@ -1,4 +1,5 @@
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -7,123 +8,615 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false } });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
+});
 const q = (text, params) => pool.query(text, params);
+
 const app = express();
-app.use(helmet());
-app.use(cors({ origin: (process.env.CORS_ORIGINS || '').split(',') }));
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: false }));
+
+const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : true }));
 app.use(express.json({ limit: '1mb' }));
-app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
-const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: { error: 'Too many attempts. Try later.' } });
+app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 400 }));
+const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: 'Too many attempts. Try later.' } });
 
 // ---------- helpers ----------
-const wrap = fn => (req, res, next) => fn(req, res).catch(next);
+const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const sign = u => jwt.sign({ id: u.id, role: u.role, name: u.name }, process.env.JWT_SECRET, { expiresIn: '7d' });
 const auth = (req, res, next) => {
-  try { req.user = jwt.verify((req.headers.authorization || '').replace('Bearer ', ''), process.env.JWT_SECRET); next(); }
-  catch { res.status(401).json({ error: 'Please log in' }); }
+  try {
+    req.user = jwt.verify((req.headers.authorization || '').replace('Bearer ', ''), process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: 'Please log in' });
+  }
 };
-const role = (...r) => (req, res, next) => r.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed' });
+const role = (...r) => (req, res, next) => (r.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed' }));
 const bad = (res, msg) => res.status(400).json({ error: msg });
 const okEmail = e => typeof e === 'string' && /^\S+@\S+\.\S+$/.test(e);
+const todayISO = () => new Date().toISOString().slice(0, 10);
 
-// ---------- PUBLIC (no login) ----------
-app.get('/api/courses', wrap(async (req, res) => res.json((await q('SELECT * FROM courses WHERE active ORDER BY id')).rows)));
-app.get('/api/notices', wrap(async (req, res) => res.json((await q('SELECT * FROM notices ORDER BY id DESC LIMIT 20')).rows)));
+function aggregateTopicStats(attemptRows) {
+  const topics = {};
+  for (const row of attemptRows) {
+    const stats = row.topic_stats || {};
+    for (const [topic, val] of Object.entries(stats)) {
+      if (!Array.isArray(val) || val.length < 2) continue;
+      topics[topic] ??= [0, 0];
+      topics[topic][0] += Number(val[0]) || 0;
+      topics[topic][1] += Number(val[1]) || 0;
+    }
+  }
+  return Object.entries(topics).map(([topic, [correct, total]]) => ({
+    topic,
+    correct,
+    total,
+    pct: total ? Math.round((correct / total) * 100) : 0
+  })).sort((a, b) => a.pct - b.pct);
+}
+
+async function getStudentRecords({ search = '', courseId = null } = {}) {
+  const params = [];
+  const conds = ["u.role='student'"];
+  if (search) {
+    params.push(`%${search.toLowerCase()}%`);
+    conds.push(`(LOWER(u.name) LIKE $${params.length} OR LOWER(u.email) LIKE $${params.length} OR LOWER(COALESCE(u.roll_no,'')) LIKE $${params.length})`);
+  }
+  if (courseId) {
+    params.push(Number(courseId));
+    conds.push(`EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.user_id=u.id AND e2.course_id=$${params.length})`);
+  }
+
+  const sql = `
+    SELECT u.id, u.name, u.email, u.phone, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
+      COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
+      COALESCE((SELECT COUNT(*) FROM attendance a WHERE a.user_id=u.id), 0)::int AS att_total,
+      COALESCE((SELECT COUNT(*) FROM attendance a WHERE a.user_id=u.id AND a.status IN ('present','late')), 0)::int AS att_present,
+      COALESCE((SELECT COUNT(*) FROM attempts t WHERE t.user_id=u.id), 0)::int AS tests_taken,
+      COALESCE((SELECT ROUND(AVG(CASE WHEN t.max_score > 0 THEN GREATEST(0, t.score::numeric) / t.max_score * 100 ELSE 0 END)) FROM attempts t WHERE t.user_id=u.id), 0)::int AS avg_pct
+    FROM users u
+    WHERE ${conds.join(' AND ')}
+    ORDER BY u.id DESC`;
+  const rows = (await q(sql, params)).rows;
+  return rows.map(r => ({
+    ...r,
+    att_pct: r.att_total ? Math.round((r.att_present / r.att_total) * 100) : 0
+  }));
+}
+
+// ---------- HEALTH & PUBLIC ----------
+app.get('/api/health', wrap(async (req, res) => {
+  await q('SELECT 1');
+  res.json({ ok: true });
+}));
+
+app.get('/api/courses', wrap(async (req, res) =>
+  res.json((await q('SELECT * FROM courses WHERE active ORDER BY id')).rows)));
+
+app.get('/api/notices', wrap(async (req, res) =>
+  res.json((await q('SELECT * FROM notices ORDER BY id DESC LIMIT 20')).rows)));
 
 // ---------- AUTH ----------
-app.post('/api/auth/signup', loginLimit, wrap(async (req, res) => {   // creates STUDENTS only
-  const { name, email, phone, password } = req.body;
-  if (!name || !okEmail(email) || !password || password.length < 8) return bad(res, 'Name, valid email and 8+ char password required');
+app.post('/api/auth/signup', loginLimit, wrap(async (req, res) => {
+  const { name, email, phone, password, roll_no, course_id } = req.body;
+  if (!name || !okEmail(email) || !password || password.length < 8) {
+    return bad(res, 'Name, valid email and 8+ character password required');
+  }
   try {
-    const r = await q("INSERT INTO users(name,email,phone,password_hash,role) VALUES($1,$2,$3,$4,'student') RETURNING id,name,role",
-      [name.trim(), email.toLowerCase(), phone || null, await bcrypt.hash(password, 12)]);
-    res.json({ token: sign(r.rows[0]), role: 'student' });
-  } catch (e) { if (e.code === '23505') return bad(res, 'Email already registered'); throw e; }
+    const r = await q(
+      "INSERT INTO users(name,email,phone,roll_no,password_hash,role) VALUES($1,$2,$3,$4,$5,'student') RETURNING id,name,role",
+      [name.trim(), email.toLowerCase(), phone || null, roll_no || null, await bcrypt.hash(password, 12)]
+    );
+    const user = r.rows[0];
+    if (course_id) {
+      await q('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [user.id, Number(course_id)]);
+    }
+    res.json({ token: sign(user), role: 'student', name: user.name });
+  } catch (e) {
+    if (e.code === '23505') return bad(res, 'Email already registered');
+    throw e;
+  }
 }));
 
 async function doLogin(req, res, allowed) {
   const u = (await q('SELECT * FROM users WHERE email=$1', [String(req.body.email || '').toLowerCase()])).rows[0];
   const pass = u && await bcrypt.compare(String(req.body.password || ''), u.password_hash);
   if (!pass || !allowed.includes(u.role)) return res.status(401).json({ error: 'Invalid email or password' });
-  res.json({ token: sign(u), role: u.role, name: u.name });   // frontend redirects by role
+  res.json({ token: sign(u), role: u.role, name: u.name });
 }
 app.post('/api/auth/login', loginLimit, wrap((req, res) => doLogin(req, res, ['student', 'teacher'])));
-app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin'])));  // used only by the admin site
-app.get('/api/me', auth, (req, res) => res.json(req.user));
+app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin'])));
+app.get('/api/me', auth, wrap(async (req, res) => {
+  const u = (await q('SELECT id,name,email,phone,roll_no,batch,role,fees_total,fees_paid,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
+  res.json(u || req.user);
+}));
 
 // ---------- STUDENT ----------
 const student = [auth, role('student')];
-app.get('/api/student/courses', student, wrap(async (req, res) =>
-  res.json((await q('SELECT c.* FROM courses c JOIN enrollments e ON e.course_id=c.id WHERE e.user_id=$1', [req.user.id])).rows)));
-app.get('/api/student/tests', student, wrap(async (req, res) =>
-  res.json((await q(`SELECT t.id,t.title,t.minutes,(SELECT count(*) FROM questions WHERE test_id=t.id)::int AS questions
-    FROM tests t JOIN enrollments e ON e.course_id=t.course_id WHERE e.user_id=$1`, [req.user.id])).rows)));
-app.get('/api/student/tests/:id', student, wrap(async (req, res) => {          // questions WITHOUT answers
-  const ok = await q('SELECT 1 FROM tests t JOIN enrollments e ON e.course_id=t.course_id WHERE t.id=$1 AND e.user_id=$2', [req.params.id, req.user.id]);
-  if (!ok.rowCount) return res.status(403).json({ error: 'Not enrolled' });
-  res.json((await q('SELECT id,text,options,topic,marks,negative FROM questions WHERE test_id=$1 ORDER BY id', [req.params.id])).rows);
-}));
-app.post('/api/student/tests/:id/submit', student, wrap(async (req, res) => {  // scoring happens on the SERVER
-  const given = req.body.answers || {};
-  const qs = (await q('SELECT * FROM questions WHERE test_id=$1 ORDER BY id', [req.params.id])).rows;
-  let score = 0, max = 0; const topics = {};
-  const review = qs.map(x => {
-    max += x.marks; const a = given[x.id]; topics[x.topic] ??= [0, 0]; topics[x.topic][1]++;
-    if (a !== undefined && a !== null) { if (a === x.correct) { score += x.marks; topics[x.topic][0]++; } else score -= x.negative; }
-    return { id: x.id, text: x.text, yourAnswer: a ?? null, correct: x.correct, explanation: x.explanation };
+
+app.get('/api/student/overview', student, wrap(async (req, res) => {
+  const [profile, courses, attRows, attempts, notices] = await Promise.all([
+    q('SELECT id,name,email,phone,roll_no,batch,fees_total,fees_paid FROM users WHERE id=$1', [req.user.id]),
+    q('SELECT c.* FROM courses c JOIN enrollments e ON e.course_id=c.id WHERE e.user_id=$1 ORDER BY c.id', [req.user.id]),
+    q('SELECT att_date,status FROM attendance WHERE user_id=$1 ORDER BY att_date DESC LIMIT 60', [req.user.id]),
+    q('SELECT a.id,a.score,a.max_score,a.created_at,t.title FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC LIMIT 10', [req.user.id]),
+    q('SELECT * FROM notices ORDER BY id DESC LIMIT 10')
+  ]);
+  const total = attRows.rows.length;
+  const present = attRows.rows.filter(r => r.status === 'present').length;
+  const late = attRows.rows.filter(r => r.status === 'late').length;
+  const absent = attRows.rows.filter(r => r.status === 'absent').length;
+  const attPct = total ? Math.round(((present + late) / total) * 100) : 0;
+  const avgPct = attempts.rows.length
+    ? Math.round(attempts.rows.reduce((s, a) => s + (a.max_score > 0 ? Math.max(0, a.score) / a.max_score * 100 : 0), 0) / attempts.rows.length)
+    : 0;
+  res.json({
+    profile: profile.rows[0],
+    courses: courses.rows,
+    attendance: { total, present, late, absent, pct: attPct, recent: attRows.rows.slice(0, 15) },
+    avgPct,
+    testsTaken: attempts.rows.length,
+    recentAttempts: attempts.rows,
+    notices: notices.rows
   });
-  await q('INSERT INTO attempts(user_id,test_id,score,max_score,answers) VALUES($1,$2,$3,$4,$5)', [req.user.id, req.params.id, score, max, given]);
-  res.json({ score, max, topics, review });
-}));
-app.get('/api/student/results', student, wrap(async (req, res) =>
-  res.json((await q('SELECT a.*,t.title FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC', [req.user.id])).rows)));
-app.post('/api/student/doubts', student, wrap(async (req, res) => {
-  if (!req.body.question) return bad(res, 'Question required');
-  res.json((await q('INSERT INTO doubts(user_id,subject,question) VALUES($1,$2,$3) RETURNING *', [req.user.id, req.body.subject || null, req.body.question])).rows[0]);
 }));
 
-// ---------- TEACHER ----------
+app.get('/api/student/attendance', student, wrap(async (req, res) => {
+  const rows = (await q(
+    `SELECT a.att_date, a.status, c.name AS course_name
+     FROM attendance a LEFT JOIN courses c ON c.id=a.course_id
+     WHERE a.user_id=$1 ORDER BY a.att_date DESC LIMIT 120`,
+    [req.user.id]
+  )).rows;
+  const total = rows.length;
+  const present = rows.filter(r => r.status === 'present').length;
+  const late = rows.filter(r => r.status === 'late').length;
+  const absent = rows.filter(r => r.status === 'absent').length;
+  res.json({
+    summary: { total, present, late, absent, pct: total ? Math.round(((present + late) / total) * 100) : 0 },
+    records: rows
+  });
+}));
+
+app.get('/api/student/courses', student, wrap(async (req, res) =>
+  res.json((await q('SELECT c.* FROM courses c JOIN enrollments e ON e.course_id=c.id WHERE e.user_id=$1', [req.user.id])).rows)));
+
+app.get('/api/student/tests', student, wrap(async (req, res) =>
+  res.json((await q(`
+    SELECT t.id, t.title, t.minutes, c.name AS course_name,
+      (SELECT count(*) FROM questions WHERE test_id=t.id)::int AS questions
+    FROM tests t
+    LEFT JOIN courses c ON c.id=t.course_id
+    WHERE t.course_id IS NULL
+       OR EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id=t.course_id AND e.user_id=$1)
+    ORDER BY t.id DESC`, [req.user.id])).rows)));
+
+app.get('/api/student/tests/:id', student, wrap(async (req, res) => {
+  const ok = await q(
+    `SELECT t.id, t.title, t.minutes FROM tests t
+     WHERE t.id=$1 AND (t.course_id IS NULL OR EXISTS (SELECT 1 FROM enrollments e WHERE e.course_id=t.course_id AND e.user_id=$2))`,
+    [req.params.id, req.user.id]
+  );
+  if (!ok.rowCount) return res.status(403).json({ error: 'Not allowed for this test' });
+  const questions = (await q('SELECT id,text,options,topic,marks,negative FROM questions WHERE test_id=$1 ORDER BY id', [req.params.id])).rows;
+  res.json({ test: ok.rows[0], questions });
+}));
+
+app.post('/api/student/tests/:id/submit', student, wrap(async (req, res) => {
+  const given = req.body.answers || {};
+  const qs = (await q('SELECT * FROM questions WHERE test_id=$1 ORDER BY id', [req.params.id])).rows;
+  if (!qs.length) return bad(res, 'Test has no questions');
+  let score = 0, max = 0, correctCount = 0, wrongCount = 0, skippedCount = 0;
+  const topics = {};
+  const review = qs.map(x => {
+    max += x.marks;
+    const topicName = x.topic || 'General';
+    const a = given[x.id];
+    topics[topicName] ??= [0, 0];
+    topics[topicName][1]++;
+    if (a !== undefined && a !== null && a !== '') {
+      if (Number(a) === x.correct) {
+        score += x.marks;
+        correctCount++;
+        topics[topicName][0]++;
+      } else {
+        score -= x.negative;
+        wrongCount++;
+      }
+    } else {
+      skippedCount++;
+    }
+    return { id: x.id, text: x.text, options: x.options, yourAnswer: a ?? null, correct: x.correct, explanation: x.explanation };
+  });
+  await q(
+    'INSERT INTO attempts(user_id,test_id,score,max_score,topic_stats,answers) VALUES($1,$2,$3,$4,$5,$6)',
+    [req.user.id, req.params.id, score, max, JSON.stringify(topics), JSON.stringify(given)]
+  );
+  res.json({ score, max, correctCount, wrongCount, skippedCount, topics, review });
+}));
+
+app.get('/api/student/results', student, wrap(async (req, res) => {
+  const attempts = (await q(
+    'SELECT a.id,a.test_id,a.score,a.max_score,a.topic_stats,a.created_at,t.title FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC',
+    [req.user.id]
+  )).rows;
+  const leaderboard = (await q(`
+    SELECT u.id, u.name,
+      COALESCE(SUM(best.best_score), 0)::int AS points
+    FROM users u
+    LEFT JOIN (
+      SELECT user_id, test_id, MAX(score) AS best_score
+      FROM attempts GROUP BY user_id, test_id
+    ) best ON best.user_id=u.id
+    WHERE u.role='student'
+    GROUP BY u.id, u.name
+    ORDER BY points DESC, u.id ASC
+    LIMIT 10`)).rows;
+  res.json({ attempts, topicAnalysis: aggregateTopicStats(attempts), leaderboard });
+}));
+
+app.get('/api/student/doubts', student, wrap(async (req, res) =>
+  res.json((await q('SELECT * FROM doubts WHERE user_id=$1 ORDER BY id DESC', [req.user.id])).rows)));
+
+app.post('/api/student/doubts', student, wrap(async (req, res) => {
+  if (!req.body.question) return bad(res, 'Question required');
+  res.json((await q(
+    'INSERT INTO doubts(user_id,subject,question) VALUES($1,$2,$3) RETURNING *',
+    [req.user.id, req.body.subject || 'General', req.body.question.trim()]
+  )).rows[0]);
+}));
+
+// ---------- TEACHER & ADMIN (Attendance, Tests, Analysis, Student Records) ----------
 const teacher = [auth, role('teacher', 'admin')];
+
+app.get('/api/teacher/students', teacher, wrap(async (req, res) => {
+  const rows = await getStudentRecords({ search: req.query.search || '', courseId: req.query.course_id || null });
+  res.json(rows);
+}));
+
+app.get('/api/teacher/students/:id', teacher, wrap(async (req, res) => {
+  const stu = (await q(
+    `SELECT u.id, u.name, u.email, u.phone, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
+      COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses
+     FROM users u WHERE u.id=$1 AND u.role='student'`,
+    [req.params.id]
+  )).rows[0];
+  if (!stu) return res.status(404).json({ error: 'Student not found' });
+  const [attendance, attempts] = await Promise.all([
+    q('SELECT att_date,status FROM attendance WHERE user_id=$1 ORDER BY att_date DESC LIMIT 60', [stu.id]),
+    q('SELECT a.score,a.max_score,a.topic_stats,a.created_at,t.title FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC', [stu.id])
+  ]);
+  const totalAtt = attendance.rows.length;
+  const presentAtt = attendance.rows.filter(r => r.status !== 'absent').length;
+  res.json({
+    student: stu,
+    attendanceSummary: { total: totalAtt, present: presentAtt, pct: totalAtt ? Math.round((presentAtt / totalAtt) * 100) : 0 },
+    attendance: attendance.rows,
+    attempts: attempts.rows,
+    topicAnalysis: aggregateTopicStats(attempts.rows)
+  });
+}));
+
+app.get('/api/teacher/attendance', teacher, wrap(async (req, res) => {
+  const date = req.query.date || todayISO();
+  const courseId = req.query.course_id ? Number(req.query.course_id) : null;
+  const params = [date];
+  let filter = '';
+  if (courseId) {
+    params.push(courseId);
+    filter = `AND EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=u.id AND e.course_id=$2)`;
+  }
+  const rows = (await q(`
+    SELECT u.id, u.name, u.roll_no, u.batch,
+      COALESCE((SELECT string_agg(c.name, ', ') FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
+      a.status
+    FROM users u
+    LEFT JOIN attendance a ON a.user_id=u.id AND a.att_date=$1
+    WHERE u.role='student' ${filter}
+    ORDER BY u.name ASC`, params)).rows;
+  res.json({ date, students: rows });
+}));
+
+app.get('/api/teacher/attendance/summary', teacher, wrap(async (req, res) => {
+  const rows = (await q(`
+    SELECT att_date,
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE status='present')::int AS present,
+      COUNT(*) FILTER (WHERE status='late')::int AS late,
+      COUNT(*) FILTER (WHERE status='absent')::int AS absent
+    FROM attendance
+    GROUP BY att_date
+    ORDER BY att_date DESC
+    LIMIT 30`)).rows;
+  res.json(rows);
+}));
+
+app.post('/api/teacher/attendance', teacher, wrap(async (req, res) => {
+  const { date, course_id, records } = req.body;
+  if (!date || !Array.isArray(records) || !records.length) return bad(res, 'Date and records required');
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const r of records) {
+      if (!['present', 'absent', 'late'].includes(r.status)) continue;
+      await client.query(`
+        INSERT INTO attendance(user_id, course_id, att_date, status, marked_by)
+        VALUES($1, $2, $3, $4, $5)
+        ON CONFLICT (user_id, att_date)
+        DO UPDATE SET status=EXCLUDED.status, course_id=EXCLUDED.course_id, marked_by=EXCLUDED.marked_by`,
+        [Number(r.user_id), course_id ? Number(course_id) : null, date, r.status, req.user.id]
+      );
+    }
+    await client.query('COMMIT');
+    res.json({ ok: true, count: records.length });
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}));
+
 app.post('/api/teacher/tests', teacher, wrap(async (req, res) => {
   const { course_id, title, minutes, questions } = req.body;
   if (!title || !Array.isArray(questions) || !questions.length) return bad(res, 'Title and questions required');
-  const t = (await q('INSERT INTO tests(course_id,title,minutes,created_by) VALUES($1,$2,$3,$4) RETURNING id', [course_id, title, minutes || 30, req.user.id])).rows[0];
-  for (const x of questions)
-    await q('INSERT INTO questions(test_id,text,options,correct,topic,explanation) VALUES($1,$2,$3,$4,$5,$6)', [t.id, x.text, JSON.stringify(x.options), x.correct, x.topic, x.explanation]);
-  res.json({ id: t.id });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const t = (await client.query(
+      'INSERT INTO tests(course_id,title,minutes,created_by) VALUES($1,$2,$3,$4) RETURNING id',
+      [course_id ? Number(course_id) : null, title.trim(), Number(minutes) || 30, req.user.id]
+    )).rows[0];
+    for (const x of questions) {
+      await client.query(
+        'INSERT INTO questions(test_id,text,options,correct,topic,explanation,marks,negative) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+        [t.id, x.text, JSON.stringify(x.options), Number(x.correct), x.topic || 'General', x.explanation || '', Number(x.marks) || 4, Number(x.negative ?? 1)]
+      );
+    }
+    await client.query('COMMIT');
+    res.json({ id: t.id });
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
 }));
+
 app.get('/api/teacher/tests', teacher, wrap(async (req, res) =>
-  res.json((await q('SELECT t.id,t.title,t.minutes,(SELECT count(*) FROM attempts WHERE test_id=t.id)::int AS attempts FROM tests t ORDER BY t.id DESC')).rows)));
+  res.json((await q(`
+    SELECT t.id, t.title, t.minutes, c.name AS course_name,
+      (SELECT count(*) FROM questions WHERE test_id=t.id)::int AS questions,
+      (SELECT count(*) FROM attempts WHERE test_id=t.id)::int AS attempts,
+      COALESCE((SELECT ROUND(AVG(CASE WHEN max_score>0 THEN GREATEST(0,score::numeric)/max_score*100 ELSE 0 END)) FROM attempts WHERE test_id=t.id), 0)::int AS avg_pct
+    FROM tests t
+    LEFT JOIN courses c ON c.id=t.course_id
+    ORDER BY t.id DESC`)).rows)));
+
+app.delete('/api/teacher/tests/:id', teacher, wrap(async (req, res) => {
+  await q('DELETE FROM tests WHERE id=$1', [req.params.id]);
+  res.json({ ok: true });
+}));
+
 app.get('/api/teacher/tests/:id/attempts', teacher, wrap(async (req, res) =>
-  res.json((await q('SELECT a.score,a.max_score,a.created_at,u.name FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=$1 ORDER BY a.score DESC', [req.params.id])).rows)));
+  res.json((await q(
+    `SELECT a.id, a.score, a.max_score, a.created_at, u.name, u.roll_no,
+      CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100)::int ELSE 0 END AS pct
+     FROM attempts a JOIN users u ON u.id=a.user_id
+     WHERE a.test_id=$1 ORDER BY a.score DESC`,
+    [req.params.id]
+  )).rows)));
+
+app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
+  const [testsRes, attemptsRes, students] = await Promise.all([
+    q(`SELECT t.id, t.title,
+        COUNT(a.id)::int AS attempts,
+        COALESCE(ROUND(AVG(CASE WHEN a.max_score>0 THEN GREATEST(0,a.score::numeric)/a.max_score*100 ELSE 0 END)), 0)::int AS avg_pct,
+        COALESCE(MAX(CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100) ELSE 0 END), 0)::int AS max_pct,
+        COALESCE(MIN(CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100) ELSE 0 END), 0)::int AS min_pct,
+        COALESCE(ROUND(COUNT(*) FILTER (WHERE a.max_score>0 AND (a.score::numeric/a.max_score)>=0.4) * 100.0 / NULLIF(COUNT(a.id),0)), 0)::int AS pass_rate
+       FROM tests t LEFT JOIN attempts a ON a.test_id=t.id
+       GROUP BY t.id, t.title ORDER BY t.id DESC`),
+    q('SELECT topic_stats, score, max_score FROM attempts'),
+    getStudentRecords()
+  ]);
+  const allAttempts = attemptsRes.rows;
+  const overallAvg = allAttempts.length
+    ? Math.round(allAttempts.reduce((s, a) => s + (a.max_score > 0 ? Math.max(0, a.score) / a.max_score * 100 : 0), 0) / allAttempts.length)
+    : 0;
+  const passCount = allAttempts.filter(a => a.max_score > 0 && a.score / a.max_score >= 0.4).length;
+  const overallPassRate = allAttempts.length ? Math.round((passCount / allAttempts.length) * 100) : 0;
+  const atRisk = students.filter(s => (s.att_total > 0 && s.att_pct < 75) || (s.tests_taken > 0 && s.avg_pct < 50));
+
+  res.json({
+    summary: {
+      totalStudents: students.length,
+      totalTests: testsRes.rows.length,
+      totalAttempts: allAttempts.length,
+      overallAvg,
+      overallPassRate
+    },
+    tests: testsRes.rows,
+    topics: aggregateTopicStats(allAttempts),
+    atRisk
+  });
+}));
+
 app.get('/api/teacher/doubts', teacher, wrap(async (req, res) =>
-  res.json((await q('SELECT d.*,u.name FROM doubts d JOIN users u ON u.id=d.user_id WHERE answer IS NULL ORDER BY d.id')).rows)));
+  res.json((await q('SELECT d.*,u.name FROM doubts d JOIN users u ON u.id=d.user_id ORDER BY (d.answer IS NOT NULL), d.id DESC')).rows)));
+
 app.post('/api/teacher/doubts/:id/answer', teacher, wrap(async (req, res) => {
-  await q('UPDATE doubts SET answer=$1, answered_by=$2 WHERE id=$3', [req.body.answer, req.user.id, req.params.id]); res.json({ ok: true });
+  await q('UPDATE doubts SET answer=$1, answered_by=$2 WHERE id=$3', [req.body.answer, req.user.id, req.params.id]);
+  res.json({ ok: true });
 }));
 
 // ---------- ADMIN ----------
 const admin = [auth, role('admin')];
-app.get('/api/admin/users', admin, wrap(async (req, res) =>
-  res.json((await q('SELECT id,name,email,phone,role,created_at FROM users ORDER BY id DESC')).rows)));
-app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
-  const { name, email, password } = req.body;
-  if (!name || !okEmail(email) || !password || password.length < 8) return bad(res, 'Invalid details');
-  res.json((await q("INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,'teacher') RETURNING id,name,email",
-    [name, email.toLowerCase(), await bcrypt.hash(password, 12)])).rows[0]);
+
+app.get('/api/admin/overview', admin, wrap(async (req, res) => {
+  const [students, teachers, courses, tests, attempts] = await Promise.all([
+    getStudentRecords(),
+    q("SELECT COUNT(*)::int AS count FROM users WHERE role='teacher'"),
+    q('SELECT c.id, c.name, COUNT(e.user_id)::int AS students FROM courses c LEFT JOIN enrollments e ON e.course_id=c.id WHERE c.active GROUP BY c.id, c.name ORDER BY c.id'),
+    q('SELECT COUNT(*)::int AS count FROM tests'),
+    q('SELECT COUNT(*)::int AS count FROM attempts')
+  ]);
+  const feesCollected = students.reduce((s, x) => s + (Number(x.fees_paid) || 0), 0);
+  const feesTotal = students.reduce((s, x) => s + (Number(x.fees_total) || 0), 0);
+  const attStudents = students.filter(s => s.att_total > 0);
+  const avgAtt = attStudents.length ? Math.round(attStudents.reduce((s, x) => s + x.att_pct, 0) / attStudents.length) : 0;
+  res.json({
+    counts: {
+      students: students.length,
+      teachers: teachers.rows[0].count,
+      courses: courses.rows.length,
+      tests: tests.rows[0].count,
+      attempts: attempts.rows[0].count
+    },
+    feesCollected,
+    feesDue: Math.max(0, feesTotal - feesCollected),
+    avgAtt,
+    studentsPerCourse: courses.rows
+  });
 }));
+
+app.get('/api/admin/students', admin, wrap(async (req, res) =>
+  res.json(await getStudentRecords({ search: req.query.search || '', courseId: req.query.course_id || null }))));
+
+app.post('/api/admin/students', admin, wrap(async (req, res) => {
+  const { name, email, phone, roll_no, batch, password, course_id, fees_total, fees_paid } = req.body;
+  if (!name || !okEmail(email) || !password || password.length < 8) {
+    return bad(res, 'Name, valid email and 8+ character password required');
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    let totalFee = Number(fees_total) || 0;
+    if (!totalFee && course_id) {
+      const c = (await client.query('SELECT fees FROM courses WHERE id=$1', [Number(course_id)])).rows[0];
+      if (c) totalFee = Number(c.fees) || 0;
+    }
+    const r = await client.query(
+      "INSERT INTO users(name,email,phone,roll_no,batch,password_hash,role,fees_total,fees_paid) VALUES($1,$2,$3,$4,$5,$6,'student',$7,$8) RETURNING id,name,email,roll_no,batch,fees_total,fees_paid",
+      [name.trim(), email.toLowerCase(), phone || null, roll_no || null, batch || null, await bcrypt.hash(password, 12), totalFee, Number(fees_paid) || 0]
+    );
+    const stu = r.rows[0];
+    if (course_id) {
+      await client.query('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [stu.id, Number(course_id)]);
+    }
+    await client.query('COMMIT');
+    res.json(stu);
+  } catch (e) {
+    await client.query('ROLLBACK');
+    if (e.code === '23505') return bad(res, 'Email already registered');
+    throw e;
+  } finally {
+    client.release();
+  }
+}));
+
+app.patch('/api/admin/students/:id', admin, wrap(async (req, res) => {
+  const { add_payment, roll_no, batch, phone, fees_total } = req.body;
+  if (add_payment !== undefined) {
+    const amt = Number(add_payment);
+    if (!(amt > 0)) return bad(res, 'Payment amount must be positive');
+    const r = await q("UPDATE users SET fees_paid = fees_paid + $1 WHERE id=$2 AND role='student' RETURNING id,fees_paid,fees_total", [amt, req.params.id]);
+    return res.json(r.rows[0] || {});
+  }
+  const r = await q(
+    "UPDATE users SET roll_no=COALESCE($1,roll_no), batch=COALESCE($2,batch), phone=COALESCE($3,phone), fees_total=COALESCE($4,fees_total) WHERE id=$5 AND role='student' RETURNING id,name,roll_no,batch,phone,fees_total,fees_paid",
+    [roll_no ?? null, batch ?? null, phone ?? null, fees_total !== undefined ? Number(fees_total) : null, req.params.id]
+  );
+  res.json(r.rows[0] || {});
+}));
+
+app.delete('/api/admin/students/:id', admin, wrap(async (req, res) => {
+  await q("DELETE FROM users WHERE id=$1 AND role='student'", [req.params.id]);
+  res.json({ ok: true });
+}));
+
+app.get('/api/admin/users', admin, wrap(async (req, res) =>
+  res.json((await q('SELECT id,name,email,phone,roll_no,role,created_at FROM users ORDER BY id DESC')).rows)));
+
+app.get('/api/admin/teachers', admin, wrap(async (req, res) =>
+  res.json((await q("SELECT id,name,email,phone,created_at FROM users WHERE role='teacher' ORDER BY id DESC")).rows)));
+
+app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
+  const { name, email, phone, password } = req.body;
+  if (!name || !okEmail(email) || !password || password.length < 8) return bad(res, 'Valid name, email and 8+ char password required');
+  try {
+    res.json((await q(
+      "INSERT INTO users(name,email,phone,password_hash,role) VALUES($1,$2,$3,$4,'teacher') RETURNING id,name,email,phone",
+      [name.trim(), email.toLowerCase(), phone || null, await bcrypt.hash(password, 12)]
+    )).rows[0]);
+  } catch (e) {
+    if (e.code === '23505') return bad(res, 'Email already registered');
+    throw e;
+  }
+}));
+
+app.delete('/api/admin/teachers/:id', admin, wrap(async (req, res) => {
+  await q("DELETE FROM users WHERE id=$1 AND role='teacher'", [req.params.id]);
+  res.json({ ok: true });
+}));
+
+app.get('/api/admin/courses', admin, wrap(async (req, res) =>
+  res.json((await q('SELECT * FROM courses ORDER BY id DESC')).rows)));
+
 app.post('/api/admin/courses', admin, wrap(async (req, res) => {
   const c = req.body;
-  res.json((await q('INSERT INTO courses(name,target,duration,subjects,timings,mode,fees) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',
-    [c.name, c.target, c.duration, c.subjects, c.timings, c.mode, c.fees])).rows[0]);
+  if (!c.name) return bad(res, 'Course name required');
+  res.json((await q(
+    'INSERT INTO courses(name,target,duration,subjects,timings,mode,fees) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',
+    [c.name.trim(), c.target || '', c.duration || '', c.subjects || '', c.timings || '', c.mode || 'Offline', Number(c.fees) || 0]
+  )).rows[0]);
 }));
+
+app.delete('/api/admin/courses/:id', admin, wrap(async (req, res) => {
+  await q('DELETE FROM courses WHERE id=$1', [req.params.id]);
+  res.json({ ok: true });
+}));
+
 app.post('/api/admin/enroll', admin, wrap(async (req, res) => {
-  await q('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [req.body.user_id, req.body.course_id]); res.json({ ok: true });
+  await q('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [Number(req.body.user_id), Number(req.body.course_id)]);
+  res.json({ ok: true });
 }));
-app.post('/api/admin/notices', admin, wrap(async (req, res) =>
-  res.json((await q('INSERT INTO notices(title) VALUES($1) RETURNING *', [req.body.title])).rows[0])));
+
+app.get('/api/admin/notices', admin, wrap(async (req, res) =>
+  res.json((await q('SELECT * FROM notices ORDER BY id DESC')).rows)));
+
+app.post('/api/admin/notices', admin, wrap(async (req, res) => {
+  if (!req.body.title) return bad(res, 'Notice text required');
+  res.json((await q('INSERT INTO notices(title) VALUES($1) RETURNING *', [req.body.title.trim()])).rows[0]);
+}));
+
+app.delete('/api/admin/notices/:id', admin, wrap(async (req, res) => {
+  await q('DELETE FROM notices WHERE id=$1', [req.params.id]);
+  res.json({ ok: true });
+}));
+
+// ---------- local static preview (Vercel serves frontend via vercel.json) ----------
+if (!process.env.VERCEL) {
+  const fe = path.join(__dirname, '..', 'frontend');
+  app.get('/', (req, res) => res.sendFile(path.join(fe, 'public-website', 'index.html')));
+  app.get('/student', (req, res) => res.sendFile(path.join(fe, 'student-portal', 'index.html')));
+  app.get('/teacher', (req, res) => res.sendFile(path.join(fe, 'teacher-panel', 'index.html')));
+  app.get('/admin', (req, res) => res.sendFile(path.join(fe, 'admin-panel', 'index.html')));
+  app.use(express.static(fe));
+}
 
 // ---------- errors ----------
-app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
-app.listen(process.env.PORT || 4000, () => console.log('API running'));
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Server error' });
+});
+
+if (!process.env.VERCEL) {
+  app.listen(process.env.PORT || 4000, () => console.log('API running'));
+}
+
+module.exports = app;
