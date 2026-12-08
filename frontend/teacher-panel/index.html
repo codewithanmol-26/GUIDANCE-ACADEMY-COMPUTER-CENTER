@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#5A4BDA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
   --bg:#F8FAFC;--card:#FFFFFF;--text:#1B2124;--mute:#5A6475;--line:#E4E7EC;--shadow:0 4px 18px rgba(15,23,42,.05);
 }
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;min-height:100%;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
+html,body{margin:0;min-height:100%;overflow-x:hidden;touch-action:manipulation;overscroll-behavior-x:none;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
 h1,h2,h3{margin:0 0 8px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 h2{font-size:21px;color:#111827}h3{font-size:16px;color:#111827}
 a{color:var(--pw);text-decoration:none}
@@ -59,6 +59,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
 label{font-size:13.5px;color:var(--mute);display:block;font-weight:600}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
 .sc{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;box-shadow:var(--shadow)}.sc::-webkit-scrollbar{display:none}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:500px}td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12px;text-transform:uppercase;background:#F8FAFC}
+.taplist{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px}
+.taprow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 15px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;font-family:inherit;cursor:pointer;color:var(--text)}
+.taprow:last-child{border-bottom:0}.taprow:active,.taprow:hover{background:#F8FAFC}
+.taprow b{font-size:14.5px;display:block;color:#111827}.taprow small{font-size:12.5px;color:var(--mute)}
+.taprow .rbadge{text-align:right;flex:none;font-size:13px;font-weight:700}
+.mobonly{display:none}
+@media(max-width:899px){.deskonly{display:none}.mobonly{display:block}.sc{overflow-x:visible}table{min-width:0!important;font-size:13.5px}td,th{padding:9px 7px}input,select,textarea{font-size:16px}}
 tr:last-child td{border-bottom:0}
 .bar{height:9px;background:#EEF2F6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
 .ok{color:#059669}.no{color:var(--red)}.err{color:var(--red);font-size:14px;font-weight:600}
@@ -196,15 +203,17 @@ async function loadTab(){
   saveLocal();
 }
 
+let testDetail=null, returnTab=null;
 async function switchTab(i){
-  tab=i; testAttempts=null; studentDetail=null;
+  tab=i; testAttempts=null; testDetail=null; studentDetail=null; returnTab=null;
   const has=(i===0&&analysis)||(i===1&&attData.students.length)||(i===2&&lib.questions.length)||(i===3&&(tests.length||lib.questions.length))||(i===4&&analysis)||(i===5&&students.length)||(i===6&&doubts.length)||(i===7&&user);
   if(has){ render(); scrollTo(0,0); }
   else{ const m=$("#app").querySelector("main"); if(m) m.innerHTML='<p class="m">Loading...</p>'; }
-  try{ await loadTab(); if(tab===i&&!testAttempts&&!studentDetail){ render(); if(!has) scrollTo(0,0); } }catch(e){ if(!has) alert(e.message); }
+  try{ await loadTab(); if(tab===i&&!testAttempts&&!testDetail&&!studentDetail){ render(); if(!has) scrollTo(0,0); } }catch(e){ if(!has) alert(e.message); }
 }
 
 const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
+const tapList=(rows,empty="Nothing yet")=>rows.length?`<div class="taplist">${rows.join("")}</div>`:`<div class="c m">${empty}</div>`;
 const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
 const ICONS=["🏠","📅","📚","🧪","📊","🗂️","💬","👤"];
 function trendGraph(items, labelFn, valFn, color="#5A4BDA"){
@@ -282,11 +291,12 @@ const V=[
       ${card(pendingDoubts,"Doubts Waiting")}
     </div>
     <h3>Students Needing Attention</h3>
-    ${tbl(["Student","Reg. No","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.name), esc(x.reg_no||x.roll_no||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
+    <div class="deskonly">${tbl(["Student","Reg. No","Attendance","Avg Score"], analysis.atRisk.map(x=>[`<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer" onclick="openStudentFrom(${x.id},0)">${esc(x.name)}</button>`, esc(x.reg_no||x.roll_no||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}</div>
+    <div class="mobonly">${tapList(analysis.atRisk.map(x=>`<button class="taprow" onclick="openStudentFrom(${x.id},0)"><div><b>${esc(x.name)}</b><small>${esc(x.reg_no||"-")} · Att <span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span></small></div><div class="rbadge"><span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span> ›</div></button>`),"All students doing well")}</div>`;
   }],
 
   ["Attendance",()=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-      <h2 style="margin:0">Mark Daily Attendance</h2>
+      <div style="display:flex;align-items:center;gap:10px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Mark Daily Attendance</h2></div>
       ${attData.students.length?`<button class="o" onclick="shareDailyAtt()">📤 Share Attendance</button>`:""}
     </div>
     <div class="c">
@@ -301,20 +311,34 @@ const V=[
         <button class="o" type="button" onclick="markAll('present')">Mark All Present</button>
         <button class="o" type="button" onclick="markAll('absent')">Mark All Absent</button>
       </div>
-      ${attData.students.length?tbl(["Reg. No","Student","Course","Status"], attData.students.map((s,i)=>[
-        esc(s.reg_no||s.roll_no||"-"),
-        esc(s.name),
-        esc(s.courses||"-"),
-        `<select onchange="attData.students[${i}].status=this.value" style="margin:0;padding:6px">
-          <option value="present" ${s.status==="present"?"selected":""}>Present</option>
-          <option value="late" ${s.status==="late"?"selected":""}>Late</option>
-          <option value="absent" ${s.status==="absent"?"selected":""}>Absent</option>
-        </select>`
-      ])):'<p class="m">No students found.</p>'}
-      ${attData.students.length?`<button class="b" onclick="saveAttendance(this)">Save Attendance</button>`:""}
+      ${attData.students.length?`
+        <div class="deskonly">${tbl(["Reg. No","Student","Course","Status"], attData.students.map((s,i)=>[
+          esc(s.reg_no||s.roll_no||"-"),
+          esc(s.name),
+          esc(s.courses||"-"),
+          `<select onchange="attData.students[${i}].status=this.value" style="margin:0;padding:6px">
+            <option value="present" ${s.status==="present"?"selected":""}>Present</option>
+            <option value="late" ${s.status==="late"?"selected":""}>Late</option>
+            <option value="absent" ${s.status==="absent"?"selected":""}>Absent</option>
+          </select>`
+        ]))}</div>
+        <div class="mobonly">${tapList(attData.students.map((s,i)=>`<div class="taprow" style="cursor:default">
+          <div style="min-width:0"><b>${esc(s.name)}</b><small>${esc(s.reg_no||s.roll_no||"-")}${s.courses?" · "+esc(s.courses):""}</small></div>
+          <select onchange="attData.students[${i}].status=this.value" style="width:auto;min-width:108px;margin:0;padding:7px 8px">
+            <option value="present" ${s.status==="present"?"selected":""}>Present</option>
+            <option value="late" ${s.status==="late"?"selected":""}>Late</option>
+            <option value="absent" ${s.status==="absent"?"selected":""}>Absent</option>
+          </select>
+        </div>`))}</div>
+      `:'<p class="m">No students found.</p>'}
+      ${attData.students.length?`<button class="b" style="margin-top:8px" onclick="saveAttendance(this)">Save Attendance</button>`:""}
     </div>
     <h3>Recent Attendance Summary</h3>
-    ${tbl(["Date","Total","Present","Late","Absent"], attData.summary.map(r=>[fmtCal(r.att_date), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}`],
+    <div class="deskonly">${tbl(["Date","Total","Present","Late","Absent"], attData.summary.map(r=>[fmtCal(r.att_date), r.total, `<span class="ok">${r.present}</span>`, r.late, `<span class="no">${r.absent}</span>`]))}</div>
+    <div class="mobonly">${tapList(attData.summary.map(r=>`<div class="taprow" style="cursor:default">
+      <div><b>${fmtCal(r.att_date)}</b><small>Present: ${r.present} · Late: ${r.late} · Absent: ${r.absent}</small></div>
+      <div class="rbadge">${r.present}/${r.total}</div>
+    </div>`))}</div>`],
 
   ["Library",()=>{
     const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
@@ -375,21 +399,42 @@ const V=[
   }],
 
   ["Tests",()=>{
+    if(testDetail){
+      const t=testDetail.test, rows=testDetail.rows||[];
+      return `<div class="rowbtn"><button class="o" onclick="testDetail=null;if(returnTab!==null){const rt=returnTab;returnTab=null;switchTab(rt);}else render()">← Back</button><button class="o" onclick="testAttempts={title:testDetail.test.title,rows:testDetail.rows};shareTestAttempts()">📤 Share Results</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>
+      <h2 style="margin-top:12px">${esc(t.title)}</h2>
+      <div class="g">
+        ${card(t.questions??"-","Questions")}
+        ${card((t.minutes||30)+"m","Duration")}
+        ${card(t.attempts??rows.length,"Attempts")}
+        ${card((t.avg_pct??0)+"%","Avg %")}
+      </div>
+      <div class="c">
+        <b>Course:</b> ${esc(t.course_name||"All")} · <b>Students:</b> ${t.all_students?"All":`${t.assigned_count||0} selected`}<br>
+        ${t.start_at?`<b>Start:</b> ${fmtDT(t.start_at)} · `:""}${t.end_at?`<b>Closing:</b> ${fmtDT(t.end_at)}`:""}
+      </div>
+      <h3>Student Attempts (${rows.length})</h3>
+      ${tapList(rows.map(a=>`<div class="taprow" style="cursor:default"><div><b>${esc(a.name)}</b><small>${esc(a.reg_no||a.roll_no||"-")} · ${fmtD(a.created_at)}</small></div><div class="rbadge">${a.score}/${a.max_score} (${a.pct}%)</div></div>`),"No attempts yet")}`;
+    }
     if(testAttempts){
       return `<div class="rowbtn"><button class="o" onclick="testAttempts=null;render()">← Back to Tests</button><button class="o" onclick="shareTestAttempts()">📤 Share Results</button></div>
       <h2 style="margin-top:12px">Attempts: ${esc(testAttempts.title)}</h2>
-      ${tbl(["Reg. No","Student","Score","Percentage","Date"], testAttempts.rows.map(a=>[esc(a.reg_no||a.roll_no||"-"), esc(a.name), `<b>${a.score}/${a.max_score}</b>`, a.pct+"%", fmtD(a.created_at)]))}`;
+      ${tapList(testAttempts.rows.map(a=>`<div class="taprow" style="cursor:default"><div><b>${esc(a.name)}</b><small>${esc(a.reg_no||a.roll_no||"-")} · ${fmtD(a.created_at)}</small></div><div class="rbadge">${a.score}/${a.max_score} (${a.pct}%)</div></div>`),"No attempts yet")}`;
     }
     const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
-    return `<h2>Published Tests</h2>
-    ${tbl(["Title","Course","Qs","Duration","Start Time","Closing Time","Students","Attempts","Avg %","Actions"], tests.map(t=>[
-      esc(t.title), esc(t.course_name||"All"), t.questions, t.minutes+"m",
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Published Tests</h2></div>
+    <div class="deskonly">${tbl(["Title","Course","Qs","Duration","Start Time","Closing Time","Students","Attempts","Avg %","Actions"], tests.map(t=>[
+      `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer;text-align:left" onclick="openTestDetail(${t.id})">${esc(t.title)}</button>`, esc(t.course_name||"All"), t.questions, t.minutes+"m",
       t.start_at ? fmtDT(t.start_at) : "-",
       t.end_at ? fmtDT(t.end_at) : "-",
       t.all_students ? "All" : `${t.assigned_count} selected`,
       t.attempts, t.avg_pct+"%",
-      `<div class="rowbtn"><button class="o" onclick="viewAttempts(${t.id},'${esc(t.title)}')">Attempts</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>`
-    ]))}
+      `<div class="rowbtn"><button class="o" onclick="openTestDetail(${t.id})">View</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>`
+    ]))}</div>
+    <div class="mobonly">${tapList(tests.map(t=>`<button class="taprow" onclick="openTestDetail(${t.id})">
+      <div><b>${esc(t.title)}</b><small>${esc(t.course_name||"All")} · ${t.questions} Qs · ${t.minutes}m · ${t.attempts} attempts</small></div>
+      <div class="rbadge">${t.avg_pct}% ›</div>
+    </button>`),"No tests published yet")}</div>
 
     <h2>Create &amp; Schedule Test</h2>
     <div class="c">
@@ -472,7 +517,7 @@ const V=[
     const s=analysis.summary;
     const testTrend=analysis.tests.filter(t=>t.attempts>0).slice(0,10).reverse();
     const attTrend=analysis.attendanceTrend||[];
-    return `<h2>Test &amp; Class Analysis</h2>
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Test &amp; Class Analysis</h2></div>
     <div class="g">
       ${card(s.totalAttempts,"Student Attempts")}
       ${card(s.overallAvg+"%","Overall Average")}
@@ -486,15 +531,23 @@ const V=[
     <h3>Topic-wise Accuracy (Weakest First)</h3>
     <div class="c">${analysis.topics.length?analysis.topics.map(t=>`<p style="margin:8px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No attempt data yet.</span>'}</div>
     <h3>Per-Test Performance</h3>
-    ${tbl(["Test","Attempts","Avg %","Highest","Lowest","Pass Rate"], analysis.tests.map(t=>[esc(t.title), t.attempts, t.avg_pct+"%", t.max_pct+"%", t.min_pct+"%", t.pass_rate+"%"]))}
+    <div class="deskonly">${tbl(["Test","Attempts","Avg %","Highest","Lowest","Pass Rate"], analysis.tests.map(t=>[`<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer" onclick="openTestDetail(${t.id},4)">${esc(t.title)}</button>`, t.attempts, t.avg_pct+"%", t.max_pct+"%", t.min_pct+"%", t.pass_rate+"%"]))}</div>
+    <div class="mobonly">${tapList(analysis.tests.map(t=>`<button class="taprow" onclick="openTestDetail(${t.id},4)">
+      <div><b>${esc(t.title)}</b><small>${t.attempts} attempt(s) · High ${t.max_pct}% · Pass ${t.pass_rate}%</small></div>
+      <div class="rbadge">${t.avg_pct}% avg ›</div>
+    </button>`),"No tests yet")}</div>
     <h3>At-Risk Students (Attendance &lt; 75% or Avg Score &lt; 50%)</h3>
-    ${tbl(["Reg. No","Name","Course","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.reg_no||x.roll_no||"-"), esc(x.name), esc(x.courses||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}`;
+    <div class="deskonly">${tbl(["Reg. No","Name","Course","Attendance","Avg Score"], analysis.atRisk.map(x=>[esc(x.reg_no||x.roll_no||"-"), `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer" onclick="openStudentFrom(${x.id},4)">${esc(x.name)}</button>`, esc(x.courses||"-"), `<span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span>`, `<span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span>`]))}</div>
+    <div class="mobonly">${tapList(analysis.atRisk.map(x=>`<button class="taprow" onclick="openStudentFrom(${x.id},4)">
+      <div><b>${esc(x.name)}</b><small>${esc(x.reg_no||"-")} · Att <span class="${x.att_pct<75?"no":"ok"}">${x.att_pct}%</span></small></div>
+      <div class="rbadge"><span class="${x.avg_pct<50?"no":"ok"}">${x.avg_pct}%</span> ›</div>
+    </button>`),"All students doing well")}</div>`;
   }],
 
   ["Students",()=>{
     if(studentDetail){
       const d=studentDetail, st=d.student;
-      return `<div class="rowbtn"><button class="o" onclick="studentDetail=null;render()">← Back to Student Records</button><button class="o" onclick="shareStuDetail('att')">📤 Share Attendance</button><button class="o" onclick="shareStuDetail('res')">📤 Share Result</button></div>
+      return `<div class="rowbtn"><button class="o" onclick="studentDetail=null;if(returnTab!==null){const rt=returnTab;returnTab=null;switchTab(rt);}else render()">← Back</button><button class="o" onclick="shareStuDetail('att')">📤 Share Attendance</button><button class="o" onclick="shareStuDetail('res')">📤 Share Result</button></div>
       <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.reg_no||st.roll_no||"No Reg. No")})</h2>
       <div class="g">
         ${card(d.attendanceSummary.pct+"%","Attendance ("+d.attendanceSummary.present+"/"+d.attendanceSummary.total+")")}
@@ -505,33 +558,37 @@ const V=[
       <h3>Topic Performance</h3>
       <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test topic data yet.</span>'}</div>
       <h3>Recent Test Scores</h3>
-      ${tbl(["Test","Score","Date"], d.attempts.map(a=>[esc(a.title), `<b>${a.score}/${a.max_score}</b>`, fmtD(a.created_at)]))}
+      ${tapList(d.attempts.map(a=>`<div class="taprow" style="cursor:default"><div><b>${esc(a.title)}</b><small>${fmtD(a.created_at)}</small></div><div class="rbadge">${a.score}/${a.max_score}</div></div>`),"No attempts yet")}
       <h3>Recent Attendance</h3>
-      ${tbl(["Date","Status"], d.attendance.map(a=>[fmtCal(a.att_date), `<span class="${a.status==="absent"?"no":"ok"}">${esc(a.status)}</span>`]))}`;
+      ${tapList(d.attendance.map(a=>`<div class="taprow" style="cursor:default"><div><b>${fmtCal(a.att_date)}</b></div><div class="rbadge"><span class="${a.status==="absent"?"no":"ok"}">${esc(a.status)}</span></div></div>`),"No attendance yet")}`;
     }
-    return `<h2>Student Records</h2>
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Student Records (${students.length})</h2></div>
     <div class="rowbtn" style="margin-bottom:12px">
       <input style="max-width:340px;margin:0" placeholder="Search name, reg no (GACC401), or email" value="${esc(studentSearch)}" oninput="studentSearch=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
       <button class="b" onclick="loadTab().then(render)">Search</button>
     </div>
-    ${tbl(["Reg. No","Name","Course","Attendance","Avg Score","Action"], students.map(s=>[
+    <div class="deskonly">${tbl(["Reg. No","Name","Course","Attendance","Avg Score","Action"], students.map(s=>[
       esc(s.reg_no||s.roll_no||"-"),
-      `${esc(s.name)}${s.email?"<br><small>"+esc(s.email)+"</small>":""}`,
+      `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer;text-align:left" onclick="viewStudent(${s.id})">${esc(s.name)}</button>${s.email?"<br><small>"+esc(s.email)+"</small>":""}`,
       esc(s.courses||"-"),
       `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span> <small>(${s.att_present}/${s.att_total})</small>`,
       `${s.avg_pct}% <small>(${s.tests_taken})</small>`,
       `<button class="o" onclick="viewStudent(${s.id})">View Record</button>`
-    ]))}`;
+    ]))}</div>
+    <div class="mobonly">${tapList(students.map(s=>`<button class="taprow" onclick="viewStudent(${s.id})">
+      <div><b>${esc(s.name)}</b><small>${esc(s.reg_no||"-")} · ${esc(s.courses||"-")}</small></div>
+      <div class="rbadge"><span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span> · ${s.avg_pct}% ›</div>
+    </button>`),"No students found")}</div>`;
   }],
 
-  ["Doubts",()=>`<h2>Student Doubts</h2>
+  ["Doubts",()=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Student Doubts</h2></div>
     ${doubts.map((d,i)=>`<div class="c"><small>${esc(d.name)} · ${esc(d.subject||"General")}</small><br><b>${esc(d.question)}</b>${d.answer?`<p class="ok">Answered: ${esc(d.answer)}</p>`:`<textarea id="da${i}" rows="2" placeholder="Type your answer"></textarea><button class="b" onclick="answerDoubt(${d.id},${i},this)">Send answer</button>`}</div>`).join("")||'<p class="m">No doubts.</p>'}`],
 
   ["Profile",()=>{
     const ini=(user.name||"T").split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
     const dobVal=user.dob?String(user.dob).slice(0,10):"";
     const isDir=user.role==="director";
-    return `<h2>${isDir?"Director of Coaching Profile":"Teacher Profile"}</h2>
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">${isDir?"Director of Coaching Profile":"Teacher Profile"}</h2></div>
     <div class="c" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <div class="av">${esc(ini)}</div>
       <div>
@@ -596,20 +653,36 @@ function addQuestion(e){
 async function viewAttempts(id, title){
   try{
     const rows=await api(`/api/teacher/tests/${id}/attempts`);
-    testAttempts={title, rows}; render();
+    testAttempts={title, rows}; render(); scrollTo(0,0);
   }catch(err){ alert(err.message); }
+}
+
+async function openTestDetail(id, fromTab=null){
+  returnTab=fromTab;
+  const t=(tests.find(x=>x.id===id)) || (analysis?.tests?.find(x=>x.id===id)) || {id, title:"Test Details"};
+  try{
+    const rows=await api(`/api/teacher/tests/${id}/attempts`);
+    testDetail={test:t, rows};
+    tab=3; render(); scrollTo(0,0);
+  }catch(err){ alert(err.message); }
+}
+
+async function openStudentFrom(id, fromTab){
+  returnTab=fromTab;
+  try{ studentDetail=await api(`/api/teacher/students/${id}`); tab=5; render(); scrollTo(0,0); }catch(err){ alert(err.message); }
 }
 
 async function delTest(id){
   if(busy) return;
   if(!confirm("Delete this test and all its attempts?")) return;
   busy=true;
-  try{ await api(`/api/teacher/tests/${id}`,{method:"DELETE"}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  try{ await api(`/api/teacher/tests/${id}`,{method:"DELETE"}); testDetail=null; testAttempts=null; await loadTab(); render(); }catch(err){ alert(err.message); }
   finally{ busy=false; }
 }
 
 async function viewStudent(id){
-  try{ studentDetail=await api(`/api/teacher/students/${id}`); render(); }catch(err){ alert(err.message); }
+  returnTab=null;
+  try{ studentDetail=await api(`/api/teacher/students/${id}`); render(); scrollTo(0,0); }catch(err){ alert(err.message); }
 }
 
 async function answerDoubt(id, idx, btn){

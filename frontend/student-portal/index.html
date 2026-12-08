@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#5A4BDA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
   --bg:#F8FAFC;--card:#FFFFFF;--text:#1B2124;--mute:#5A6475;--line:#E4E7EC;--shadow:0 4px 18px rgba(15,23,42,.05);
 }
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;min-height:100%;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
+html,body{margin:0;min-height:100%;overflow-x:hidden;touch-action:manipulation;overscroll-behavior-x:none;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
 h1,h2,h3{margin:0 0 8px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 h2{font-size:21px;color:#111827}h3{font-size:16.5px;color:#111827}
 a{color:var(--pw);text-decoration:none}
@@ -77,6 +77,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font:inherit;margin:4px 0 10px}
 input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
 .sc{overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}.sc::-webkit-scrollbar{display:none}table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}
+.taplist{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px}
+.taprow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 15px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;font-family:inherit;cursor:pointer;color:var(--text)}
+.taprow:last-child{border-bottom:0}.taprow:active,.taprow:hover{background:#F8FAFC}
+.taprow b{font-size:14.5px;display:block;color:#111827}.taprow small{font-size:12.5px;color:var(--mute)}
+.taprow .rbadge{text-align:right;flex:none;font-size:13px;font-weight:700}
+.mobonly{display:none}
+@media(max-width:899px){.deskonly{display:none}.mobonly{display:block}.sc{overflow-x:visible}table{min-width:0!important;font-size:13.5px}td,th{padding:9px 6px}input,select,textarea{font-size:16px}}
 .bar{height:10px;background:#EEF2F6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
 .col{display:flex;align-items:flex-end;gap:10px;height:130px;margin:12px 0}.col div{flex:1;background:var(--pw);border-radius:8px 8px 0 0;min-height:6px;position:relative}.col div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:12px;color:var(--text)}
 
@@ -261,6 +268,7 @@ function trendGraph(items, labelFn, valFn, color="#5A4BDA"){
 
 const V={
   home(){
+    if(cache.paperAnalysis) return renderPaperAnalysis(cache.paperAnalysis);
     const o=cache.overview;
     if(!o) return '<p class="m">Loading...</p>';
     const p=o.profile||user;
@@ -272,7 +280,10 @@ const V={
       <div class="c"><small>Enrolled course(s)</small><h3 style="margin-top:6px">${o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"Not assigned"}</h3><small>${p.batch?"Batch: "+esc(p.batch):""}</small></div>
     </div>
     <h3>Recent Test Scores</h3>
-    <div class="c">${o.recentAttempts.length?`<div class="sc"><table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td>${a.released?`<b>${a.score}/${a.max_score}</b>`:`<small class="m">Unlocks ${fmtDT(a.end_at)}</small>`}</td><td>${fmtD(a.created_at)}</td></tr>`).join("")}</table></div>`:'<span class="m">No tests taken yet.</span>'}</div>
+    ${o.recentAttempts.length?`<div class="taplist">${o.recentAttempts.map(a=>`<button class="taprow" onclick="openPaperAnalysis(${a.id},'home')">
+      <div><b>${esc(a.title)}</b><small>${fmtD(a.created_at)}</small></div>
+      <div class="rbadge">${a.released?`<span class="ok">${a.score}/${a.max_score}</span>`:`<small>Unlocks ${fmtD(a.end_at)}</small>`} ›</div>
+    </button>`).join("")}</div>`:'<div class="c m">No tests taken yet.</div>'}
     <h3>Notices</h3>
     ${o.notices.length?o.notices.map(n=>`<div class="c">${esc(n.title)}<br><small>${fmtD(n.created_at)}</small></div>`).join(""):'<div class="c m">No notices right now.</div>'}`;
   },
@@ -281,7 +292,7 @@ const V={
     if(!a) return '<p class="m">Loading...</p>';
     const s=a.summary;
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <h2 style="margin:0">My Attendance</h2>
+      <div style="display:flex;align-items:center;gap:10px"><button class="o" style="padding:6px 12px" onclick="switchTab('home')">← Back</button><h2 style="margin:0">My Attendance</h2></div>
       <button class="o" onclick="shareMyAttendance()">📤 Share Attendance</button>
     </div>
     <div class="g">
@@ -291,14 +302,17 @@ const V={
       <div class="c"><small>Absent</small><div class="big no">${s.absent}</div></div>
     </div>
     <h3>Attendance Log</h3>
-    <div class="c">${a.records.length?`<div class="sc"><table><tr><th>Date</th><th>Course</th><th>Status</th></tr>${a.records.map(r=>`<tr><td>${fmtCal(r.att_date)}</td><td>${esc(r.course_name||"-")}</td><td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join("")}</table></div>`:'<span class="m">No attendance marked yet.</span>'}</div>`;
+    ${a.records.length?`<div class="taplist">${a.records.map(r=>`<div class="taprow" style="cursor:default">
+      <div><b>${fmtCal(r.att_date)}</b><small>${esc(r.course_name||"Daily Class")}</small></div>
+      <span class="pill ${esc(r.status)}">${esc(r.status)}</span>
+    </div>`).join("")}</div>`:'<div class="c m">No attendance marked yet.</div>'}`;
   },
   test(){
     if(S && !S.done) return runTest();
     if(S && S.done) return resultView();
     if(cache.paperAnalysis) return renderPaperAnalysis(cache.paperAnalysis);
     const now=Date.now();
-    return `<h2 style="margin-bottom:14px">Online Tests</h2>
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><button class="o" style="padding:6px 12px" onclick="switchTab('home')">← Back</button><h2 style="margin:0">Online Tests</h2></div>
     <div class="g">${cache.tests.length?cache.tests.map(t=>{
       const done=!!t.attempt_id;
       const upcoming=t.start_at && now < new Date(t.start_at).getTime();
@@ -325,26 +339,31 @@ const V={
     const rows=r.attempts.filter(h=>h.released).slice(0,10).reverse();
     const weak=r.topicAnalysis.filter(t=>t.pct<60);
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <h2 style="margin:0">Performance Analysis</h2>
+      <div style="display:flex;align-items:center;gap:10px"><button class="o" style="padding:6px 12px" onclick="switchTab('home')">← Back</button><h2 style="margin:0">Performance Analysis</h2></div>
       ${rows.length?`<button class="o" onclick="shareOverallResult()">📤 Share Result</button>`:""}
     </div>
     ${rows.length?`<div class="c"><h3>Score Trend (%)</h3>${trendGraph(rows, h=>fmtD(h.created_at), h=>h.max_score>0?Math.round(Math.max(0,h.score)/h.max_score*100):0)}</div>
     <div class="c"><h3>Overall Topic-wise Accuracy</h3>${r.topicAnalysis.length?r.topicAnalysis.map(t=>`<p style="margin:10px 0 4px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic stats yet.</span>'}
     ${weak.length?`<p class="no" style="margin-top:12px"><b>Focus needed:</b> ${weak.map(w=>esc(w.topic)).join(", ")}</p>`:""}</div>`:'<div class="c m">Take a test (and wait for its deadline) to see your score trend &amp; topic analysis.</div>'}
     <h3>Every Paper Analysis</h3>
-    <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Paper</th><th>Date</th><th>Marks</th><th>%</th><th>Action</th></tr>${r.attempts.map(h=>{
-      if(!h.released) return `<tr><td>${esc(h.title)}</td><td>${fmtD(h.created_at)}</td><td colspan="2"><small class="m">Unlocks ${fmtDT(h.end_at)}</small></td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">Attempt Summary</button></td></tr>`;
+    ${r.attempts.length?`<div class="taplist">${r.attempts.map(h=>{
       const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;
-      return`<tr><td>${esc(h.title)}</td><td>${fmtD(h.created_at)}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td><td><button class="o" style="padding:5px 10px;font-size:13px" onclick="openPaperAnalysis(${h.id},'analysis')">View Paper Analysis</button></td></tr>`;
-    }).join("")}</table></div>`:'<span class="m">No attempts yet.</span>'}</div>
+      return `<button class="taprow" onclick="openPaperAnalysis(${h.id},'analysis')">
+        <div><b>${esc(h.title)}</b><small>${fmtD(h.created_at)}${!h.released?" · Unlocks "+fmtDT(h.end_at):""}</small></div>
+        <div class="rbadge">${h.released?`<span class="${p>=40?"ok":"no"}">${h.score}/${h.max_score} (${p}%)</span>`:"<small>Receipt</small>"} ›</div>
+      </button>`;
+    }).join("")}</div>`:'<div class="c m">No attempts yet.</div>'}
     <h3>Class Leaderboard</h3>
-    <div class="c">${r.leaderboard.length?`<div class="sc"><table><tr><th>Rank</th><th>Student</th><th>Total Best Score</th></tr>${r.leaderboard.map((x,i)=>`<tr><td>#${i+1}</td><td>${esc(x.name)}${x.id===user.id?" <b>(you)</b>":""}</td><td><b>${x.points}</b></td></tr>`).join("")}</table></div>`:'<span class="m">No scores yet.</span>'}</div>`;
+    ${r.leaderboard.length?`<div class="taplist">${r.leaderboard.map((x,i)=>`<div class="taprow" style="cursor:default">
+      <div><b>#${i+1} ${esc(x.name)}${x.id===user.id?" (you)":""}</b><small>${esc(x.reg_no||"Student")}</small></div>
+      <div class="rbadge" style="color:var(--pw)">${x.points} pts</div>
+    </div>`).join("")}</div>`:'<div class="c m">No scores yet.</div>'}`;
   },
   record(){
     const o=cache.overview, p=(o&&o.profile)||user;
     const ini=(p.name||"S").split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
     const dobVal=p.dob?String(p.dob).slice(0,10):"";
-    return `<h2 style="margin-bottom:14px">My Profile</h2>
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><button class="o" style="padding:6px 12px" onclick="switchTab('home')">← Back</button><h2 style="margin:0">My Profile</h2></div>
     <div class="c" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <div class="av">${esc(ini)}</div>
       <div>
