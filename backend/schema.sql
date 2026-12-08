@@ -160,3 +160,17 @@ CREATE TABLE IF NOT EXISTS doubts (
   answered_by INT REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Performance indexes for auth, portals, tests, and analytics
+CREATE INDEX IF NOT EXISTS idx_users_upper_reg ON users (UPPER(reg_no)) WHERE reg_no IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_upper_tcode ON users (UPPER(teacher_code)) WHERE teacher_code IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users (LOWER(email)) WHERE email IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_users_role ON users (role);
+CREATE INDEX IF NOT EXISTS idx_enrollments_user ON enrollments (user_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_user_date ON attendance (user_id, att_date DESC);
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance (att_date DESC);
+CREATE INDEX IF NOT EXISTS idx_questions_test ON questions (test_id);
+CREATE INDEX IF NOT EXISTS idx_attempts_user_id ON attempts (user_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_attempts_test ON attempts (test_id);
+CREATE INDEX IF NOT EXISTS idx_test_assignments_user ON test_assignments (user_id);
+CREATE INDEX IF NOT EXISTS idx_qbank_subject ON question_bank (subject, id DESC);

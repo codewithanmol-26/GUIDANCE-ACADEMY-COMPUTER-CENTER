@@ -419,8 +419,11 @@ function en(n){[...c.options].forEach(o=>{if(n.startsWith(o.text.split(" ")[0]))
 cs.oninput=rc;cf.querySelectorAll("button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;cf.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));rc()});rc();
 bl.innerHTML=[["ADCA Morning","8:00 AM","Seats: 12"],["ADCA Evening","4:00 PM","Seats: 8"],["Tally with GST","2:00 PM","Seats: 15"]].map(x=>`<div class="notice"><b>${x[0]}</b><br><small>Batch ${x[1]} · ${x[2]}</small></div>`).join("");
 nl.innerHTML=[["Admissions open for new batches","Latest"],["Weekly MCQ test every Saturday, 10 AM","Latest"]].map(x=>`<div class="notice">${x[0]}<br><small>${x[1]}</small></div>`).join("");
-fetch("/api/courses").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){C=rows.map(r=>({n:r.name,t:r.target||"-",d:r.duration||"-",s:r.subjects||"-",b:r.timings||"-",m:r.mode||"Offline"}));rc();const sc=document.getElementById("scourse");if(sc)sc.innerHTML='<option value="">Select Course (optional)</option>'+rows.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}}).catch(()=>{});
-fetch("/api/notices").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){nl.innerHTML=rows.map(n=>`<div class="notice">${esc(n.title)}<br><small>${fmtD(n.created_at)}</small></div>`).join("")}}).catch(()=>{});
+function applyCourses(rows){if(!Array.isArray(rows)||!rows.length)return;C=rows.map(r=>({n:r.name,t:r.target||"-",d:r.duration||"-",s:r.subjects||"-",b:r.timings||"-",m:r.mode||"Offline"}));rc();const sc=document.getElementById("scourse");if(sc)sc.innerHTML='<option value="">Select Course (optional)</option>'+rows.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}
+function applyNotices(rows){if(Array.isArray(rows)&&rows.length)nl.innerHTML=rows.map(n=>`<div class="notice">${esc(n.title)}<br><small>${fmtD(n.created_at)}</small></div>`).join("")}
+try{const cc=JSON.parse(localStorage.getItem("ga_pub_courses")||"null");if(cc)applyCourses(cc);const nn=JSON.parse(localStorage.getItem("ga_pub_notices")||"null");if(nn)applyNotices(nn);}catch{}
+fetch("/api/courses").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){try{localStorage.setItem("ga_pub_courses",JSON.stringify(rows))}catch{}applyCourses(rows)}}).catch(()=>{});
+fetch("/api/notices").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){try{localStorage.setItem("ga_pub_notices",JSON.stringify(rows))}catch{}applyNotices(rows)}}).catch(()=>{});
 fg.innerHTML=["Faculty 1|ADCA & Computer","Faculty 2|Tally & Coaching"].map(x=>{const[a,b]=x.split("|");return`<div class="card"><div class="avatar">${a.slice(-1)}</div><b>${a}</b><br><small style="color:var(--mute)">${b}</small></div>`}).join("");
 rg.innerHTML=[["500+","Students trained"],["95%","Exam success rate"],["120+","Job placements"]].map(x=>`<div class="card"><div class="big">${x[0]}</div><b>${x[1]}</b></div>`).join("");
 tg.innerHTML=[["Very practical classes. I learned Excel and Tally in two months.","Student A, DCA"],["Weekly MCQ tests and attendance tracking keep everyone regular.","Student B, ADCA"]].map(x=>`<div class="card"><p style="margin:0 0 8px">“${x[0]}”</p><b style="color:var(--pw)">${x[1]}</b></div>`).join("");
@@ -473,7 +476,7 @@ function tpw(b){
     :'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 }
 async function postAuth(url, body){
-  const ctrl=new AbortController(), tm=setTimeout(()=>ctrl.abort(), 12000);
+  const ctrl=new AbortController(), tm=setTimeout(()=>ctrl.abort(), 25000);
   try{
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
     const data=await res.json().catch(()=>({}));

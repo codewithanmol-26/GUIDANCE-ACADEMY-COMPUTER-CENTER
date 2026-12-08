@@ -7,11 +7,13 @@ const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
-const MS_PAINT_QS = require('./scripts/msPaintLibrary');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  max: 5,
+  idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 8000,
+  keepAlive: true,
   ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
 });
 const q = (text, params) => pool.query(text, params);
@@ -77,13 +79,35 @@ async function getStudentRecords({ search = '', courseId = null } = {}) {
   }
 
   const sql = `
+    WITH enroll_agg AS (
+      SELECT e.user_id, string_agg(c.name, ', ' ORDER BY c.id) AS courses
+      FROM enrollments e JOIN courses c ON c.id=e.course_id
+      GROUP BY e.user_id
+    ),
+    att_agg AS (
+      SELECT user_id,
+        COUNT(*)::int AS att_total,
+        COUNT(*) FILTER (WHERE status IN ('present','late'))::int AS att_present
+      FROM attendance
+      GROUP BY user_id
+    ),
+    attempt_agg AS (
+      SELECT user_id,
+        COUNT(*)::int AS tests_taken,
+        COALESCE(ROUND(AVG(CASE WHEN max_score > 0 THEN GREATEST(0, score::numeric) / max_score * 100 ELSE 0 END)), 0)::int AS avg_pct
+      FROM attempts
+      GROUP BY user_id
+    )
     SELECT u.id, u.name, u.email, u.phone, u.reg_no, u.roll_no, u.batch, u.fees_total, u.fees_paid, u.created_at,
-      COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
-      COALESCE((SELECT COUNT(*) FROM attendance a WHERE a.user_id=u.id), 0)::int AS att_total,
-      COALESCE((SELECT COUNT(*) FROM attendance a WHERE a.user_id=u.id AND a.status IN ('present','late')), 0)::int AS att_present,
-      COALESCE((SELECT COUNT(*) FROM attempts t WHERE t.user_id=u.id), 0)::int AS tests_taken,
-      COALESCE((SELECT ROUND(AVG(CASE WHEN t.max_score > 0 THEN GREATEST(0, t.score::numeric) / t.max_score * 100 ELSE 0 END)) FROM attempts t WHERE t.user_id=u.id), 0)::int AS avg_pct
+      COALESCE(ea.courses, '') AS courses,
+      COALESCE(aa.att_total, 0) AS att_total,
+      COALESCE(aa.att_present, 0) AS att_present,
+      COALESCE(ta.tests_taken, 0) AS tests_taken,
+      COALESCE(ta.avg_pct, 0) AS avg_pct
     FROM users u
+    LEFT JOIN enroll_agg ea ON ea.user_id=u.id
+    LEFT JOIN att_agg aa ON aa.user_id=u.id
+    LEFT JOIN attempt_agg ta ON ta.user_id=u.id
     WHERE ${conds.join(' AND ')}
     ORDER BY COALESCE(u.reg_no, '') ASC, u.id DESC`;
   const rows = (await q(sql, params)).rows;
@@ -104,12 +128,12 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.get('/api/courses', wrap(async (req, res) => {
-  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   res.json((await q('SELECT * FROM courses WHERE active ORDER BY id')).rows);
 }));
 
 app.get('/api/notices', wrap(async (req, res) => {
-  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   res.json((await q('SELECT * FROM notices ORDER BY id DESC LIMIT 20')).rows);
 }));
 
@@ -148,17 +172,18 @@ async function doLogin(req, res, allowed) {
   const password = String(req.body.password || '');
   if (!raw || !password) return res.status(401).json({ error: 'Login ID and password required' });
 
+  const cols = 'id,name,email,role,reg_no,teacher_code,password_hash';
   let u;
   if (req.body.reg_no || (!raw.includes('@') && allowed.includes('student') && normReg(raw).startsWith('GACC'))) {
     const reg = normReg(raw);
-    u = (await q("SELECT * FROM users WHERE UPPER(reg_no)=$1 AND role='student'", [reg])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [reg])).rows[0];
   }
   if (!u && (req.body.teacher_code || (!raw.includes('@') && allowed.includes('teacher')))) {
     const code = normCode(raw);
-    u = (await q("SELECT * FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','admin')", [code])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','admin')`, [code])).rows[0];
   }
   if (!u && raw.includes('@')) {
-    u = (await q('SELECT * FROM users WHERE LOWER(email)=$1', [raw.toLowerCase()])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE LOWER(email)=$1`, [raw.toLowerCase()])).rows[0];
   }
   const pass = u && await bcrypt.compare(password, u.password_hash);
   if (!pass || !allowed.includes(u.role)) return res.status(401).json({ error: 'Invalid credentials' });
@@ -556,6 +581,7 @@ app.post('/api/teacher/attendance', teacher, wrap(async (req, res) => {
 async function ensureLibrarySeeded() {
   const c = Number((await q('SELECT COUNT(*)::int AS c FROM question_bank')).rows[0].c);
   if (c > 0) return;
+  const MS_PAINT_QS = require('./scripts/msPaintLibrary');
   for (const item of MS_PAINT_QS) {
     await q(
       'INSERT INTO question_bank(subject,topic,text,options,correct,marks,negative) VALUES($1,$2,$3,$4,$5,$6,$7)',
@@ -565,7 +591,6 @@ async function ensureLibrarySeeded() {
 }
 
 app.get('/api/teacher/library', teacher, wrap(async (req, res) => {
-  await ensureLibrarySeeded();
   const params = [];
   const conds = [];
   if (req.query.subject) {
@@ -577,16 +602,24 @@ app.get('/api/teacher/library', teacher, wrap(async (req, res) => {
     conds.push(`topic=$${params.length}`);
   }
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-  const [qs, subs, tops] = await Promise.all([
-    q(`SELECT id,subject,topic,text,options,correct,marks,negative,explanation FROM question_bank ${where} ORDER BY id ASC`, params),
-    q('SELECT DISTINCT subject FROM question_bank ORDER BY subject'),
-    q('SELECT DISTINCT topic FROM question_bank ORDER BY topic')
-  ]);
-  res.json({
-    questions: qs.rows,
-    subjects: subs.rows.map(r => r.subject),
-    topics: tops.rows.map(r => r.topic)
-  });
+  let qs = await q(`SELECT id,subject,topic,text,options,correct,marks,negative,explanation FROM question_bank ${where} ORDER BY id ASC`, params);
+  if (!qs.rows.length && !where) {
+    await ensureLibrarySeeded();
+    qs = await q('SELECT id,subject,topic,text,options,correct,marks,negative,explanation FROM question_bank ORDER BY id ASC');
+  }
+  let subjects, topics;
+  if (!where) {
+    subjects = [...new Set(qs.rows.map(r => r.subject))].sort();
+    topics = [...new Set(qs.rows.map(r => r.topic))].sort();
+  } else {
+    const [subs, tops] = await Promise.all([
+      q('SELECT DISTINCT subject FROM question_bank ORDER BY subject'),
+      q('SELECT DISTINCT topic FROM question_bank ORDER BY topic')
+    ]);
+    subjects = subs.rows.map(r => r.subject);
+    topics = tops.rows.map(r => r.topic);
+  }
+  res.json({ questions: qs.rows, subjects, topics });
 }));
 
 app.post('/api/teacher/library', teacher, wrap(async (req, res) => {
@@ -871,7 +904,7 @@ app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
   try {
     res.json((await q(
       "INSERT INTO users(name,teacher_code,email,phone,password_hash,role) VALUES($1,$2,$3,$4,$5,'teacher') RETURNING id,name,teacher_code,email,phone",
-      [name.trim(), normCode(teacher_code), email ? email.toLowerCase() : null, phone || null, await bcrypt.hash(password, 12)]
+      [name.trim(), normCode(teacher_code), email ? email.toLowerCase() : null, phone || null, await bcrypt.hash(password, 10)]
     )).rows[0]);
   } catch (e) {
     if (e.code === '23505') return bad(res, 'Teacher code or email already exists');
