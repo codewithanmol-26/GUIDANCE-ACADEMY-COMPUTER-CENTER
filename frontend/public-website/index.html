@@ -5,217 +5,290 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Guidance Academy & Computer Center, Saharsa</title>
 <link rel="icon" href="/assets/logo.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--hero:#0b1f5c;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--navy:#8fa6ff;--hero:#07102f}}
-:root[data-theme="dark"]{--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--navy:#8fa6ff;--hero:#07102f}
-html{scroll-padding-top:70px;scroll-behavior:smooth}
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 Hind,system-ui,sans-serif}
-h1,h2,h3{font-family:Sora,system-ui,sans-serif;line-height:1.15;margin:0}
+:root{
+  --pw:#5A4BDA;--pw-d:#4335B8;--pw-soft:#F1EFFF;--navy:#0B1F5C;--red:#D92D20;--gold:#F2B01E;--ok:#12B76A;
+  --bg:#FFFFFF;--soft:#F8FAFC;--card:#FFFFFF;--text:#1B2124;--mute:#5A6475;--line:#E4E7EC;
+  --shadow:0 4px 20px rgba(15,23,42,.06);--shadow-lg:0 14px 36px rgba(90,75,218,.14);
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.6 'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{margin:0;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;justify-content:space-between;height:62px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 15px Sora,sans-serif;color:var(--navy)}
-.brand svg,.brand img{width:44px;height:44px;border-radius:50%;object-fit:cover}
-nav{display:flex;gap:22px;font-weight:600}
-nav a{text-decoration:none;font-size:15px}
-nav a:hover{color:var(--red)}
-.call{background:var(--red);color:#fff;padding:8px 16px;border-radius:99px;text-decoration:none;font-weight:600;font-size:15px}
-.hact{display:flex;align-items:center;gap:8px}
-.lbtn{background:var(--navy);color:var(--bg);border:0;padding:8px 16px;border-radius:99px;font:600 15px Hind,sans-serif;cursor:pointer}
-.lmod{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:20}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* PW-style Sticky Header */
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:68px;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 15px/1.15 'Plus Jakarta Sans',sans-serif;color:var(--text)}
+.brand img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.brand small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+nav.desk{display:flex;align-items:center;gap:22px;font-weight:600;font-size:14.5px;color:#344054}
+nav.desk a{text-decoration:none;transition:color .15s}
+nav.desk a:hover{color:var(--pw)}
+.hact{display:flex;align-items:center;gap:10px}
+.call{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;border:1.5px solid var(--line);background:#fff;text-decoration:none;font-weight:700;font-size:14px;color:var(--text)}
+.call:hover{border-color:var(--pw);color:var(--pw)}
+.lbtn{background:var(--pw);color:#fff;border:0;padding:10px 20px;border-radius:10px;font:700 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(90,75,218,.28);transition:background .15s,transform .15s}
+.lbtn:hover{background:var(--pw-d);transform:translateY(-1px)}
+.mbtn{display:none;background:var(--soft);border:1px solid var(--line);border-radius:10px;width:40px;height:40px;place-items:center;cursor:pointer;font-size:20px;color:var(--text)}
+@media(max-width:900px){nav.desk,.call{display:none}.mbtn{display:grid}.bar{height:60px}.lbtn{padding:8px 14px;font-size:13.5px}}
+
+/* Mobile Drawer */
+.drawer{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:30;display:flex;justify-content:flex-end}
+.drawer[hidden]{display:none}
+.dbox{width:min(300px,82vw);background:#fff;height:100%;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+.dbox a{padding:12px 14px;border-radius:10px;text-decoration:none;font-weight:600;color:var(--text)}
+.dbox a:hover{background:var(--pw-soft);color:var(--pw)}
+
+/* PW-style Hero */
+.hero{background:linear-gradient(135deg,#F4F2FF 0%,#FFFFFF 55%,#FFF9EC 100%);padding:48px 0 74px;border-bottom:1px solid var(--line);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:38px;align-items:center}
+.pill-badge{display:inline-flex;align-items:center;gap:8px;background:var(--pw-soft);color:var(--pw);font-size:13px;font-weight:700;padding:6px 14px;border-radius:99px;margin-bottom:14px}
+.hero h1{font-size:clamp(30px,4.8vw,52px);color:#111827}
+.hero h1 em{font-style:normal;color:var(--pw)}
+.hero p{color:var(--mute);font-size:17px;max-width:52ch;margin:14px 0 24px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:10px;font:700 15px 'Plus Jakarta Sans',sans-serif;text-decoration:none;cursor:pointer;border:0;transition:transform .15s,box-shadow .15s}
+.btn-pw{background:var(--pw);color:#fff;box-shadow:var(--shadow-lg)}.btn-pw:hover{background:var(--pw-d);transform:translateY(-1px)}
+.btn-out{background:#fff;color:var(--text);border:1.5px solid var(--line)}.btn-out:hover{border-color:var(--pw);color:var(--pw)}
+.hero-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow-lg);text-align:center}
+.logo-big{width:170px;height:170px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 8px 24px rgba(11,31,92,.18);margin-bottom:14px}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;margin-top:12px}
+.mini{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700}
+.mini span{display:block;font-weight:500;color:var(--mute);font-size:12px}
+@media(max-width:860px){.hero{padding:32px 0 56px}.hero .wrap{grid-template-columns:1fr}.hero-card{order:-1;padding:18px}.logo-big{width:120px;height:120px}}
+
+/* Overlapping PW Stats Strip */
+.stats{margin-top:-36px;position:relative;z-index:5}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 22px;box-shadow:var(--shadow)}
+.stat{display:flex;align-items:center;gap:12px}
+.sico{width:44px;height:44px;border-radius:12px;background:var(--pw-soft);color:var(--pw);display:grid;place-items:center;font-size:20px;flex:none}
+.stat b{display:block;font-size:17px;color:#111827}
+.stat span{font-size:13px;color:var(--mute)}
+@media(max-width:820px){.stats-grid{grid-template-columns:1fr 1fr;padding:14px}}
+
+/* Sections & PW Cards */
+section{padding:60px 0}
+section.alt{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h2{font-size:clamp(24px,3.4vw,34px);color:#111827}
+.lead{color:var(--mute);max-width:60ch;margin:6px 0 0;font-size:15.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:#C7C2FA}
+.card h3{font-size:18px;margin-bottom:8px;color:#111827}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;background:var(--pw-soft);color:var(--pw);padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.badge.hot{background:#FEF3C7;color:#B45309}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;align-items:center}
+.chips input{flex:1;min-width:210px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font:inherit}
+.chips button{font:600 13.5px 'Plus Jakarta Sans',sans-serif;padding:9px 16px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--text);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--pw);color:#fff;border-color:var(--pw)}
+dl{margin:10px 0;font-size:14px}dl div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+dt{color:var(--mute)}dd{margin:0;font-weight:700;text-align:right}
+.price{font-size:20px;font-weight:800;color:var(--pw);margin:10px 0}
+
+/* Tabs & Panels */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs button{font:600 14px 'Plus Jakarta Sans',sans-serif;padding:9px 16px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--pw);border-color:var(--pw);color:#fff}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:var(--shadow)}
+.panel ul{columns:2 240px;column-gap:30px;margin:10px 0 0;padding-left:20px}
+.panel li{margin-bottom:5px;break-inside:avoid}
+
+/* Two-col & Notices */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.notice{padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+.notice small{color:var(--mute)}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--pw-soft);color:var(--pw);display:grid;place-items:center;font:800 17px 'Plus Jakarta Sans',sans-serif;margin-bottom:8px}
+.big{font:800 32px 'Plus Jakarta Sans',sans-serif;color:var(--pw)}
+
+/* Interactive Test */
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.pal button{width:38px;height:38px;border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--text);font-weight:700;cursor:pointer}
+.pal .a{background:var(--ok);color:#fff;border-color:var(--ok)}.pal .r{background:var(--pw);color:#fff;border-color:var(--pw)}.pal .cur{outline:3px solid var(--gold)}
+.opt{display:block;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer;background:#fff}
+.opt:has(input:checked){border-color:var(--pw);background:var(--pw-soft)}
+.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tb button{font:600 14.5px 'Plus Jakarta Sans',sans-serif;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);cursor:pointer}
+.tb .go{background:var(--pw);color:#fff;border-color:var(--pw)}
+.timer{font:800 20px 'Plus Jakarta Sans',sans-serif;color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.ok{color:#059669}.no{color:var(--red)}.note{font-size:13.5px;color:var(--mute)}
+
+/* Contact & Footer */
+.contact{background:linear-gradient(135deg,#1B1464,#0B1F5C);color:#fff}
+.contact h2{color:#fff}
+.contact a.num{display:inline-block;font:800 22px 'Plus Jakarta Sans',sans-serif;color:var(--gold);text-decoration:none;margin:4px 14px 4px 0}
+.cbox{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:22px}
+form{display:grid;gap:12px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font:inherit}
+.contact input,.contact select{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.contact select option{color:#111}
+.contact ::placeholder{color:#cbd5e1}
+footer{padding:24px 20px;text-align:center;font-size:14px;color:var(--mute);background:#fff;border-top:1px solid var(--line)}
+.wa{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#16A34A;color:#fff;border-radius:99px;padding:11px 18px;font-weight:700;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:15;font-size:14px}
+
+/* Login Modal */
+.lmod{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:40}
 .lmod[hidden]{display:none}
-.lbox{width:100%;max-width:390px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:22px;position:relative;box-shadow:0 16px 40px #0005}
-.lbox h3{margin:0 0 4px;font-size:21px;color:var(--navy)}
-.lbox input{color:var(--text);background:var(--soft);border:1.5px solid var(--line)}
-.lbox input::placeholder{color:var(--mute)}
-.lclose{position:absolute;top:12px;right:12px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer;line-height:1}
-.lerr{color:var(--red);font-size:14px;margin:0}
+.lbox{width:100%;max-width:400px;background:#fff;color:var(--text);border:1px solid var(--line);border-radius:20px;padding:26px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.22)}
+.lbox h3{margin:0 0 6px;font-size:22px;color:#111827}
+.lclose{position:absolute;top:14px;right:14px;border:0;background:var(--soft);border-radius:50%;width:32px;height:32px;color:var(--mute);font-size:20px;cursor:pointer;display:grid;place-items:center}
+.lerr{color:var(--red);font-size:14px;margin:0;font-weight:600}
 .pw{position:relative;display:flex;align-items:center}
 .pw input{padding-right:42px}
 .pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
-@media(max-width:760px){nav{display:none}.brand span{font-size:13px}.call{display:none}}
-.hero{background:var(--hero);color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:center}
-.hero h1{font-size:clamp(34px,6vw,64px);font-weight:800}
-.hero h1 em{font-style:normal;color:var(--gold)}
-.hero p{max-width:52ch;color:#d5dcf5;font-size:19px;margin:18px 0 26px}
-.btns{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-block;padding:13px 24px;border-radius:10px;font-weight:600;text-decoration:none}
-.b1{background:var(--gold);color:#1b1500}.b2{border:2px solid #ffffff66;color:#fff}
-.logo-big{justify-self:center;width:min(300px,70%);border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 12px 32px #0006}
-@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.logo-big{order:-1;width:170px;justify-self:start}}
-.stats{display:flex;flex-wrap:wrap;gap:0;background:var(--soft);border-bottom:1px solid var(--line)}
-.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-top:18px;padding-bottom:18px}
-.stats b{display:block;font:800 17px Sora,sans-serif;color:var(--navy)}
-.stats span{font-size:14px;color:var(--mute)}
-@media(max-width:640px){.stats .wrap{grid-template-columns:1fr 1fr}}
-section{padding:68px 0}
-h2{font-size:clamp(26px,4vw,38px);color:var(--navy);margin-bottom:10px}
-.lead{color:var(--mute);max-width:60ch;margin:0 0 30px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.card{background:var(--soft);border:1px solid var(--line);border-top:5px solid var(--c,var(--navy));border-radius:14px;padding:22px}
-.card h3{font-size:19px;margin-bottom:6px}
-.tag{display:inline-block;font-size:13px;font-weight:600;background:var(--bg);border:1px solid var(--line);padding:2px 10px;border-radius:99px;margin:0 6px 6px 0}
-.card ul{padding-left:18px;margin:10px 0 0;font-size:15.5px}
-.flag{--c:var(--red);grid-column:1/-1}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.tabs button{font:600 15px Hind,sans-serif;padding:10px 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
-.panel{background:var(--soft);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:24px}
-.panel h3{margin-bottom:12px}
-.panel ul{columns:2 240px;column-gap:30px;margin:0;padding-left:20px}
-.panel li{margin-bottom:4px;break-inside:avoid}
-.why{background:var(--soft)}
-.why .card{border-top-color:var(--gold)}
-.contact{background:var(--hero);color:#fff}
-.contact h2{color:#fff}
-.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:30px}
-@media(max-width:760px){.cgrid{grid-template-columns:1fr}}
-.contact a.num{display:block;font:800 26px Sora,sans-serif;color:var(--gold);text-decoration:none;margin:4px 0}
-form{display:grid;gap:12px}
-input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff44;background:#ffffff14;color:#fff;font:inherit}
-select option{color:#000}
-::placeholder{color:#c3cbe8}
-footer{padding:20px 0;text-align:center;font-size:14px;color:var(--mute)}
-.wa{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#25d366;color:#fff;border-radius:99px;padding:12px 18px;font-weight:600;text-decoration:none;box-shadow:0 4px 14px #0004}
-.note{font-size:14px;color:var(--mute);margin-top:18px}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;align-items:center}
-.chips button,.chips input{font:600 14px Hind,sans-serif;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--text)}
-.chips button{cursor:pointer}.chips button[aria-pressed=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
-.chips input{flex:1;min-width:150px;font-weight:400}
-dl{margin:10px 0;font-size:15px}dl div{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
-dt{flex:0 0 92px;color:var(--mute)}dd{margin:0;font-weight:600}
-.card .btn{margin-top:10px;padding:9px 18px;border:0;cursor:pointer;font:600 15px Hind,sans-serif}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:760px){.two{grid-template-columns:1fr}}
-.notice{padding:10px 0;border-bottom:1px solid var(--line)}.notice small{color:var(--mute)}
-.avatar{width:56px;height:56px;border-radius:50%;background:var(--navy);color:var(--bg);display:grid;place-items:center;font:800 18px Sora,sans-serif;margin-bottom:8px}
-.big{font:800 34px Sora,sans-serif;color:var(--red)}
-blockquote{margin:0;font-size:16px}
-.pal{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
-.pal button{width:38px;height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font-weight:600;cursor:pointer}
-.pal .a{background:#2e8b1f;color:#fff;border-color:#2e8b1f}.pal .r{background:#7a3fd1;color:#fff;border-color:#7a3fd1}.pal .cur{outline:3px solid var(--gold)}
-.opt{display:block;padding:12px;border:1.5px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer;background:var(--bg)}
-.opt:has(input:checked){border-color:var(--navy);background:var(--soft)}
-.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tb button{font:600 15px Hind,sans-serif;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
-.tb .go{background:var(--navy);color:var(--bg);border-color:var(--navy)}
-.timer{font:800 22px Sora,sans-serif;color:var(--red)}
-table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-.ok{color:#2e8b1f}.no{color:var(--red)}
 </style>
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute"><defs>
-<symbol id="logo" viewBox="0 0 200 200">
-<circle cx="100" cy="100" r="96" fill="#fff" stroke="#0b1f5c" stroke-width="5"/>
-<circle cx="100" cy="100" r="86" fill="none" stroke="#f2b01e" stroke-width="3"/>
-<path id="arcT" d="M28 100a72 72 0 0 1 144 0" fill="none"/>
-<path id="arcB" d="M20 104a80 80 0 0 0 160 0" fill="none"/>
-<text font-family="Sora,sans-serif" font-weight="800" font-size="15" fill="#0b1f5c" letter-spacing="1.5"><textPath href="#arcT" startOffset="50%" text-anchor="middle">GUIDANCE ACADEMY</textPath></text>
-<text font-family="Sora,sans-serif" font-weight="800" font-size="11" fill="#c8102e" letter-spacing="1"><textPath href="#arcB" startOffset="50%" text-anchor="middle" side="right">&amp; COMPUTER CENTER</textPath></text>
-<path d="M45 132c-14-22-12-48 6-66M155 132c14-22 12-48-6-66" fill="none" stroke="#f2b01e" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/>
-<rect x="70" y="86" width="60" height="40" rx="4" fill="#0b1f5c"/>
-<rect x="75" y="91" width="50" height="30" rx="2" fill="#2f7cf6"/>
-<rect x="94" y="126" width="12" height="7" fill="#0b1f5c"/><rect x="82" y="133" width="36" height="5" rx="2" fill="#0b1f5c"/>
-<path d="M100 52l42 16-42 16-42-16z" fill="#0b1f5c"/>
-<path d="M78 77v12c0 5 44 5 44 0V77l-22 8z" fill="#16328a"/>
-<path d="M140 69v22" stroke="#f2b01e" stroke-width="3"/><circle cx="140" cy="94" r="4" fill="#f2b01e"/>
-</symbol></defs></svg>
-
 <header><div class="wrap bar">
-<a class="brand" href="#top" aria-label="Guidance Academy home"><img src="/assets/logo.jpg" alt="Guidance Academy logo"><span>GUIDANCE ACADEMY<br>&amp; COMPUTER CENTER</span></a>
-<nav aria-label="Main"><a href="#courses">Courses</a><a href="#batches">Batches</a><a href="#faculty">Faculty</a><a href="#results">Results</a><a href="#portal">Test Practice</a><a href="#contact">Contact</a></nav>
-<div class="hact"><a class="call" href="tel:9934352753">Call now</a><button class="lbtn" type="button" onclick="openLogin()">Login</button></div>
+  <a class="brand" href="#top" aria-label="Guidance Academy home">
+    <img src="/assets/logo.jpg" alt="Guidance Academy logo">
+    <span>GUIDANCE ACADEMY<small>&amp; Computer Center, Saharsa</small></span>
+  </a>
+  <nav class="desk" aria-label="Main">
+    <a href="#courses">Courses</a>
+    <a href="#batches">Batches</a>
+    <a href="#syllabus">ADCA Syllabus</a>
+    <a href="#portal">MCQ Practice</a>
+    <a href="#results">Results</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <div class="hact">
+    <a class="call" href="tel:9934352753">📞 9934352753</a>
+    <button class="lbtn" type="button" onclick="openLogin()">Login / Register</button>
+    <button class="mbtn" type="button" aria-label="Open menu" onclick="document.getElementById('drawer').hidden=false">☰</button>
+  </div>
 </div></header>
 
+<div class="drawer" id="drawer" hidden onclick="if(event.target===this)this.hidden=true">
+  <div class="dbox">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <b>Menu</b>
+      <button class="lclose" style="position:static" type="button" onclick="document.getElementById('drawer').hidden=true">&times;</button>
+    </div>
+    <a href="#courses" onclick="drawer.hidden=true">Courses</a>
+    <a href="#batches" onclick="drawer.hidden=true">Upcoming Batches</a>
+    <a href="#syllabus" onclick="drawer.hidden=true">ADCA Syllabus</a>
+    <a href="#portal" onclick="drawer.hidden=true">MCQ Practice Test</a>
+    <a href="#results" onclick="drawer.hidden=true">Results</a>
+    <a href="#contact" onclick="drawer.hidden=true">Contact &amp; Enquiry</a>
+    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <button class="btn btn-pw" style="width:100%" type="button" onclick="drawer.hidden=true;openLogin()">Student / Teacher Login</button>
+    <a href="/admin" style="text-align:center;font-size:13.5px;color:var(--mute)">Admin Panel</a>
+  </div>
+</div>
+
 <main id="top">
-<div class="hero"><div class="wrap">
-<div>
-<h1>Learn today.<br><em>Lead tomorrow.</em></h1>
-<p>Computer courses with expert faculty and hands-on practical training in Saharsa, Bihar. Start with the ADCA diploma and build a career in computers.</p>
-<div class="btns"><a class="btn b1" href="#syllabus">See ADCA syllabus</a><a class="btn b2" href="#contact">Enroll now</a></div>
-</div>
-<img class="logo-big" src="/assets/logo.jpg" alt="Guidance Academy & Computer Center logo">
-</div></div>
+  <div class="hero"><div class="wrap">
+    <div>
+      <span class="pill-badge">🎓 ESTD 2025 · Saharsa, Bihar</span>
+      <h1>Practical Computer Learning.<br><em>Built for Your Career.</em></h1>
+      <p>Master ADCA, DCA, Tally with GST, and MS Office with 100% hands-on lab practice, daily attendance tracking, weekly MCQ tests, and topic-wise performance analysis.</p>
+      <div class="btns">
+        <a class="btn btn-pw" href="#courses">Explore Courses</a>
+        <button class="btn btn-out" type="button" onclick="openLogin()">Student / Teacher Login</button>
+      </div>
+    </div>
+    <div class="hero-card">
+      <img class="logo-big" src="/assets/logo.jpg" alt="Guidance Academy & Computer Center logo">
+      <h3>Guidance Academy Portal</h3>
+      <p class="note" style="margin:4px 0 0">Track everything in one place</p>
+      <div class="mini-grid">
+        <div class="mini">📅 Daily Attendance<span>Live % &amp; record log</span></div>
+        <div class="mini">🧪 Online MCQ Tests<span>Instant server grading</span></div>
+        <div class="mini">📊 Topic Analysis<span>Weak-area insights</span></div>
+        <div class="mini">🗂️ Student Records<span>Fees &amp; progress</span></div>
+      </div>
+    </div>
+  </div></div>
 
-<div class="stats"><div class="wrap">
-<div><b>Expert Faculty</b><span>Experienced teachers</span></div>
-<div><b>Practical Training</b><span>100% hands-on</span></div>
-<div><b>Certificate Course</b><span>On completion</span></div>
-<div><b>Better Career</b><span>Job-ready skills</span></div>
-</div></div>
+  <div class="stats"><div class="wrap">
+    <div class="stats-grid">
+      <div class="stat"><div class="sico">👨‍🏫</div><div><b>Expert Faculty</b><span>Step-by-step guidance</span></div></div>
+      <div class="stat"><div class="sico">💻</div><div><b>100% Practical</b><span>Dedicated computer lab</span></div></div>
+      <div class="stat"><div class="sico">📊</div><div><b>Smart Analysis</b><span>Topic-wise test report</span></div></div>
+      <div class="stat"><div class="sico">🏆</div><div><b>Verified Diploma</b><span>Job-ready certification</span></div></div>
+    </div>
+  </div></div>
 
-<section id="courses"><div class="wrap">
-<h2>Courses</h2>
-<p class="lead">Compare courses by mode, duration and fees, then enroll in one tap.</p>
-<div class="chips" id="cf"><input id="cs" type="search" placeholder="Search courses" aria-label="Search courses">
-<button aria-pressed="true" data-m="All">All</button><button aria-pressed="false" data-m="Offline">Classroom</button><button aria-pressed="false" data-m="Practical">Lab Practical</button></div>
-<div class="grid" id="cg"></div>
-<p class="note">Fees, timings and faculty shown are sample values. Replace them with your real details.</p>
-</div></section>
-<section id="batches" class="why"><div class="wrap two">
-<div><h2>Upcoming batches</h2><div id="bl"></div></div>
-<div><h2>Notices</h2><div id="nl"></div></div>
-</div></section>
-<section id="syllabus" class="why"><div class="wrap">
-<h2>ADCA syllabus</h2>
-<p class="lead">Choose a module to see its topics.</p>
-<div class="tabs" role="tablist" id="tabs"></div>
-<div class="panel" id="panel" role="tabpanel" aria-live="polite"></div>
-</div></section>
+  <section id="courses"><div class="wrap">
+    <div class="sec-h">
+      <div><h2>Popular Batches &amp; Courses</h2><p class="lead">Compare courses by duration, timings, and fees, then enquire in one click.</p></div>
+    </div>
+    <div class="chips" id="cf">
+      <input id="cs" type="search" placeholder="Search courses (e.g. ADCA, Tally, DCA)" aria-label="Search courses">
+      <button aria-pressed="true" data-m="All">All</button>
+      <button aria-pressed="false" data-m="Offline">Classroom</button>
+      <button aria-pressed="false" data-m="Practical">Lab Practical</button>
+    </div>
+    <div class="grid" id="cg"></div>
+  </div></section>
 
-<section id="about"><div class="wrap two">
-<div><h2>About us</h2>
-<p>Guidance Academy & Computer Center in Saharsa teaches practical computer skills to students, job seekers and small business staff.</p>
-<p><b>Mission:</b> make quality computer education affordable and easy to follow.<br><b>Vision:</b> every learner in our region confident with technology.</p>
-<p><b>Infrastructure:</b> computer lab, projector-based classes and a learning library. <span class="note">(Edit with your real details.)</span></p></div>
-<div id="faculty"><h2>Faculty</h2><div class="grid" id="fg"></div></div>
-</div></section>
-<section id="results" class="why"><div class="wrap">
-<h2>Results and student voices</h2>
-<div class="grid" id="rg" style="margin-bottom:18px"></div>
-<div class="grid" id="tg"></div>
-<p class="note">Results and testimonials are sample placeholders until you add real ones.</p>
-</div></section>
-<section id="portal"><div class="wrap">
-<h2>Student portal &amp; test practice</h2>
-<p class="lead">Students can track daily attendance, take online MCQ tests, and view topic-wise performance analysis. Try the quick practice test below or log in to your portal.</p>
-<div class="btns" style="margin-bottom:20px"><a class="btn b1" href="/student">Open Student Portal</a><a class="btn" style="background:var(--navy);color:#fff" href="/teacher">Teacher Panel</a></div>
-<div class="panel" id="test" style="--c:var(--red)"></div>
-</div></section>
-<section id="why"><div class="wrap">
-<h2>Why Guidance Academy</h2>
-<div class="grid">
-<div class="card" style="--c:var(--gold)"><h3>Expert faculty</h3><p>Learn from teachers who explain each topic step by step.</p></div>
-<div class="card" style="--c:var(--gold)"><h3>Practical training</h3><p>Every concept is practised on a computer, not just read.</p></div>
-<div class="card" style="--c:var(--gold)"><h3>Certificate</h3><p>Get a course certificate after you complete your diploma.</p></div>
-<div class="card" style="--c:var(--gold)"><h3>Better career</h3><p>Build skills for office jobs, online forms and further study.</p></div>
-</div></div></section>
+  <section id="batches" class="alt"><div class="wrap two">
+    <div><h2 style="margin-bottom:14px">Upcoming Batches</h2><div id="bl"></div></div>
+    <div><h2 style="margin-bottom:14px">Latest Notices</h2><div id="nl"></div></div>
+  </div></section>
 
-<section id="contact" class="contact"><div class="wrap cgrid">
-<div>
-<h2>Visit or call us</h2>
-<p>Radha Krishna Building, Ward No- 42,<br>Saharsa, 852201 (Bihar)</p>
-<a class="num" href="tel:9934352753">9934352753</a>
-<a class="num" href="tel:7004221713">7004221713</a>
-<a class="num" href="tel:9934464302">9934464302</a>
-</div>
-<form id="f">
-<h3>Admission enquiry</h3>
-<input id="n" placeholder="Your name" required aria-label="Your name">
-<input id="p" type="tel" placeholder="Phone number" required aria-label="Phone number">
-<select id="c" aria-label="Course"><option>ADCA</option><option>DCA</option><option>Basic Computer</option><option>MS Office</option><option>Tally with GST</option><option>Typing</option></select>
-<button class="btn b1" type="submit" style="border:0;cursor:pointer;font:inherit;font-weight:600">Send on WhatsApp</button>
-</form>
-</div></section>
+  <section id="syllabus"><div class="wrap">
+    <div class="sec-h"><div><h2>ADCA Syllabus</h2><p class="lead">Select a module to explore topics covered in the 12-month ADCA diploma.</p></div></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="panel" id="panel" role="tabpanel" aria-live="polite"></div>
+  </div></section>
+
+  <section id="portal" class="alt"><div class="wrap">
+    <div class="sec-h">
+      <div><h2>Online MCQ Practice Test</h2><p class="lead">Try a quick Computer Basics mock test right here, or log in for your assigned batch tests &amp; full analysis.</p></div>
+      <button class="btn btn-pw" type="button" onclick="openLogin()">Login to Portal →</button>
+    </div>
+    <div class="panel" id="test"></div>
+  </div></section>
+
+  <section id="results"><div class="wrap">
+    <div class="sec-h"><div><h2>Results &amp; Student Voices</h2><p class="lead">Consistent practical training and weekly assessment drive real results.</p></div></div>
+    <div class="grid" id="rg" style="margin-bottom:18px"></div>
+    <div class="grid" id="tg"></div>
+  </div></section>
+
+  <section id="about" class="alt"><div class="wrap two">
+    <div class="card">
+      <span class="badge">ABOUT INSTITUTE</span>
+      <h3>Guidance Academy &amp; Computer Center</h3>
+      <p style="color:var(--mute)">Teaching practical computer skills to students, job seekers, and office staff in Saharsa, Bihar.</p>
+      <p><b>Mission:</b> Quality computer education that is affordable and easy to master.<br><b>Lab Facility:</b> Modern computers, projector classes, and structured MCQ test practice.</p>
+    </div>
+    <div id="faculty">
+      <h3 style="margin-bottom:12px">Our Faculty</h3>
+      <div class="grid" id="fg"></div>
+    </div>
+  </div></section>
+
+  <section id="contact" class="contact"><div class="wrap two" style="align-items:center">
+    <div>
+      <h2>Visit or Call Us</h2>
+      <p style="color:#E2E8F0;font-size:17px">Radha Krishna Building, Ward No- 42,<br>Saharsa, 852201 (Bihar)</p>
+      <div style="margin:16px 0">
+        <a class="num" href="tel:9934352753">9934352753</a>
+        <a class="num" href="tel:7004221713">7004221713</a>
+        <a class="num" href="tel:9934464302">9934464302</a>
+      </div>
+    </div>
+    <div class="cbox">
+      <form id="f">
+        <h3 style="color:#fff">Admission Enquiry</h3>
+        <input id="n" placeholder="Your full name" required aria-label="Your name">
+        <input id="p" type="tel" placeholder="Mobile number" required aria-label="Phone number">
+        <select id="c" aria-label="Course"><option>ADCA</option><option>ADCA &amp; COACHING</option><option>DCA</option><option>MS Office</option><option>Tally with GST</option><option>Typing</option></select>
+        <button class="btn" style="background:var(--gold);color:#111" type="submit">Send on WhatsApp</button>
+      </form>
+    </div>
+  </div></section>
 </main>
 
 <footer>&copy; 2026 Guidance Academy &amp; Computer Center, Saharsa · <a href="/student">Student Portal</a> · <a href="/teacher">Teacher Panel</a> · <a href="/admin">Admin</a></footer>
@@ -224,29 +297,28 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
 <div class="lmod" id="lmod" hidden onclick="if(event.target===this)closeLogin()">
   <div class="lbox" role="dialog" aria-modal="true" aria-labelledby="ltitle">
     <button class="lclose" type="button" aria-label="Close login" onclick="closeLogin()">&times;</button>
+    <span class="badge">PORTAL ACCESS</span>
     <h3 id="ltitle">Student &amp; Teacher Login</h3>
     <p class="note" style="margin:0 0 14px">Enter Student Reg. No. (e.g. <b>GACC401</b>) or Teacher Code (e.g. <b>GAT101</b>).</p>
     <form id="lform">
       <input name="login_id" id="lid" placeholder="Reg. No. or Teacher Code" required autocomplete="username">
       <div class="pw"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><button type="button" aria-label="Show password" onclick="tpw(this)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <p class="lerr" id="lerr" hidden></p>
-      <button class="btn b1" type="submit" id="lsub" style="border:0;cursor:pointer;font:inherit;font-weight:600">Log in</button>
+      <button class="btn btn-pw" type="submit" id="lsub" style="width:100%">Log in</button>
     </form>
   </div>
 </div>
 
 <script>
 const M=[
-["Computer Fundamentals","#e0457b",["Introduction to Computer","What is a Computer?","Full Form of COMPUTER","Characteristics and Advantages","History of Computer Development","Generations of Computers","Types: by Size, Purpose, Data Processing","Components of a Computer System"]],
-["Computer Hardware","#2e8b1f",["Input: Keyboard, Mouse, Scanner","Output: Monitor, Printer, Speaker, Headphone","Processing: CPU, Processor, Motherboard","Memory and Storage: HDD, Floppy, CD, DVD, Pen Drive","Power: UPS, SMPS","Expansion Card"]],
-["Computer Software","#f07b12",["What is Software?","What is Hardware?","Difference between Hardware and Software"]],
-["Operating System","#1f6fd1",["Introduction to Operating System","UNIX","Linux","Solaris","MS-DOS","Microsoft Windows","Windows 95, 98, XP","Windows Vista","Windows 7"]],
-["Windows Environment","#7a3fd1",["Desktop Screen and Background","Icons, Taskbar, Start Menu","Notification Area, All Programs","Recycle Bin, My Computer","Internet Explorer, Sticky Notes","Sound Recorder, Math Input Panel","Snipping Tool, Windows Media Player","On-Screen Keyboard, Magnifier, Narrator","Disk Cleanup, System Information","Windows Update, Shortcut Keys"]]];
+["Computer Fundamentals",["Introduction to Computer","What is a Computer?","Full Form of COMPUTER","Characteristics and Advantages","History of Computer Development","Generations of Computers","Types: by Size, Purpose, Data Processing","Components of a Computer System"]],
+["Computer Hardware",["Input: Keyboard, Mouse, Scanner","Output: Monitor, Printer, Speaker, Headphone","Processing: CPU, Processor, Motherboard","Memory and Storage: HDD, SSD, CD, DVD, Pen Drive","Power: UPS, SMPS","Expansion Card"]],
+["Computer Software",["What is Software?","System Software vs Application Software","Difference between Hardware and Software"]],
+["Operating System",["Introduction to Operating System","UNIX","Linux","MS-DOS","Microsoft Windows (7, 10, 11)"]],
+["Windows Environment",["Desktop Screen and Background","Icons, Taskbar, Start Menu","File Explorer & Control Panel","Recycle Bin & Storage","Paint, Notepad, WordPad, Snipping Tool","Disk Cleanup, System Information","Shortcut Keys"]]];
 const tabs=document.getElementById('tabs'),panel=document.getElementById('panel');
 function show(i){[...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',i===j));
-const[m,c,l]=M[i];panel.style.setProperty('--c',c);
-panel.innerHTML='<h3>Module '+(i+1)+': '+m+'</h3><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
-tabs.style.setProperty('--c',c);[...tabs.children].forEach(b=>b.style.setProperty('--c',c))}
+const[m,l]=M[i];panel.innerHTML='<h3>Module '+(i+1)+': '+m+'</h3><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>';}
 M.forEach((m,i)=>{const b=document.createElement('button');b.role='tab';b.textContent='Module '+(i+1)+': '+m[0];b.onclick=()=>show(i);tabs.appendChild(b)});
 show(0);
 document.getElementById('f').onsubmit=e=>{e.preventDefault();
@@ -256,26 +328,26 @@ window.open('https://wa.me/919934352753?text='+t,'_blank')};
 
 <script>
 const DEFAULT_C=[
-{n:"ADCA",t:"Computer jobs and diploma",d:"12 months",s:"Fundamentals, Hardware, Software, OS, Windows",b:"8-10 AM / 4-6 PM",m:"Offline",f:"₹8,000",fa:"Computer faculty"},
-{n:"DCA",t:"Office and basic jobs",d:"6 months",s:"Basics, MS Office, Internet",b:"10 AM-12 PM",m:"Offline",f:"₹4,500",fa:"Computer faculty"},
-{n:"Tally with GST",t:"Accounts jobs",d:"3 months",s:"Vouchers, Reports, GST",b:"2-4 PM",m:"Offline",f:"₹3,500",fa:"Accounts faculty"},
-{n:"MS Office",t:"Skill upgrade",d:"2 months",s:"Word, Excel, PowerPoint",b:"Evening 4-6 PM",m:"Practical",f:"₹2,000",fa:"Computer faculty"},
-{n:"Typing (Hindi + English)",t:"Typing tests",d:"2 months",s:"Speed, Accuracy",b:"Flexible",m:"Practical",f:"₹1,500",fa:"Typing instructor"}];
-let C=[...DEFAULT_C];
-let mode="All";
+{n:"ADCA",t:"Computer jobs and diploma",d:"12 months",s:"Fundamentals, Hardware, Software, OS, Windows, MS Office, Tally",b:"8-10 AM / 4-6 PM",m:"Offline",f:"₹8,000"},
+{n:"DCA",t:"Office and basic jobs",d:"6 months",s:"Basics, MS Office, Internet",b:"10 AM-12 PM",m:"Offline",f:"₹4,500"},
+{n:"Tally with GST",t:"Accounts jobs",d:"3 months",s:"Vouchers, Reports, GST",b:"2-4 PM",m:"Offline",f:"₹3,500"},
+{n:"MS Office",t:"Skill upgrade",d:"2 months",s:"Word, Excel, PowerPoint",b:"Evening 4-6 PM",m:"Practical",f:"₹2,000"},
+{n:"Typing (Hindi + English)",t:"Typing tests",d:"2 months",s:"Speed, Accuracy",b:"Flexible",m:"Practical",f:"₹1,500"}];
+let C=[...DEFAULT_C], mode="All";
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function rc(){const q=cs.value.toLowerCase();cg.innerHTML=C.filter(c=>(mode=="All"||c.m==mode)&&c.n.toLowerCase().includes(q)).map(c=>`<article class="card" style="--c:var(--${c.n=="ADCA"?"red":"navy"})"><h3>${esc(c.n)}</h3><span class="tag">${esc(c.m||"Offline")}</span>
-<dl><div><dt>Target</dt><dd>${esc(c.t)}</dd></div><div><dt>Duration</dt><dd>${esc(c.d)}</dd></div><div><dt>Subjects</dt><dd>${esc(c.s)}</dd></div><div><dt>Timings</dt><dd>${esc(c.b)}</dd></div><div><dt>Fees</dt><dd>${esc(c.f)}</dd></div></dl>
-${c.n=="ADCA"?'<a href="#syllabus">Syllabus</a><br>':''}<button class="btn b1" onclick="en('${esc(c.n)}')">Enroll</button></article>`).join("")||"<p>No course found.</p>"}
+function rc(){const q=cs.value.toLowerCase();cg.innerHTML=C.filter(c=>(mode=="All"||c.m==mode)&&c.n.toLowerCase().includes(q)).map(c=>`<article class="card"><span class="badge ${c.n==="ADCA"?"hot":""}">${esc(c.m||"Offline")}</span><h3>${esc(c.n)}</h3>
+<dl><div><dt>Target</dt><dd>${esc(c.t)}</dd></div><div><dt>Duration</dt><dd>${esc(c.d)}</dd></div><div><dt>Timings</dt><dd>${esc(c.b)}</dd></div><div><dt>Subjects</dt><dd>${esc(c.s)}</dd></div></dl>
+<div class="price">${esc(c.f)}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-pw" style="padding:9px 16px;font-size:14px" onclick="en('${esc(c.n)}')">Enroll Now</button>${c.n=="ADCA"?'<a class="btn btn-out" style="padding:9px 14px;font-size:14px" href="#syllabus">Syllabus</a>':''}</div></article>`).join("")||"<p>No course found.</p>"}
 function en(n){[...c.options].forEach(o=>{if(n.startsWith(o.text.split(" ")[0]))c.value=o.text});location.hash="#contact"}
 cs.oninput=rc;cf.querySelectorAll("button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;cf.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));rc()});rc();
 bl.innerHTML=[["ADCA Morning","8:00 AM","Seats: 12"],["ADCA Evening","4:00 PM","Seats: 8"],["Tally with GST","2:00 PM","Seats: 15"]].map(x=>`<div class="notice"><b>${x[0]}</b><br><small>Batch ${x[1]} · ${x[2]}</small></div>`).join("");
 nl.innerHTML=[["Admissions open for new batches","Latest"],["Weekly MCQ test every Saturday, 10 AM","Latest"]].map(x=>`<div class="notice">${x[0]}<br><small>${x[1]}</small></div>`).join("");
 fetch("/api/courses").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){C=rows.map(r=>({n:r.name,t:r.target||"-",d:r.duration||"-",s:r.subjects||"-",b:r.timings||"-",m:r.mode||"Offline",f:"₹"+(r.fees||0)}));rc()}}).catch(()=>{});
 fetch("/api/notices").then(r=>r.ok?r.json():[]).then(rows=>{if(Array.isArray(rows)&&rows.length){nl.innerHTML=rows.map(n=>`<div class="notice">${esc(n.title)}<br><small>${new Date(n.created_at).toLocaleDateString()}</small></div>`).join("")}}).catch(()=>{});
-fg.innerHTML=["Faculty Name 1|ADCA, OS","Faculty Name 2|Tally, GST","Faculty Name 3|MS Office"].map(x=>{const[a,b]=x.split("|");return`<div class="card"><div class="avatar">${a.slice(-1)}</div><b>${a}</b><br><small>${b}</small></div>`}).join("");
-rg.innerHTML=[["500+","Students trained"],["95%","Pass in final exam"],["120+","Placed in jobs"]].map(x=>`<div class="card" style="--c:var(--gold)"><div class="big">${x[0]}</div>${x[1]}</div>`).join("");
-tg.innerHTML=[["Very practical classes. I learned Excel and Tally in two months.","Student A, DCA"],["Teachers explain slowly and clear every doubt.","Student B, ADCA"]].map(x=>`<div class="card"><blockquote>“${x[0]}”</blockquote><p><b>${x[1]}</b></p></div>`).join("");
+fg.innerHTML=["Faculty 1|ADCA & Computer","Faculty 2|Tally & Coaching"].map(x=>{const[a,b]=x.split("|");return`<div class="card"><div class="avatar">${a.slice(-1)}</div><b>${a}</b><br><small style="color:var(--mute)">${b}</small></div>`}).join("");
+rg.innerHTML=[["500+","Students trained"],["95%","Exam success rate"],["120+","Job placements"]].map(x=>`<div class="card"><div class="big">${x[0]}</div><b>${x[1]}</b></div>`).join("");
+tg.innerHTML=[["Very practical classes. I learned Excel and Tally in two months.","Student A, DCA"],["Weekly MCQ tests and attendance tracking keep everyone regular.","Student B, ADCA"]].map(x=>`<div class="card"><p style="margin:0 0 8px">“${x[0]}”</p><b style="color:var(--pw)">${x[1]}</b></div>`).join("");
 
 const Q=[
 {q:"What is the full form of COMPUTER?",o:["Commonly Operated Machine Particularly Used for Trade, Education and Research","Central Output Machine for Trade","Common Online Memory Unit","None of these"],a:0,t:"Fundamentals",e:"COMPUTER is commonly expanded as Commonly Operated Machine Particularly Used for Trade, Education and Research."},
@@ -285,22 +357,22 @@ const Q=[
 {q:"UPS stands for?",o:["Universal Power System","Uninterruptible Power Supply","Unit Power Source","Under Power Switch"],a:1,t:"Hardware",e:"A UPS gives backup power during outages."},
 {q:"Which Windows tool stores deleted files temporarily?",o:["Taskbar","Recycle Bin","Narrator","Snipping Tool"],a:1,t:"Windows",e:"Deleted files go to the Recycle Bin first."}];
 let S,iv;
-function intro(){clearInterval(iv);test.innerHTML=`<h3>Online test: Computer Basics</h3><p>${Q.length} MCQs · 5 minutes · +4 for correct, −1 for wrong. The test submits itself when time ends.</p><div class="tb"><button class="go" onclick="start()">Start test</button></div>`}
+function intro(){clearInterval(iv);test.innerHTML=`<h3>Quick Sample Test: Computer Basics</h3><p class="note">${Q.length} MCQs · 5 minutes · +4 for correct, −1 for wrong.</p><div class="tb"><button class="go" onclick="start()">Start Sample Test</button></div>`}
 function start(){S={i:0,a:Q.map(_=>null),r:Q.map(_=>0),tm:Q.map(_=>0),left:300,l:Date.now()};iv=setInterval(()=>{S.left--;if(S.left<=0)fin();else tt()},1000);dr()}
 function tt(){const e=document.getElementById("tm");if(e)e.textContent=Math.floor(S.left/60)+":"+String(S.left%60).padStart(2,"0")}
 function go(j){S.tm[S.i]+=(Date.now()-S.l)/1000;S.l=Date.now();S.i=j;dr()}
-function dr(){const q=Q[S.i];test.innerHTML=`<div style="display:flex;justify-content:space-between"><b>Question ${S.i+1} of ${Q.length}</b><span class="timer" id="tm"></span></div>
-<h3 style="margin:12px 0;font-size:19px">${q.q}</h3>${q.o.map((o,k)=>`<label class="opt"><input type="radio" name="o" ${S.a[S.i]===k?"checked":""} onchange="S.a[S.i]=${k};pl()"> ${o}</label>`).join("")}
+function dr(){const q=Q[S.i];test.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Question ${S.i+1} of ${Q.length}</b><span class="timer" id="tm"></span></div>
+<h3 style="margin:12px 0;font-size:18px">${q.q}</h3>${q.o.map((o,k)=>`<label class="opt"><input style="width:auto;margin-right:8px" type="radio" name="o" ${S.a[S.i]===k?"checked":""} onchange="S.a[S.i]=${k};pl()"> ${o}</label>`).join("")}
 <div class="tb"><button ${S.i?"":"disabled"} onclick="go(S.i-1)">Previous</button><button onclick="S.r[S.i]^=1;pl()">${S.r[S.i]?"Unmark review":"Mark for review"}</button><button onclick="S.a[S.i]=null;dr()">Clear</button>
 ${S.i<Q.length-1?'<button class="go" onclick="go(S.i+1)">Next</button>':'<button class="go" onclick="if(confirm(\'Submit test?\'))fin()">Submit</button>'}</div><div class="pal" id="pal"></div>`;tt();pl()}
-function pl(){document.getElementById("pal").innerHTML=Q.map((_,k)=>`<button class="${S.r[k]?"r":S.a[k]!==null?"a":""} ${k==S.i?"cur":""}" onclick="go(${k})" aria-label="Question ${k+1}">${k+1}</button>`).join("")+'<small style="align-self:center">Green answered · Purple review</small>'}
+function pl(){document.getElementById("pal").innerHTML=Q.map((_,k)=>`<button class="${S.r[k]?"r":S.a[k]!==null?"a":""} ${k==S.i?"cur":""}" onclick="go(${k})" aria-label="Question ${k+1}">${k+1}</button>`).join("")+'<small style="align-self:center;color:var(--mute)">Green answered · Purple review</small>'}
 function fin(){clearInterval(iv);S.tm[S.i]+=(Date.now()-S.l)/1000;let ok=0,bad=0,sk=0,T={};
 Q.forEach((q,k)=>{T[q.t]=T[q.t]||[0,0];T[q.t][1]++;if(S.a[k]===null)sk++;else if(S.a[k]===q.a){ok++;T[q.t][0]++}else bad++});
 const att=ok+bad,sc=ok*4-bad,tot=S.tm.reduce((a,b)=>a+b,0);
 test.innerHTML=`<h3>Result</h3><p><span class="big">${sc}</span> / ${Q.length*4} marks</p>
-<p><b class="ok">${ok} correct</b> · <b class="no">${bad} wrong</b> · ${sk} skipped · Accuracy <b>${att?Math.round(ok/att*100):0}%</b> · Avg ${att?Math.round(tot/Q.length):0}s per question</p>
+<p><b class="ok">${ok} correct</b> · <b class="no">${bad} wrong</b> · ${sk} skipped · Accuracy <b>${att?Math.round(ok/att*100):0}%</b> · Avg ${att?Math.round(tot/Q.length):0}s/q</p>
 <table><tr><th>Topic</th><th>Score</th></tr>${Object.entries(T).map(([t,v])=>`<tr><td>${t}</td><td>${v[0]}/${v[1]}</td></tr>`).join("")}</table>
-<h3 style="margin:18px 0 6px;font-size:18px">Solutions</h3>${Q.map((q,k)=>`<p><b>${k+1}. ${q.q}</b><br>Your answer: ${S.a[k]===null?"Not attempted":q.o[S.a[k]]}<br><span class="ok">Correct: ${q.o[q.a]}</span><br><small>${q.e} (${Math.round(S.tm[k])}s)</small></p>`).join("")}
+<h3 style="margin:18px 0 6px;font-size:17px">Solutions</h3>${Q.map((q,k)=>`<p><b>${k+1}. ${q.q}</b><br>Your answer: ${S.a[k]===null?"Not attempted":q.o[S.a[k]]}<br><span class="ok">Correct: ${q.o[q.a]}</span><br><small style="color:var(--mute)">${q.e} (${Math.round(S.tm[k])}s)</small></p>`).join("")}
 <div class="tb"><button class="go" onclick="intro()">Retake test</button></div>`}
 intro();
 

@@ -1,29 +1,55 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Teacher Panel - Guidance Academy</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teacher Panel - Guidance Academy</title>
 <link rel="icon" href="/assets/logo.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet"><style>
-:root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--ok:#2e8b1f;--ac:#0b1f5c;--onac:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}}
-:root[data-theme="dark"]{--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}
-*,*::before,*::after{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--text);font:16px/1.5 Hind,system-ui,sans-serif}
-h1,h2,h3{font-family:Sora,sans-serif;margin:0 0 8px;line-height:1.2}h2{font-size:21px;color:var(--ac);margin-top:6px}h3{font-size:16px}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"><style>
+:root{
+  --pw:#5A4BDA;--pw-d:#4335B8;--pw-soft:#F1EFFF;--red:#D92D20;--gold:#F2B01E;--ok:#12B76A;
+  --bg:#F8FAFC;--card:#FFFFFF;--text:#1B2124;--mute:#5A6475;--line:#E4E7EC;--shadow:0 4px 18px rgba(15,23,42,.05);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
+h1,h2,h3{margin:0 0 8px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;color:#111827}h3{font-size:16px;color:#111827}
+a{color:var(--pw);text-decoration:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
-header b{font:800 15px Sora,sans-serif;color:var(--ac)}
-.tabs{display:flex;overflow-x:auto;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:calc(53px + env(safe-area-inset-top,0px));background:var(--bg);z-index:4}
-.tabs button{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:7px 14px;font:600 14px Hind,sans-serif;cursor:pointer}
-.tabs button[aria-current=true]{background:var(--ac);color:var(--onac);border-color:var(--ac)}
-main{max-width:1020px;margin:0 auto;padding:16px 16px 60px}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
-.c{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.g .c{margin:0}
-.big{font:800 26px Sora,sans-serif;color:var(--ac)}small,.m{color:var(--mute);font-size:14px}
-.b,.o{border-radius:10px;padding:8px 14px;font:600 14px Hind,sans-serif;cursor:pointer;display:inline-block}.b{background:var(--ac);color:var(--onac);border:0}.o{background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.o.d{color:var(--red)}
-input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;margin:3px 0 10px}
-label{font-size:14px;color:var(--mute);display:block}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
-.sc{overflow-x:auto;margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:480px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
-.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-.login{max-width:380px;margin:12vh auto;padding:0 16px}.ok{color:var(--ok)}.no{color:var(--red)}.err{color:var(--red);font-size:14px}
-.rowbtn{display:flex;gap:6px;flex-wrap:wrap}
+
+.shell{display:flex;min-height:100vh}
+.side{width:248px;background:#fff;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;flex:none}
+.sbrand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:8px;text-decoration:none;color:var(--text)}
+.sbrand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.sbrand b{font-size:14.5px;display:block;line-height:1.2}.sbrand small{font-size:11.5px;color:var(--mute)}
+.snav{display:flex;flex-direction:column;gap:4px;flex:1}
+.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:11px 12px;border-radius:10px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left}
+.snav button:hover{background:var(--bg)}
+.snav button[aria-current=true]{background:var(--pw-soft);color:var(--pw);font-weight:700}
+.sfoot{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.work{flex:1;min-width:0;display:flex;flex-direction:column}
+header.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+header.top .mbrand{display:none;align-items:center;gap:8px;font-weight:800;font-size:14.5px}
+header.top .mbrand img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
+.tabs{display:none;overflow-x:auto;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:53px;z-index:9}
+.tabs button{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--text);border-radius:99px;padding:7px 14px;font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.tabs button[aria-current=true]{background:var(--pw);color:#fff;border-color:var(--pw)}
+main{max-width:1060px;width:100%;margin:0 auto;padding:22px 22px 60px}
+@media(max-width:899px){.side{display:none}header.top{padding:10px 14px}header.top .mbrand{display:flex}header.top .dtitle{display:none}.tabs{display:flex}main{padding:16px 14px 50px}}
+
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:18px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}.g .c{margin:0}
+.big{font:800 26px 'Plus Jakarta Sans',sans-serif;color:var(--pw)}small,.m{color:var(--mute);font-size:13.5px}
+.b,.o{border-radius:10px;padding:9px 15px;font:700 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.b{background:var(--pw);color:#fff;border:0}.b:hover{background:var(--pw-d)}
+.o{background:#fff;color:var(--text);border:1.5px solid var(--line)}.o:hover{border-color:var(--pw);color:var(--pw)}.o.d{color:var(--red)}.o.d:hover{border-color:var(--red)}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font:inherit;margin:3px 0 10px}
+input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
+label{font-size:13.5px;color:var(--mute);display:block;font-weight:600}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 12px}
+.sc{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:500px}td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12px;text-transform:uppercase;background:#F8FAFC}
+tr:last-child td{border-bottom:0}
+.bar{height:9px;background:#EEF2F6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.ok{color:#059669}.no{color:var(--red)}.err{color:var(--red);font-size:14px;font-weight:600}
+.rowbtn{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.authwrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#F4F2FF 0%,#FFFFFF 60%,#FFF9EC 100%)}
+.login{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
 .pw{position:relative;margin:3px 0 10px}.pw input{margin:0;padding-right:42px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
 </style>
 </head><body><div id="app"></div><script>
@@ -33,6 +59,7 @@ const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke=
 const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
 function tpw(b){const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-label',s?'Hide password':'Show password');b.innerHTML=s?EYE_C:EYE_O;}
+
 let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
 let courses=[], analysis=null, attData={date:new Date().toISOString().slice(0,10), courseId:"", students:[], summary:[]};
 let tests=[], testAttempts=null, draft=[];
@@ -105,30 +132,52 @@ async function loadTab(){
 async function switchTab(i){
   tab=i; testAttempts=null; studentDetail=null;
   try{ await loadTab(); }catch(e){ alert(e.message); }
-  render();
+  render(); scrollTo(0,0);
 }
 
 const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
 const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
+const ICONS=["🏠","📅","🧪","📊","🗂️","💬"];
 
 function render(){
   if(!token || !user){
-    $("#app").innerHTML=`<div class="login">
-      <h1>Teacher Panel</h1>
-      <p class="m">Attendance, Tests, Analysis &amp; Student Records</p>
+    $("#app").innerHTML=`<div class="authwrap"><div class="login">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+        <img src="/assets/logo.jpg" alt="Logo" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);object-fit:cover">
+        <div><h1 style="font-size:20px;margin:0">Teacher Panel</h1><small>Attendance, Tests, Analysis &amp; Records</small></div>
+      </div>
       ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
       <form onsubmit="doLogin(event)">
         <label>Teacher Code<input name="teacher_code" placeholder="e.g. GAT101" required></label>
         <label>Password${pw('name="password" required')}</label>
-        <button class="b" style="width:100%">Log in</button>
+        <button class="b" style="width:100%;margin-top:6px">Log in</button>
       </form>
-      <p class="m" style="margin-top:14px"><a href="/">← Back to website</a></p>
-    </div>`;
+      <p class="m" style="margin-top:16px;text-align:center"><a href="/">← Back to website</a></p>
+    </div></div>`;
     return;
   }
-  $("#app").innerHTML=`<header><b>Teacher Panel</b><span><small>${esc(user.name)}${user.teacher_code?" · "+esc(user.teacher_code):""}</small> <button class="o" onclick="logout()">Log out</button></span></header>
-  <div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})">${v[0]}</button>`).join("")}</div>
-  <main>${V[tab][1]()}</main>`;
+  $("#app").innerHTML=`<div class="shell">
+    <aside class="side">
+      <a class="sbrand" href="/"><img src="/assets/logo.jpg" alt="Logo"><div><b>Guidance Academy</b><small>Teacher Panel</small></div></a>
+      <div class="snav">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})"><span>${ICONS[i]}</span>${v[0]}</button>`).join("")}</div>
+      <div class="sfoot">
+        <div style="font-size:13px"><b>${esc(user.name)}</b><br><small>${esc(user.teacher_code||"Faculty")}</small></div>
+        <button class="o" style="width:100%" onclick="logout()">Log out</button>
+      </div>
+    </aside>
+    <div class="work">
+      <header class="top">
+        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><span>Teacher Panel</span></div>
+        <div class="dtitle"><b>${ICONS[tab]} ${V[tab][0]}</b></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.teacher_code||user.name)}</small>
+          <button class="o" style="padding:6px 12px;font-size:13px" onclick="logout()">Log out</button>
+        </div>
+      </header>
+      <div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})">${v[0]}</button>`).join("")}</div>
+      <main>${V[tab][1]()}</main>
+    </div>
+  </div>`;
 }
 
 const V=[
@@ -157,7 +206,7 @@ const V=[
           ${courses.map(c=>`<option value="${c.id}" ${attData.courseId==c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
         </select></label>
       </div>
-      <div class="rowbtn" style="margin-bottom:10px">
+      <div class="rowbtn" style="margin-bottom:12px">
         <button class="o" type="button" onclick="markAll('present')">Mark All Present</button>
         <button class="o" type="button" onclick="markAll('absent')">Mark All Absent</button>
       </div>
@@ -257,7 +306,7 @@ const V=[
     }
     return `<h2>Student Records</h2>
     <div class="rowbtn" style="margin-bottom:12px">
-      <input style="max-width:320px;margin:0" placeholder="Search name, reg no (GACC401), or email" value="${esc(studentSearch)}" oninput="studentSearch=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
+      <input style="max-width:340px;margin:0" placeholder="Search name, reg no (GACC401), or email" value="${esc(studentSearch)}" oninput="studentSearch=this.value" onkeydown="if(event.key==='Enter')loadTab().then(render)">
       <button class="b" onclick="loadTab().then(render)">Search</button>
     </div>
     ${tbl(["Reg. No","Name","Course","Attendance","Avg Score","Action"], students.map(s=>[

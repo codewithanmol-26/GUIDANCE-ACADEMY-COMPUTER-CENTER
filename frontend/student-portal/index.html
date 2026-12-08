@@ -3,40 +3,80 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Student Portal - Guidance Academy</title>
 <link rel="icon" href="/assets/logo.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--ok:#2e8b1f;--ac:#0b1f5c;--onac:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}}
-:root[data-theme="dark"]{--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}
+:root{
+  --pw:#5A4BDA;--pw-d:#4335B8;--pw-soft:#F1EFFF;--red:#D92D20;--gold:#F2B01E;--ok:#12B76A;
+  --bg:#F8FAFC;--card:#FFFFFF;--text:#1B2124;--mute:#5A6475;--line:#E4E7EC;--shadow:0 4px 18px rgba(15,23,42,.05);
+}
 *,*::before,*::after{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--text);font:16px/1.55 Hind,system-ui,sans-serif;min-height:100%}
-h1,h2,h3{font-family:Sora,sans-serif;margin:0 0 8px;line-height:1.2}h2{font-size:22px;color:var(--ac)}h3{font-size:17px}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif}
+h1,h2,h3{margin:0 0 8px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;color:#111827}h3{font-size:16.5px;color:#111827}
+a{color:var(--pw);text-decoration:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
-header b{font:800 15px Sora,sans-serif;color:var(--ac)}
-main{max-width:920px;margin:0 auto;padding:18px 16px 96px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
-nav button{flex:1;border:0;background:none;color:var(--mute);padding:10px 2px;font:600 12px Hind,sans-serif;cursor:pointer}
-nav button span{display:block;font-size:20px}nav button[aria-current=true]{color:var(--ac);box-shadow:inset 0 3px var(--ac)}
-@media(min-width:760px){nav{position:static;max-width:920px;margin:0 auto;border:0;border-bottom:1px solid var(--line)}nav button{font-size:15px}nav button span{display:inline;margin-right:6px;font-size:16px}main{padding-bottom:40px}}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
-.c{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}.g .c{margin:0}
-.big{font:800 28px Sora,sans-serif;color:var(--ac)}small,.m{color:var(--mute);font-size:14px}
-button.b,a.b{display:inline-block;background:var(--ac);color:var(--onac);border:0;border-radius:10px;padding:10px 16px;font:600 15px Hind,sans-serif;cursor:pointer;text-decoration:none}
-button.o{background:var(--bg);color:var(--text);border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;font:600 15px Hind,sans-serif;cursor:pointer}
-button:disabled{opacity:.4}
-input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;margin:4px 0 10px}
-table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
-.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-.col{display:flex;align-items:flex-end;gap:8px;height:120px;margin:10px 0}.col div{flex:1;background:var(--ac);border-radius:6px 6px 0 0;min-height:4px;position:relative}.col div b{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:12px;color:var(--text)}
-.opt{display:block;padding:12px;border:1.5px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer;background:var(--bg)}.opt:has(input:checked){border-color:var(--ac);background:var(--soft)}.opt input{width:auto;margin:0 8px 0 0}
-.pal{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.pal button{width:38px;height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font-weight:600;cursor:pointer}
-.pal .a{background:var(--ok);color:#fff;border-color:var(--ok)}.pal .r{background:#7a3fd1;color:#fff;border-color:#7a3fd1}.pal .x{outline:3px solid var(--gold)}
-.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tm{font:800 22px Sora,sans-serif;color:var(--red)}.ok{color:var(--ok)}.no{color:var(--red)}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600}
-.pill.present{background:#2e8b1f22;color:var(--ok)}.pill.absent{background:#c8102e22;color:var(--red)}.pill.late{background:#f2b01e33;color:#a86a00}
-.login{max-width:400px;margin:8vh auto;padding:0 16px}.err{color:var(--red);font-size:14px;margin:6px 0}
+
+/* App Shell: Windows Sidebar + Mobile Bottom Nav */
+.shell{display:flex;min-height:100vh}
+.side{width:248px;background:#fff;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;flex:none}
+.sbrand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:8px;text-decoration:none;color:var(--text)}
+.sbrand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.sbrand b{font-size:14.5px;display:block;line-height:1.2}.sbrand small{font-size:11.5px;color:var(--mute)}
+.snav{display:flex;flex-direction:column;gap:4px;flex:1}
+.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:11px 12px;border-radius:10px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+.snav button:hover{background:var(--bg)}
+.snav button[aria-current=true]{background:var(--pw-soft);color:var(--pw);font-weight:700}
+.sfoot{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.work{flex:1;min-width:0;display:flex;flex-direction:column}
+header.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+header.top .mbrand{display:none;align-items:center;gap:8px;font-weight:800;font-size:14.5px}
+header.top .mbrand img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
+main{max-width:1040px;width:100%;margin:0 auto;padding:22px 22px 48px}
+nav.mob{display:none}
+@media(max-width:899px){
+  .side{display:none}
+  header.top{padding:10px 14px}
+  header.top .mbrand{display:flex}
+  header.top .dtitle{display:none}
+  main{padding:16px 14px 92px}
+  nav.mob{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:15;box-shadow:0 -4px 16px rgba(0,0,0,.05)}
+  nav.mob button{flex:1;border:0;background:none;color:var(--mute);padding:9px 2px;font:600 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+  nav.mob button span{display:block;font-size:19px;margin-bottom:2px}
+  nav.mob button[aria-current=true]{color:var(--pw);box-shadow:inset 0 3px var(--pw)}
+}
+
+/* PW Cards & Components */
+.banner{background:linear-gradient(135deg,#5A4BDA,#3D31A8);color:#fff;border-radius:18px;padding:20px 22px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.banner h2{color:#fff;margin:0 0 4px}.banner small{color:#E0DCFF}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin-bottom:18px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}.g .c{margin:0}
+.big{font:800 28px 'Plus Jakarta Sans',sans-serif;color:var(--pw)}small,.m{color:var(--mute);font-size:13.5px}
+button.b,a.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--pw);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:700 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-decoration:none}
+button.b:hover,a.b:hover{background:var(--pw-d)}
+button.o{background:#fff;color:var(--text);border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;font:600 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+button.o:hover{border-color:var(--pw);color:var(--pw)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font:inherit;margin:4px 0 10px}
+input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}
+.bar{height:10px;background:#EEF2F6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.col{display:flex;align-items:flex-end;gap:10px;height:130px;margin:12px 0}.col div{flex:1;background:var(--pw);border-radius:8px 8px 0 0;min-height:6px;position:relative}.col div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:12px;color:var(--text)}
+
+/* PW Test Interface */
+.tgrid{display:grid;grid-template-columns:1fr 270px;gap:16px;align-items:start}
+@media(max-width:840px){.tgrid{grid-template-columns:1fr}}
+.opt{display:flex;align-items:center;gap:10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer;background:#fff;font-weight:500}.opt:has(input:checked){border-color:var(--pw);background:var(--pw-soft);font-weight:600}.opt input{width:auto;margin:0}
+.pal{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.pal button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font-weight:700;cursor:pointer}
+.pal .a{background:var(--ok);color:#fff;border-color:var(--ok)}.pal .r{background:var(--pw);color:#fff;border-color:var(--pw)}.pal .x{outline:3px solid var(--gold)}
+.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tm{font:800 20px 'Plus Jakarta Sans',sans-serif;color:var(--red)}
+.ok{color:#059669}.no{color:var(--red)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;text-transform:capitalize}
+.pill.present{background:#ECFDF3;color:#027A48}.pill.absent{background:#FEF3F2;color:#B42318}.pill.late{background:#FEF0C7;color:#B54708}
+
+/* Auth Screen */
+.authwrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#F4F2FF 0%,#FFFFFF 60%,#FFF9EC 100%)}
+.login{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
+.err{color:var(--red);font-size:14px;margin:6px 0;font-weight:600}
 .pw{position:relative;margin:4px 0 10px}.pw input{margin:0;padding-right:42px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
 </style></head><body>
 <div id="app"></div>
@@ -47,6 +87,7 @@ const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke=
 const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
 function tpw(b){const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-label',s?'Hide password':'Show password');b.innerHTML=s?EYE_C:EYE_O;}
+
 let token=localStorage.getItem(TK)||"", user=null, tab="home", authMode="login", authErr="";
 let cache={overview:null, att:null, tests:[], results:null, doubts:[], courses:[]};
 let S=null, iv=null;
@@ -95,7 +136,8 @@ async function loadTabData(){
 
 async function switchTab(t){
   tab=t; S=null; clearInterval(iv);
-  $("#app").querySelector("main") && ($("#app").querySelector("main").innerHTML='<p class="m">Loading...</p>');
+  const m=$("#app").querySelector("main");
+  if(m) m.innerHTML='<p class="m">Loading...</p>';
   try{ await loadTabData(); }catch(e){ alert(e.message); }
   render(); scrollTo(0,0);
 }
@@ -114,14 +156,18 @@ async function doAuth(e){
   }catch(err){ authErr=err.message; render(); }
 }
 
+const TABS=[["home","🏠","Home"],["att","📅","Attendance"],["test","🧪","Tests"],["analysis","📊","Analysis"],["record","🗂️","Record"]];
+
 function render(){
   if(!token || !user){
-    $("#app").innerHTML=`<div class="login">
-      <h1>Guidance Academy</h1>
-      <p class="m">Student Portal · Attendance, Tests &amp; Analysis</p>
-      <div class="tb" style="margin-bottom:14px">
-        <button class="${authMode==="login"?"b":"o"}" onclick="authMode='login';authErr='';render()">Student Login</button>
-        <button class="${authMode==="signup"?"b":"o"}" onclick="authMode='signup';authErr='';render()">New Registration</button>
+    $("#app").innerHTML=`<div class="authwrap"><div class="login">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <img src="/assets/logo.jpg" alt="Logo" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);object-fit:cover">
+        <div><h1 style="font-size:20px;margin:0">Guidance Academy</h1><small>Student Portal</small></div>
+      </div>
+      <div class="tb" style="margin-bottom:16px">
+        <button class="${authMode==="login"?"b":"o"}" style="flex:1" onclick="authMode='login';authErr='';render()">Student Login</button>
+        <button class="${authMode==="signup"?"b":"o"}" style="flex:1" onclick="authMode='signup';authErr='';render()">New Registration</button>
       </div>
       ${authErr?`<p class="err">${esc(authErr)}</p>`:""}
       <form onsubmit="doAuth(event)">
@@ -134,16 +180,35 @@ function render(){
             <label>Email (for password recovery later)<input name="email" type="email" placeholder="Optional"></label>
             ${cache.courses.length?`<label>Course<select name="course_id"><option value="">Select course</option>${cache.courses.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>`:""}
             <label>Password (6+ chars)${pw('name="password" minlength="6" required')}</label>`}
-        <button class="b" style="width:100%">${authMode==="login"?"Log in":"Create student account"}</button>
+        <button class="b" style="width:100%;margin-top:6px">${authMode==="login"?"Log in":"Create Student Account"}</button>
       </form>
-      <p class="m" style="margin-top:14px"><a href="/">← Back to website</a></p>
-    </div>`;
+      <p class="m" style="margin-top:16px;text-align:center"><a href="/">← Back to website</a></p>
+    </div></div>`;
     return;
   }
-  const tabs=[["home","🏠","Home"],["att","📅","Attendance"],["test","🧪","Tests"],["analysis","📊","Analysis"],["record","🗂️","Record"]];
-  $("#app").innerHTML=`<header><b>Guidance Academy</b><span><small>${esc(user.name)}${user.reg_no?" · "+esc(user.reg_no):""}</small> <button class="o" onclick="logout()">Log out</button></span></header>
-  <nav>${tabs.map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>
-  <main>${V[tab]()}</main>`;
+  const activeTab=TABS.find(t=>t[0]===tab)||TABS[0];
+  $("#app").innerHTML=`<div class="shell">
+    <aside class="side">
+      <a class="sbrand" href="/"><img src="/assets/logo.jpg" alt="Logo"><div><b>Guidance Academy</b><small>Student Portal</small></div></a>
+      <div class="snav">${TABS.map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</div>
+      <div class="sfoot">
+        <div style="font-size:13px"><b>${esc(user.name)}</b><br><small>${esc(user.reg_no||"Student")}</small></div>
+        <button class="o" style="width:100%" onclick="logout()">Log out</button>
+      </div>
+    </aside>
+    <div class="work">
+      <header class="top">
+        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><span>Guidance Academy</span></div>
+        <div class="dtitle"><b>${activeTab[1]} ${activeTab[2]}</b></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.reg_no||user.name)}</small>
+          <button class="o" style="padding:6px 12px;font-size:13px" onclick="logout()">Log out</button>
+        </div>
+      </header>
+      <main>${V[tab]()}</main>
+    </div>
+  </div>
+  <nav class="mob">${TABS.map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>`;
 }
 
 const V={
@@ -152,15 +217,15 @@ const V={
     if(!o) return '<p class="m">Loading...</p>';
     const p=o.profile||user;
     const due=Math.max(0,(p.fees_total||0)-(p.fees_paid||0));
-    return `<h2>Hello, ${esc(p.name)}</h2>
+    return `<div class="banner"><div><h2>Welcome back, ${esc(p.name)} 👋</h2><small>${p.reg_no?"Reg. No: "+esc(p.reg_no)+" · ":""}${o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"Student Portal"}</small></div><button class="b" style="background:#fff;color:var(--pw)" onclick="switchTab('test')">Take a Test →</button></div>
     <div class="g">
       <div class="c"><small>Attendance</small><div class="big">${o.attendance.pct}%</div><small>${o.attendance.present+o.attendance.late} of ${o.attendance.total} days</small></div>
       <div class="c"><small>Avg test score</small><div class="big">${o.avgPct}%</div><small>${o.testsTaken} attempt(s)</small></div>
-      <div class="c"><small>Enrolled course(s)</small><h3>${o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"Not assigned"}</h3><small>${p.batch?"Batch: "+esc(p.batch):""}</small></div>
-      <div class="c"><small>Fee status</small><h3>Paid ₹${p.fees_paid||0}</h3><small>${due>0?"Due ₹"+due:"No dues"}</small></div>
+      <div class="c"><small>Enrolled course(s)</small><h3 style="margin-top:6px">${o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"Not assigned"}</h3><small>${p.batch?"Batch: "+esc(p.batch):""}</small></div>
+      <div class="c"><small>Fee status</small><h3 style="margin-top:6px">Paid ₹${p.fees_paid||0}</h3><small class="${due>0?"no":"ok"}">${due>0?"Due ₹"+due:"No dues"}</small></div>
     </div>
     <h3>Recent Test Scores</h3>
-    <div class="c">${o.recentAttempts.length?`<table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td><b>${a.score}/${a.max_score}</b></td><td>${new Date(a.created_at).toLocaleDateString()}</td></tr>`).join("")}</table>`:'<span class="m">No tests taken yet.</span>'}</div>
+    <div class="c">${o.recentAttempts.length?`<div class="sc"><table><tr><th>Test</th><th>Score</th><th>Date</th></tr>${o.recentAttempts.map(a=>`<tr><td>${esc(a.title)}</td><td><b>${a.score}/${a.max_score}</b></td><td>${new Date(a.created_at).toLocaleDateString()}</td></tr>`).join("")}</table></div>`:'<span class="m">No tests taken yet.</span>'}</div>
     <h3>Notices</h3>
     ${o.notices.length?o.notices.map(n=>`<div class="c">${esc(n.title)}<br><small>${new Date(n.created_at).toLocaleDateString()}</small></div>`).join(""):'<div class="c m">No notices right now.</div>'}`;
   },
@@ -168,7 +233,7 @@ const V={
     const a=cache.att;
     if(!a) return '<p class="m">Loading...</p>';
     const s=a.summary;
-    return `<h2>My Attendance</h2>
+    return `<h2 style="margin-bottom:14px">My Attendance</h2>
     <div class="g">
       <div class="c"><small>Overall Attendance</small><div class="big ${s.total&&s.pct<75?"no":"ok"}">${s.pct}%</div><div class="bar" style="margin-top:8px"><i style="width:${s.pct}%;${s.pct<75?"background:var(--red)":""}"></i></div></div>
       <div class="c"><small>Present</small><div class="big ok">${s.present}</div></div>
@@ -176,33 +241,33 @@ const V={
       <div class="c"><small>Absent</small><div class="big no">${s.absent}</div></div>
     </div>
     <h3>Attendance Log</h3>
-    <div class="c">${a.records.length?`<table><tr><th>Date</th><th>Course</th><th>Status</th></tr>${a.records.map(r=>`<tr><td>${String(r.att_date).slice(0,10)}</td><td>${esc(r.course_name||"-")}</td><td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join("")}</table>`:'<span class="m">No attendance marked yet.</span>'}</div>`;
+    <div class="c">${a.records.length?`<div class="sc"><table><tr><th>Date</th><th>Course</th><th>Status</th></tr>${a.records.map(r=>`<tr><td>${String(r.att_date).slice(0,10)}</td><td>${esc(r.course_name||"-")}</td><td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join("")}</table></div>`:'<span class="m">No attendance marked yet.</span>'}</div>`;
   },
   test(){
     if(S && !S.done) return runTest();
     if(S && S.done) return resultView();
-    return `<h2>Available Tests</h2>
-    ${cache.tests.length?cache.tests.map(t=>`<div class="c"><h3>${esc(t.title)}</h3><small>${t.course_name?esc(t.course_name)+" · ":""}${t.questions} questions · ${t.minutes} min</small><div class="tb"><button class="b" onclick="startTest(${t.id})">Start test</button></div></div>`).join(""):'<div class="c m">No tests published yet.</div>'}`;
+    return `<h2 style="margin-bottom:14px">Available Tests</h2>
+    <div class="g">${cache.tests.length?cache.tests.map(t=>`<div class="c"><small>${t.course_name?esc(t.course_name):"All Batches"}</small><h3 style="margin:4px 0 6px">${esc(t.title)}</h3><small>${t.questions} questions · ${t.minutes} min</small><div class="tb"><button class="b" style="width:100%" onclick="startTest(${t.id})">Start Test</button></div></div>`).join(""):'<div class="c m">No tests published yet.</div>'}</div>`;
   },
   analysis(){
     const r=cache.results;
     if(!r) return '<p class="m">Loading...</p>';
     const rows=r.attempts.slice(0,8).reverse();
     const weak=r.topicAnalysis.filter(t=>t.pct<60);
-    return `<h2>Performance Analysis</h2>
-    ${rows.length?`<div class="c"><small>Recent Test Scores (%)</small><div class="col" style="margin-top:28px">${rows.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<div style="height:${Math.max(4,p)}%"><b>${p}%</b></div>`}).join("")}</div></div>
-    <div class="c"><h3>Topic-wise Accuracy</h3>${r.topicAnalysis.length?r.topicAnalysis.map(t=>`<p style="margin:8px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic stats yet.</span>'}
+    return `<h2 style="margin-bottom:14px">Performance Analysis</h2>
+    ${rows.length?`<div class="c"><small>Recent Test Scores (%)</small><div class="col" style="margin-top:28px">${rows.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<div style="height:${Math.max(6,p)}%"><b>${p}%</b></div>`}).join("")}</div></div>
+    <div class="c"><h3>Topic-wise Accuracy</h3>${r.topicAnalysis.length?r.topicAnalysis.map(t=>`<p style="margin:10px 0 4px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic stats yet.</span>'}
     ${weak.length?`<p class="no" style="margin-top:12px"><b>Focus needed:</b> ${weak.map(w=>esc(w.topic)).join(", ")}</p>`:""}</div>`:'<div class="c m">Take a test to see your performance analysis.</div>'}
     <h3>All Past Results</h3>
-    <div class="c">${r.attempts.length?`<table><tr><th>Test</th><th>Date</th><th>Score</th><th>%</th></tr>${r.attempts.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td></tr>`}).join("")}</table>`:'<span class="m">No attempts yet.</span>'}</div>
+    <div class="c">${r.attempts.length?`<div class="sc"><table><tr><th>Test</th><th>Date</th><th>Score</th><th>%</th></tr>${r.attempts.map(h=>{const p=h.max_score>0?Math.max(0,Math.round(h.score/h.max_score*100)):0;return`<tr><td>${esc(h.title)}</td><td>${new Date(h.created_at).toLocaleDateString()}</td><td><b>${h.score}/${h.max_score}</b></td><td>${p}%</td></tr>`}).join("")}</table></div>`:'<span class="m">No attempts yet.</span>'}</div>
     <h3>Class Leaderboard</h3>
-    <div class="c">${r.leaderboard.length?`<table><tr><th>Rank</th><th>Student</th><th>Total Best Score</th></tr>${r.leaderboard.map((x,i)=>`<tr><td>#${i+1}</td><td>${esc(x.name)}${x.id===user.id?" <b>(you)</b>":""}</td><td><b>${x.points}</b></td></tr>`).join("")}</table>`:'<span class="m">No scores yet.</span>'}</div>`;
+    <div class="c">${r.leaderboard.length?`<div class="sc"><table><tr><th>Rank</th><th>Student</th><th>Total Best Score</th></tr>${r.leaderboard.map((x,i)=>`<tr><td>#${i+1}</td><td>${esc(x.name)}${x.id===user.id?" <b>(you)</b>":""}</td><td><b>${x.points}</b></td></tr>`).join("")}</table></div>`:'<span class="m">No scores yet.</span>'}</div>`;
   },
   record(){
     const o=cache.overview, p=(o&&o.profile)||user;
     const due=Math.max(0,(p.fees_total||0)-(p.fees_paid||0));
-    return `<h2>My Student Record</h2>
-    <div class="c"><table>
+    return `<h2 style="margin-bottom:14px">My Student Record</h2>
+    <div class="c"><div class="sc"><table>
       <tr><th>Reg. Number</th><td><b>${esc(p.reg_no||"-")}</b></td></tr>
       <tr><th>Name</th><td>${esc(p.name)}</td></tr>
       <tr><th>Email</th><td>${esc(p.email||"Not added (add below for password recovery)")}</td></tr>
@@ -210,7 +275,7 @@ const V={
       <tr><th>Batch</th><td>${esc(p.batch||"-")}</td></tr>
       <tr><th>Courses</th><td>${o&&o.courses.length?o.courses.map(c=>esc(c.name)).join(", "):"-"}</td></tr>
       <tr><th>Fees</th><td>Total ₹${p.fees_total||0} · Paid <b class="ok">₹${p.fees_paid||0}</b> · Due <b class="${due>0?"no":"ok"}">₹${due}</b></td></tr>
-    </table></div>
+    </table></div></div>
     <h3>Update Email &amp; Password</h3>
     <div class="c"><form onsubmit="updateProfile(event)">
       <label>Recovery Email<input name="email" type="email" value="${esc(p.email||"")}" placeholder="student@email.com"></label>
@@ -218,7 +283,7 @@ const V={
       <label>New Password (leave blank to keep current)${pw('name="password" minlength="6" placeholder="6+ characters"')}</label>
       <button class="b">Save Profile</button>
     </form></div>
-    <h2>Ask a Doubt</h2>
+    <h3>Ask a Doubt</h3>
     <div class="c"><form onsubmit="postDoubt(event)"><input name="subject" placeholder="Topic / Subject (e.g. Hardware, Windows)"><textarea name="question" rows="2" placeholder="Ask your question" required></textarea><button class="b">Post doubt</button></form></div>
     ${cache.doubts.map(d=>`<div class="c"><small>${esc(d.subject||"General")}</small><br><b>${esc(d.question)}</b><p class="m" style="margin:6px 0 0">${d.answer?'<span class="ok">Teacher: '+esc(d.answer)+'</span>':'Waiting for teacher reply'}</p></div>`).join("")}`;
   }
@@ -261,21 +326,33 @@ async function startTest(id){
 function tick(){const e=$("#tm");if(e)e.textContent=Math.floor(S.left/60)+":"+String(S.left%60).padStart(2,"0")}
 function go(j){S.i=j;render()}
 function ans(qid,v){S.a[qid]=v;pal()}
-function pal(){const p=$("#pal");if(!p)return;p.innerHTML=S.qs.map((q,k)=>`<button class="${S.r[q.id]?"r":S.a[q.id]!=null?"a":""} ${k==S.i?"x":""}" onclick="go(${k})">${k+1}</button>`).join("")+'<small style="align-self:center">Green answered · Purple review</small>'}
+function pal(){const p=$("#pal");if(!p)return;p.innerHTML=S.qs.map((q,k)=>`<button class="${S.r[q.id]?"r":S.a[q.id]!=null?"a":""} ${k==S.i?"x":""}" onclick="go(${k})">${k+1}</button>`).join("")}
 
 function runTest(){
   const q=S.qs[S.i], n=S.qs.length;
   setTimeout(()=>{tick();pal()});
-  return `<div style="display:flex;justify-content:space-between"><b>${esc(S.t.title)} · Question ${S.i+1}/${n}</b><span class="tm" id="tm"></span></div>
-  <h3 style="margin:14px 0">${esc(q.text)}</h3>
-  ${q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" ${S.a[q.id]===k?"checked":""} onchange="ans(${q.id},${k})">${esc(o)}</label>`).join("")}
-  <div class="tb">
-    <button class="o" ${S.i?"":"disabled"} onclick="go(S.i-1)">Previous</button>
-    <button class="o" onclick="S.r[${q.id}]=!S.r[${q.id}];render()">${S.r[q.id]?"Unmark review":"Mark for review"}</button>
-    <button class="o" onclick="delete S.a[${q.id}];render()">Clear</button>
-    ${S.i<n-1?'<button class="b" onclick="go(S.i+1)">Next</button>':'<button class="b" onclick="if(confirm(\'Submit test?\'))fin()">Submit</button>'}
-  </div>
-  <div class="pal" id="pal"></div>`;
+  return `<div class="tgrid">
+    <div class="c">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px">
+        <b>${esc(S.t.title)} · Q${S.i+1}/${n}</b>
+        <span class="tm" id="tm"></span>
+      </div>
+      <h3 style="margin:16px 0;font-size:18px">${esc(q.text)}</h3>
+      ${q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" ${S.a[q.id]===k?"checked":""} onchange="ans(${q.id},${k})">${esc(o)}</label>`).join("")}
+      <div class="tb">
+        <button class="o" ${S.i?"":"disabled"} onclick="go(S.i-1)">Previous</button>
+        <button class="o" onclick="S.r[${q.id}]=!S.r[${q.id}];render()">${S.r[q.id]?"Unmark review":"Mark for review"}</button>
+        <button class="o" onclick="delete S.a[${q.id}];render()">Clear</button>
+        ${S.i<n-1?'<button class="b" onclick="go(S.i+1)">Save &amp; Next</button>':'<button class="b" onclick="if(confirm(\'Submit test?\'))fin()">Submit Test</button>'}
+      </div>
+    </div>
+    <div class="c">
+      <h3>Question Palette</h3>
+      <div class="pal" id="pal"></div>
+      <small>Green: Answered · Purple: Review</small>
+      <button class="b" style="width:100%;margin-top:14px" onclick="if(confirm('Submit test?'))fin()">Submit Test</button>
+    </div>
+  </div>`;
 }
 
 async function fin(){
