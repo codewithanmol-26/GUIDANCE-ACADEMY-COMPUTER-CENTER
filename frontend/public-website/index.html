@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guidance Academy & Computer Center, Saharsa</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--hero:#0b1f5c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--navy:#8fa6ff;--hero:#07102f}}
+:root[data-theme="dark"]{--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--navy:#8fa6ff;--hero:#07102f}
+html{scroll-padding-top:70px;scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 Hind,system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;line-height:1.15;margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 15px Sora,sans-serif;color:var(--navy)}
+.brand svg{width:44px;height:44px}
+nav{display:flex;gap:22px;font-weight:600}
+nav a{text-decoration:none;font-size:15px}
+nav a:hover{color:var(--red)}
+.call{background:var(--red);color:#fff;padding:8px 16px;border-radius:99px;text-decoration:none;font-weight:600;font-size:15px}
+@media(max-width:760px){nav{display:none}.brand span{font-size:13px}}
+.hero{background:var(--hero);color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:center}
+.hero h1{font-size:clamp(34px,6vw,64px);font-weight:800}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p{max-width:52ch;color:#d5dcf5;font-size:19px;margin:18px 0 26px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;padding:13px 24px;border-radius:10px;font-weight:600;text-decoration:none}
+.b1{background:var(--gold);color:#1b1500}.b2{border:2px solid #ffffff66;color:#fff}
+.logo-big{justify-self:center;width:min(300px,70%)}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.logo-big{order:-1;width:170px;justify-self:start}}
+.stats{display:flex;flex-wrap:wrap;gap:0;background:var(--soft);border-bottom:1px solid var(--line)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-top:18px;padding-bottom:18px}
+.stats b{display:block;font:800 17px Sora,sans-serif;color:var(--navy)}
+.stats span{font-size:14px;color:var(--mute)}
+@media(max-width:640px){.stats .wrap{grid-template-columns:1fr 1fr}}
+section{padding:68px 0}
+h2{font-size:clamp(26px,4vw,38px);color:var(--navy);margin-bottom:10px}
+.lead{color:var(--mute);max-width:60ch;margin:0 0 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.card{background:var(--soft);border:1px solid var(--line);border-top:5px solid var(--c,var(--navy));border-radius:14px;padding:22px}
+.card h3{font-size:19px;margin-bottom:6px}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:var(--bg);border:1px solid var(--line);padding:2px 10px;border-radius:99px;margin:0 6px 6px 0}
+.card ul{padding-left:18px;margin:10px 0 0;font-size:15.5px}
+.flag{--c:var(--red);grid-column:1/-1}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs button{font:600 15px Hind,sans-serif;padding:10px 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
+.panel{background:var(--soft);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:24px}
+.panel h3{margin-bottom:12px}
+.panel ul{columns:2 240px;column-gap:30px;margin:0;padding-left:20px}
+.panel li{margin-bottom:4px;break-inside:avoid}
+.why{background:var(--soft)}
+.why .card{border-top-color:var(--gold)}
+.contact{background:var(--hero);color:#fff}
+.contact h2{color:#fff}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+@media(max-width:760px){.cgrid{grid-template-columns:1fr}}
+.contact a.num{display:block;font:800 26px Sora,sans-serif;color:var(--gold);text-decoration:none;margin:4px 0}
+form{display:grid;gap:12px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff44;background:#ffffff14;color:#fff;font:inherit}
+select option{color:#000}
+::placeholder{color:#c3cbe8}
+footer{padding:20px 0;text-align:center;font-size:14px;color:var(--mute)}
+.wa{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#25d366;color:#fff;border-radius:99px;padding:12px 18px;font-weight:600;text-decoration:none;box-shadow:0 4px 14px #0004}
+.note{font-size:14px;color:var(--mute);margin-top:18px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;align-items:center}
+.chips button,.chips input{font:600 14px Hind,sans-serif;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--text)}
+.chips button{cursor:pointer}.chips button[aria-pressed=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.chips input{flex:1;min-width:150px;font-weight:400}
+dl{margin:10px 0;font-size:15px}dl div{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+dt{flex:0 0 92px;color:var(--mute)}dd{margin:0;font-weight:600}
+.card .btn{margin-top:10px;padding:9px 18px;border:0;cursor:pointer;font:600 15px Hind,sans-serif}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.notice{padding:10px 0;border-bottom:1px solid var(--line)}.notice small{color:var(--mute)}
+.avatar{width:56px;height:56px;border-radius:50%;background:var(--navy);color:var(--bg);display:grid;place-items:center;font:800 18px Sora,sans-serif;margin-bottom:8px}
+.big{font:800 34px Sora,sans-serif;color:var(--red)}
+blockquote{margin:0;font-size:16px}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.pal button{width:38px;height:38px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font-weight:600;cursor:pointer}
+.pal .a{background:#2e8b1f;color:#fff;border-color:#2e8b1f}.pal .r{background:#7a3fd1;color:#fff;border-color:#7a3fd1}.pal .cur{outline:3px solid var(--gold)}
+.opt{display:block;padding:12px;border:1.5px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer;background:var(--bg)}
+.opt:has(input:checked){border-color:var(--navy);background:var(--soft)}
+.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tb button{font:600 15px Hind,sans-serif;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+.tb .go{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.timer{font:800 22px Sora,sans-serif;color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.ok{color:#2e8b1f}.no{color:var(--red)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="logo" viewBox="0 0 200 200">
+<circle cx="100" cy="100" r="96" fill="#fff" stroke="#0b1f5c" stroke-width="5"/>
+<circle cx="100" cy="100" r="86" fill="none" stroke="#f2b01e" stroke-width="3"/>
+<path id="arcT" d="M28 100a72 72 0 0 1 144 0" fill="none"/>
+<path id="arcB" d="M20 104a80 80 0 0 0 160 0" fill="none"/>
+<text font-family="Sora,sans-serif" font-weight="800" font-size="15" fill="#0b1f5c" letter-spacing="1.5"><textPath href="#arcT" startOffset="50%" text-anchor="middle">GUIDANCE ACADEMY</textPath></text>
+<text font-family="Sora,sans-serif" font-weight="800" font-size="11" fill="#c8102e" letter-spacing="1"><textPath href="#arcB" startOffset="50%" text-anchor="middle" side="right">&amp; COMPUTER CENTER</textPath></text>
+<path d="M45 132c-14-22-12-48 6-66M155 132c14-22 12-48-6-66" fill="none" stroke="#f2b01e" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/>
+<rect x="70" y="86" width="60" height="40" rx="4" fill="#0b1f5c"/>
+<rect x="75" y="91" width="50" height="30" rx="2" fill="#2f7cf6"/>
+<rect x="94" y="126" width="12" height="7" fill="#0b1f5c"/><rect x="82" y="133" width="36" height="5" rx="2" fill="#0b1f5c"/>
+<path d="M100 52l42 16-42 16-42-16z" fill="#0b1f5c"/>
+<path d="M78 77v12c0 5 44 5 44 0V77l-22 8z" fill="#16328a"/>
+<path d="M140 69v22" stroke="#f2b01e" stroke-width="3"/><circle cx="140" cy="94" r="4" fill="#f2b01e"/>
+</symbol></defs></svg>
+
+<header><div class="wrap bar">
+<a class="brand" href="#top" aria-label="Guidance Academy home"><svg><use href="#logo"/></svg><span>GUIDANCE ACADEMY<br>&amp; COMPUTER CENTER</span></a>
+<nav aria-label="Main"><a href="#courses">Courses</a><a href="#batches">Batches</a><a href="#faculty">Faculty</a><a href="#results">Results</a><a href="#portal">Student Portal</a><a href="#contact">Contact</a></nav>
+<a class="call" href="tel:9934352753">Call now</a>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+<div>
+<h1>Learn today.<br><em>Lead tomorrow.</em></h1>
+<p>Computer courses with expert faculty and hands-on practical training in Saharsa, Bihar. Start with the ADCA diploma and build a career in computers.</p>
+<div class="btns"><a class="btn b1" href="#syllabus">See ADCA syllabus</a><a class="btn b2" href="#contact">Enroll now</a></div>
+</div>
+<svg class="logo-big" role="img" aria-label="Guidance Academy logo" viewBox="0 0 200 200"><use href="#logo"/></svg>
+</div></div>
+
+<div class="stats"><div class="wrap">
+<div><b>Expert Faculty</b><span>Experienced teachers</span></div>
+<div><b>Practical Training</b><span>100% hands-on</span></div>
+<div><b>Certificate Course</b><span>On completion</span></div>
+<div><b>Better Career</b><span>Job-ready skills</span></div>
+</div></div>
+
+<section id="courses"><div class="wrap">
+<h2>Courses</h2>
+<p class="lead">Compare courses by mode, duration and fees, then enroll in one tap.</p>
+<div class="chips" id="cf"><input id="cs" type="search" placeholder="Search courses" aria-label="Search courses">
+<button aria-pressed="true" data-m="All">All</button><button aria-pressed="false" data-m="Offline">Offline</button><button aria-pressed="false" data-m="Online">Online</button></div>
+<div class="grid" id="cg"></div>
+<p class="note">Fees, timings and faculty shown are sample values. Replace them with your real details.</p>
+</div></section>
+<section id="batches" class="why"><div class="wrap two">
+<div><h2>Upcoming batches</h2><div id="bl"></div></div>
+<div><h2>Notices</h2><div id="nl"></div></div>
+</div></section>
+<section id="syllabus" class="why"><div class="wrap">
+<h2>ADCA syllabus</h2>
+<p class="lead">Choose a module to see its topics.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="panel" id="panel" role="tabpanel" aria-live="polite"></div>
+</div></section>
+
+<section id="about"><div class="wrap two">
+<div><h2>About us</h2>
+<p>Guidance Academy & Computer Center in Saharsa teaches practical computer skills to students, job seekers and small business staff.</p>
+<p><b>Mission:</b> make quality computer education affordable and easy to follow.<br><b>Vision:</b> every learner in our region confident with technology.</p>
+<p><b>Infrastructure:</b> computer lab, projector-based classes and a learning library. <span class="note">(Edit with your real details.)</span></p></div>
+<div id="faculty"><h2>Faculty</h2><div class="grid" id="fg"></div></div>
+</div></section>
+<section id="results" class="why"><div class="wrap">
+<h2>Results and student voices</h2>
+<div class="grid" id="rg" style="margin-bottom:18px"></div>
+<div class="grid" id="tg"></div>
+<p class="note">Results and testimonials are sample placeholders until you add real ones.</p>
+</div></section>
+<section id="portal"><div class="wrap">
+<h2>Student portal demo</h2>
+<p class="lead">This is how a student dashboard and online test will work. It runs in your browser with sample data. Real logins and saved results need a backend.</p>
+<div class="grid" style="margin-bottom:22px">
+<div class="card" style="--c:#1f6fd1"><h3>My courses</h3><p>ADCA, Module 2: Hardware<br><b>62% complete</b></p></div>
+<div class="card" style="--c:#2e8b1f"><h3>Next class</h3><p>Mon 8:00 AM<br>Operating Systems, Lab 1</p></div>
+<div class="card" style="--c:#f07b12"><h3>Fee status</h3><p>Paid ₹4,000<br><b>Due ₹4,000 by 10 Oct</b></p></div>
+<div class="card" style="--c:#7a3fd1"><h3>Leaderboard</h3><p>Your rank <b>#4</b> of 32<br>Attendance 91%</p></div>
+</div>
+<div class="panel" id="test" style="--c:var(--red)"></div>
+</div></section>
+<section id="why"><div class="wrap">
+<h2>Why Guidance Academy</h2>
+<div class="grid">
+<div class="card" style="--c:var(--gold)"><h3>Expert faculty</h3><p>Learn from teachers who explain each topic step by step.</p></div>
+<div class="card" style="--c:var(--gold)"><h3>Practical training</h3><p>Every concept is practised on a computer, not just read.</p></div>
+<div class="card" style="--c:var(--gold)"><h3>Certificate</h3><p>Get a course certificate after you complete your diploma.</p></div>
+<div class="card" style="--c:var(--gold)"><h3>Better career</h3><p>Build skills for office jobs, online forms and further study.</p></div>
+</div></div></section>
+
+<section id="contact" class="contact"><div class="wrap cgrid">
+<div>
+<h2>Visit or call us</h2>
+<p>Refugee Colony, Radha Krishna Building,<br>Near South Point School,<br>Saharsa - 852201 (Bihar)</p>
+<a class="num" href="tel:9934352753">9934352753</a>
+<a class="num" href="tel:7004221713">7004221713</a>
+<a class="num" href="tel:9934464302">9934464302</a>
+</div>
+<form id="f">
+<h3>Admission enquiry</h3>
+<input id="n" placeholder="Your name" required aria-label="Your name">
+<input id="p" type="tel" placeholder="Phone number" required aria-label="Phone number">
+<select id="c" aria-label="Course"><option>ADCA</option><option>DCA</option><option>Basic Computer</option><option>MS Office</option><option>Tally with GST</option><option>Typing</option></select>
+<button class="btn b1" type="submit" style="border:0;cursor:pointer;font:inherit;font-weight:600">Send on WhatsApp</button>
+</form>
+</div></section>
+</main>
+
+<footer>&copy; 2026 Guidance Academy &amp; Computer Center, Saharsa</footer>
+<a class="wa" href="https://wa.me/919934352753" target="_blank" rel="noopener">WhatsApp us</a>
+
+<script>
+const M=[
+["Computer Fundamentals","#e0457b",["Introduction to Computer","What is a Computer?","Full Form of COMPUTER","Characteristics and Advantages","History of Computer Development","Generations of Computers","Types: by Size, Purpose, Data Processing","Components of a Computer System"]],
+["Computer Hardware","#2e8b1f",["Input: Keyboard, Mouse, Scanner","Output: Monitor, Printer, Speaker, Headphone","Processing: CPU, Processor, Motherboard","Memory and Storage: HDD, Floppy, CD, DVD, Pen Drive","Power: UPS, SMPS","Expansion Card"]],
+["Computer Software","#f07b12",["What is Software?","What is Hardware?","Difference between Hardware and Software"]],
+["Operating System","#1f6fd1",["Introduction to Operating System","UNIX","Linux","Solaris","MS-DOS","Microsoft Windows","Windows 95, 98, XP","Windows Vista","Windows 7"]],
+["Windows Environment","#7a3fd1",["Desktop Screen and Background","Icons, Taskbar, Start Menu","Notification Area, All Programs","Recycle Bin, My Computer","Internet Explorer, Sticky Notes","Sound Recorder, Math Input Panel","Snipping Tool, Windows Media Player","On-Screen Keyboard, Magnifier, Narrator","Disk Cleanup, System Information","Windows Update, Shortcut Keys"]]];
+const tabs=document.getElementById('tabs'),panel=document.getElementById('panel');
+function show(i){[...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',i===j));
+const[m,c,l]=M[i];panel.style.setProperty('--c',c);
+panel.innerHTML='<h3>Module '+(i+1)+': '+m+'</h3><ul>'+l.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+tabs.style.setProperty('--c',c);[...tabs.children].forEach(b=>b.style.setProperty('--c',c))}
+M.forEach((m,i)=>{const b=document.createElement('button');b.role='tab';b.textContent='Module '+(i+1)+': '+m[0];b.onclick=()=>show(i);tabs.appendChild(b)});
+show(0);
+document.getElementById('f').onsubmit=e=>{e.preventDefault();
+const t='Admission enquiry%0AName: '+encodeURIComponent(n.value)+'%0APhone: '+encodeURIComponent(p.value)+'%0ACourse: '+encodeURIComponent(c.value);
+window.open('https://wa.me/919934352753?text='+t,'_blank')};
+</script>
+
+<script>
+const C=[
+{n:"ADCA",t:"Computer jobs and diploma",d:"12 months",s:"Fundamentals, Hardware, Software, OS, Windows",b:"8-10 AM / 4-6 PM",m:"Offline",f:"₹8,000",fa:"Computer faculty"},
+{n:"DCA",t:"Office and basic jobs",d:"6 months",s:"Basics, MS Office, Internet",b:"10 AM-12 PM",m:"Offline",f:"₹4,500",fa:"Computer faculty"},
+{n:"Tally with GST",t:"Accounts jobs",d:"3 months",s:"Vouchers, Reports, GST",b:"2-4 PM",m:"Offline",f:"₹3,500",fa:"Accounts faculty"},
+{n:"MS Office",t:"Skill upgrade",d:"2 months",s:"Word, Excel, PowerPoint",b:"Evening / Online live",m:"Online",f:"₹2,000",fa:"Computer faculty"},
+{n:"Typing (Hindi + English)",t:"Typing tests",d:"2 months",s:"Speed, Accuracy",b:"Flexible",m:"Offline",f:"₹1,500",fa:"Typing instructor"}];
+let mode="All";
+function rc(){const q=cs.value.toLowerCase();cg.innerHTML=C.filter(c=>(mode=="All"||c.m==mode)&&c.n.toLowerCase().includes(q)).map(c=>`<article class="card" style="--c:var(--${c.n=="ADCA"?"red":"navy"})"><h3>${c.n}</h3><span class="tag">${c.m}</span>
+<dl><div><dt>Target</dt><dd>${c.t}</dd></div><div><dt>Duration</dt><dd>${c.d}</dd></div><div><dt>Subjects</dt><dd>${c.s}</dd></div><div><dt>Timings</dt><dd>${c.b}</dd></div><div><dt>Fees</dt><dd>${c.f}</dd></div><div><dt>Faculty</dt><dd>${c.fa}</dd></div></dl>
+${c.n=="ADCA"?'<a href="#syllabus">Syllabus</a><br>':''}<button class="btn b1" onclick="en('${c.n}')">Enroll</button></article>`).join("")||"<p>No course found.</p>"}
+function en(n){[...c.options].forEach(o=>{if(n.startsWith(o.text.split(" ")[0]))c.value=o.text});location.hash="#contact"}
+cs.oninput=rc;cf.querySelectorAll("button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;cf.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));rc()});rc();
+bl.innerHTML=[["ADCA Morning","5 Oct","Seats: 12"],["ADCA Evening","12 Oct","Seats: 8"],["Tally with GST","19 Oct","Seats: 15"]].map(x=>`<div class="notice"><b>${x[0]}</b><br><small>Starts ${x[1]} · ${x[2]}</small></div>`).join("");
+nl.innerHTML=[["Admissions open for October batches","1 Oct"],["Monthly test on Saturday, 10 AM","28 Sep"],["Diwali holiday: center closed 20-23 Oct","25 Sep"]].map(x=>`<div class="notice">${x[0]}<br><small>${x[1]}</small></div>`).join("");
+fg.innerHTML=["Faculty Name 1|ADCA, OS","Faculty Name 2|Tally, GST","Faculty Name 3|MS Office"].map(x=>{const[a,b]=x.split("|");return`<div class="card"><div class="avatar">${a.slice(-1)}</div><b>${a}</b><br><small>${b}</small></div>`}).join("");
+rg.innerHTML=[["500+","Students trained"],["95%","Pass in final exam"],["120+","Placed in jobs"]].map(x=>`<div class="card" style="--c:var(--gold)"><div class="big">${x[0]}</div>${x[1]}</div>`).join("");
+tg.innerHTML=[["Very practical classes. I learned Excel and Tally in two months.","Student A, DCA"],["Teachers explain slowly and clear every doubt.","Student B, ADCA"]].map(x=>`<div class="card"><blockquote>“${x[0]}”</blockquote><p><b>${x[1]}</b></p></div>`).join("");
+
+const Q=[
+{q:"What is the full form of COMPUTER?",o:["Commonly Operated Machine Particularly Used for Trade, Education and Research","Central Output Machine for Trade","Common Online Memory Unit","None of these"],a:0,t:"Fundamentals",e:"COMPUTER is commonly expanded as Commonly Operated Machine Particularly Used for Trade, Education and Research."},
+{q:"Which of these is an output device?",o:["Keyboard","Scanner","Printer","Mouse"],a:2,t:"Hardware",e:"A printer produces output. The others send input."},
+{q:"Which of these is NOT an operating system?",o:["Linux","Solaris","Scanner","MS-DOS"],a:2,t:"Operating System",e:"A scanner is hardware."},
+{q:"Which part is called the brain of the computer?",o:["CPU","SMPS","Monitor","Pen drive"],a:0,t:"Hardware",e:"The CPU processes instructions."},
+{q:"UPS stands for?",o:["Universal Power System","Uninterruptible Power Supply","Unit Power Source","Under Power Switch"],a:1,t:"Hardware",e:"A UPS gives backup power during outages."},
+{q:"Which Windows tool stores deleted files temporarily?",o:["Taskbar","Recycle Bin","Narrator","Snipping Tool"],a:1,t:"Windows",e:"Deleted files go to the Recycle Bin first."}];
+let S,iv;
+function intro(){clearInterval(iv);test.innerHTML=`<h3>Online test: Computer Basics</h3><p>${Q.length} MCQs · 5 minutes · +4 for correct, −1 for wrong. The test submits itself when time ends.</p><div class="tb"><button class="go" onclick="start()">Start test</button></div>`}
+function start(){S={i:0,a:Q.map(_=>null),r:Q.map(_=>0),tm:Q.map(_=>0),left:300,l:Date.now()};iv=setInterval(()=>{S.left--;if(S.left<=0)fin();else tt()},1000);dr()}
+function tt(){const e=document.getElementById("tm");if(e)e.textContent=Math.floor(S.left/60)+":"+String(S.left%60).padStart(2,"0")}
+function go(j){S.tm[S.i]+=(Date.now()-S.l)/1000;S.l=Date.now();S.i=j;dr()}
+function dr(){const q=Q[S.i];test.innerHTML=`<div style="display:flex;justify-content:space-between"><b>Question ${S.i+1} of ${Q.length}</b><span class="timer" id="tm"></span></div>
+<h3 style="margin:12px 0;font-size:19px">${q.q}</h3>${q.o.map((o,k)=>`<label class="opt"><input type="radio" name="o" ${S.a[S.i]===k?"checked":""} onchange="S.a[S.i]=${k};pl()"> ${o}</label>`).join("")}
+<div class="tb"><button ${S.i?"":"disabled"} onclick="go(S.i-1)">Previous</button><button onclick="S.r[S.i]^=1;pl()">${S.r[S.i]?"Unmark review":"Mark for review"}</button><button onclick="S.a[S.i]=null;dr()">Clear</button>
+${S.i<Q.length-1?'<button class="go" onclick="go(S.i+1)">Next</button>':'<button class="go" onclick="if(confirm(\'Submit test?\'))fin()">Submit</button>'}</div><div class="pal" id="pal"></div>`;tt();pl()}
+function pl(){document.getElementById("pal").innerHTML=Q.map((_,k)=>`<button class="${S.r[k]?"r":S.a[k]!==null?"a":""} ${k==S.i?"cur":""}" onclick="go(${k})" aria-label="Question ${k+1}">${k+1}</button>`).join("")+'<small style="align-self:center">Green answered · Purple review</small>'}
+function fin(){clearInterval(iv);S.tm[S.i]+=(Date.now()-S.l)/1000;let ok=0,bad=0,sk=0,T={};
+Q.forEach((q,k)=>{T[q.t]=T[q.t]||[0,0];T[q.t][1]++;if(S.a[k]===null)sk++;else if(S.a[k]===q.a){ok++;T[q.t][0]++}else bad++});
+const att=ok+bad,sc=ok*4-bad,tot=S.tm.reduce((a,b)=>a+b,0);
+test.innerHTML=`<h3>Result</h3><p><span class="big">${sc}</span> / ${Q.length*4} marks</p>
+<p><b class="ok">${ok} correct</b> · <b class="no">${bad} wrong</b> · ${sk} skipped · Accuracy <b>${att?Math.round(ok/att*100):0}%</b> · Avg ${att?Math.round(tot/Q.length):0}s per question</p>
+<table><tr><th>Topic</th><th>Score</th></tr>${Object.entries(T).map(([t,v])=>`<tr><td>${t}</td><td>${v[0]}/${v[1]}</td></tr>`).join("")}</table>
+<h3 style="margin:18px 0 6px;font-size:18px">Solutions</h3>${Q.map((q,k)=>`<p><b>${k+1}. ${q.q}</b><br>Your answer: ${S.a[k]===null?"Not attempted":q.o[S.a[k]]}<br><span class="ok">Correct: ${q.o[q.a]}</span><br><small>${q.e} (${Math.round(S.tm[k])}s)</small></p>`).join("")}
+<div class="tb"><button class="go" onclick="intro()">Retake test</button></div>`}
+intro();
+</script>
+</body>
+</html>

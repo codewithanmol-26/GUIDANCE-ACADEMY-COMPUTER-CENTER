@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Admin Panel - Guidance Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet"><style>
+:root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--ok:#2e8b1f;--ac:#0b1f5c;--onac:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}}
+:root[data-theme="dark"]{--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}
+*,*::before,*::after{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 Hind,system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,sans-serif;margin:0 0 8px;line-height:1.2}h2{font-size:21px;color:var(--ac);margin-top:6px}h3{font-size:16px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+header b{font:800 15px Sora,sans-serif;color:var(--ac)}
+.tabs{display:flex;overflow-x:auto;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:calc(53px + env(safe-area-inset-top,0px));background:var(--bg);z-index:4}
+.tabs button{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:7px 14px;font:600 14px Hind,sans-serif;cursor:pointer}
+.tabs button[aria-current=true]{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+main{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.c{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.g .c{margin:0}
+.big{font:800 26px Sora,sans-serif;color:var(--ac)}small,.m{color:var(--mute);font-size:14px}
+.b,.o{border-radius:10px;padding:9px 15px;font:600 14px Hind,sans-serif;cursor:pointer}.b{background:var(--ac);color:var(--onac);border:0}.o{background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.o.d{color:var(--red)}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;margin:3px 0 10px}
+label{font-size:14px;color:var(--mute);display:block}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+.sc{overflow-x:auto;margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:480px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.login{max-width:360px;margin:14vh auto;padding:0 16px}.ok{color:var(--ok)}.no{color:var(--red)}
+</style>
+</head><body><div id="app"></div><script>
+const K="ga_admin",TITLE="Admin Panel";
+const SEED={students:[{n:"Aman Kumar",em:"aman@mail.com",c:"ADCA",paid:8000,att:94},{n:"Priya Singh",em:"priya@mail.com",c:"DCA",paid:2000,att:88},{n:"Rahul Raj",em:"rahul@mail.com",c:"Tally with GST",paid:3500,att:72}],
+teachers:[{n:"Teacher One",em:"t1@mail.com",s:"Computer"},{n:"Teacher Two",em:"t2@mail.com",s:"Accounts"}],
+courses:[{n:"ADCA",dur:"12 months",fee:8000,mode:"Offline"},{n:"DCA",dur:"6 months",fee:4500,mode:"Offline"},{n:"Tally with GST",dur:"3 months",fee:3500,mode:"Offline"}],
+batches:[{c:"ADCA",n:"Morning 8-10",start:"2026-10-05",seats:12}],notices:["Admissions open for October batches"],testi:[{n:"Student A",t:"Very practical classes."}],tag:"Learn today, lead tomorrow"};
+const $=s=>document.querySelector(s),e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let D,F={},fid=0,tab=0,U=null;
+try{D=JSON.parse(localStorage.getItem(K))}catch(x){}D=D||SEED;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(x){}};
+const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
+function frm(fs,cb,btn){const id=++fid;F[id]=cb;return`<form class="c" onsubmit="sub(event,${id})"><div class="fg">${fs.map(f=>`<label>${f[1]}${f[2]=="select"?`<select name="${f[0]}">${f[3].map(o=>`<option>${e(o)}</option>`).join("")}</select>`:`<input name="${f[0]}" type="${f[2]||"text"}" required>`}</label>`).join("")}</div><button class="b">${btn}</button></form>`}
+function sub(ev,id){ev.preventDefault();F[id](Object.fromEntries(new FormData(ev.target)));save();render()}
+const del=(k,i)=>{if(confirm("Delete?")){D[k].splice(i,1);save();render()}};
+const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
+function render(){
+ if(!U){$("#app").innerHTML=`<div class="login"><h1>${TITLE}</h1><p class="m">Demo login: any details work. Data stays on this device.</p><form onsubmit="U=$('#u').value;render();return false"><label>Name<input id="u" required></label><label>Password<input type="password" required></label><button class="b" style="width:100%">Log in</button></form></div>`;return}
+ $("#app").innerHTML=`<header><b>${TITLE}</b><span><small>${e(U)}</small> <button class="o" onclick="U=null;render()">Log out</button></span></header><div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="tab=${i};render()">${v[0]}</button>`).join("")}</div><main>${V[tab][1]()}</main>`}
+
+let q="";
+const fee=s=>(D.courses.find(c=>c.n==s)||{fee:0}).fee,cn=()=>D.courses.map(c=>c.n);
+function pay(i){const a=+prompt("Amount received (₹)");if(a>0){D.students[i].paid+=a;save();render()}}
+const sr=()=>tbl(["Name","Course","Paid","Attendance",""],D.students.map((s,i)=>[s,i]).filter(([s])=>s.n.toLowerCase().includes(q.toLowerCase())).map(([s,i])=>[e(s.n)+"<br><small>"+e(s.em)+"</small>",e(s.c),"₹"+s.paid,s.att+"%",`<button class="o d" onclick="del('students',${i})">Remove</button>`]));
+const dl=(k,i)=>`<button class="o d" onclick="del('${k}',${i})">Delete</button>`;
+const V=[
+["Overview",()=>{const col=D.students.reduce((s,x)=>s+x.paid,0),tot=D.students.reduce((s,x)=>s+fee(x.c),0);
+ return`<h2>Overview</h2><div class="g">${card(D.students.length,"Students")}${card(D.teachers.length,"Teachers")}${card(D.courses.length,"Courses")}${card("₹"+col,"Fees collected")}${card("₹"+(tot-col),"Fees due")}</div>
+ <div class="c"><h3>Students per course</h3>${D.courses.map(c=>{const n=D.students.filter(s=>s.c==c.n).length;return`<p style="margin:8px 0 2px">${e(c.n)} <small>${n}</small></p><div class="bar"><i style="width:${Math.min(100,n*20)}%"></i></div>`}).join("")}</div>`}],
+["Students",()=>`<h2>Students</h2><input placeholder="Search by name" oninput="q=this.value;document.getElementById('st').innerHTML=sr()" aria-label="Search"><div id="st">${sr()}</div><h3>Add student</h3>${frm([["n","Name"],["em","Email","email"],["c","Course","select",cn()]],f=>D.students.push({n:f.n,em:f.em,c:f.c,paid:0,att:100}),"Add student")}`],
+["Teachers",()=>`<h2>Teachers</h2>${tbl(["Name","Email","Subject",""],D.teachers.map((t,i)=>[e(t.n),e(t.em),e(t.s),dl("teachers",i)]))}${frm([["n","Name"],["em","Email","email"],["s","Subject"]],f=>D.teachers.push(f),"Add teacher")}<p class="m">Live version: POST /api/admin/teachers</p>`],
+["Courses",()=>`<h2>Courses</h2>${tbl(["Course","Duration","Mode","Fees",""],D.courses.map((c,i)=>[e(c.n),e(c.dur),e(c.mode),"₹"+c.fee,dl("courses",i)]))}${frm([["n","Course name"],["dur","Duration"],["mode","Mode","select",["Offline","Online"]],["fee","Fees (₹)","number"]],f=>D.courses.push({...f,fee:+f.fee}),"Add course")}
+ <h2>Batches</h2>${tbl(["Course","Batch","Starts","Seats",""],D.batches.map((b,i)=>[e(b.c),e(b.n),e(b.start),b.seats,dl("batches",i)]))}${frm([["c","Course","select",cn()],["n","Batch name"],["start","Start date","date"],["seats","Seats","number"]],f=>D.batches.push(f),"Add batch")}`],
+["Payments",()=>`<h2>Fees and payments</h2>${tbl(["Student","Course","Paid","Due",""],D.students.map((s,i)=>[e(s.n),e(s.c),"₹"+s.paid,"₹"+Math.max(0,fee(s.c)-s.paid),`<button class="o" onclick="pay(${i})">Record payment</button>`]))}<p class="m">Live version adds Razorpay and payment verification.</p>`],
+["Attendance",()=>`<h2>Attendance</h2>${tbl(["Student","Attendance",""],D.students.map(s=>[e(s.n),s.att+"%",`<div class="bar" style="min-width:90px"><i style="width:${s.att}%;${s.att<75?"background:var(--red)":""}"></i></div>`]))}<p class="m">Red means below 75%. Teachers mark daily attendance in their panel.</p>`],
+["Website",()=>`<h2>Notices</h2>${tbl(["Notice",""],D.notices.map((n,i)=>[e(n),dl("notices",i)]))}${frm([["t","New notice"]],f=>D.notices.unshift(f.t),"Publish notice")}
+ <h2>Testimonials</h2>${tbl(["Name","Text",""],D.testi.map((t,i)=>[e(t.n),e(t.t),dl("testi",i)]))}${frm([["n","Student name"],["t","Testimonial"]],f=>D.testi.push(f),"Add testimonial")}
+ <h2>Home page tagline</h2>${frm([["t","Tagline"]],f=>D.tag=f.t,"Save")}<p class="m">Current: ${e(D.tag)}</p>`]];
+render();
+</script></body></html>

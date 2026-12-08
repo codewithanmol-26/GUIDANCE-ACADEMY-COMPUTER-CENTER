@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Teacher Panel - Guidance Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet"><style>
+:root{--navy:#0b1f5c;--red:#c8102e;--gold:#f2b01e;--bg:#fff;--soft:#f3f5fb;--text:#1b2340;--mute:#566;--line:#dde2f0;--ok:#2e8b1f;--ac:#0b1f5c;--onac:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}}
+:root[data-theme="dark"]{--bg:#0c1126;--soft:#131a38;--text:#e8ecfa;--mute:#9aa6cc;--line:#25305c;--ac:#8fa6ff;--onac:#0c1126;--ok:#5fd04a}
+*,*::before,*::after{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 Hind,system-ui,sans-serif}
+h1,h2,h3{font-family:Sora,sans-serif;margin:0 0 8px;line-height:1.2}h2{font-size:21px;color:var(--ac);margin-top:6px}h3{font-size:16px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+header b{font:800 15px Sora,sans-serif;color:var(--ac)}
+.tabs{display:flex;overflow-x:auto;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);position:sticky;top:calc(53px + env(safe-area-inset-top,0px));background:var(--bg);z-index:4}
+.tabs button{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:7px 14px;font:600 14px Hind,sans-serif;cursor:pointer}
+.tabs button[aria-current=true]{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+main{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.c{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.g .c{margin:0}
+.big{font:800 26px Sora,sans-serif;color:var(--ac)}small,.m{color:var(--mute);font-size:14px}
+.b,.o{border-radius:10px;padding:9px 15px;font:600 14px Hind,sans-serif;cursor:pointer}.b{background:var(--ac);color:var(--onac);border:0}.o{background:var(--bg);color:var(--text);border:1.5px solid var(--line)}.o.d{color:var(--red)}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;margin:3px 0 10px}
+label{font-size:14px;color:var(--mute);display:block}.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+.sc{overflow-x:auto;margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:480px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.login{max-width:360px;margin:14vh auto;padding:0 16px}.ok{color:var(--ok)}.no{color:var(--red)}
+</style>
+</head><body><div id="app"></div><script>
+const K="ga_teacher",TITLE="Teacher Panel";
+const SEED={lec:[{t:"Introduction to Computer",c:"ADCA",u:"https://youtu.be/example"}],mat:[{t:"Hardware Quick Guide",c:"ADCA"}],
+asg:[{t:"Chart of 10 input and output devices",due:"2026-10-05",subs:[{n:"Aman Kumar",a:"Done with a chart.",m:null},{n:"Priya Singh",a:"Submitted list.",m:8}]}],
+tests:[{t:"Computer Basics",min:10,qs:[{q:"UPS stands for?",o:["Universal Power System","Uninterruptible Power Supply","Unit Power Source","Under Power Switch"],a:1,tp:"Hardware"}],sc:[16,12,20]}],
+stu:[{n:"Aman Kumar",avg:82,att:94,weak:"Windows"},{n:"Priya Singh",avg:70,att:88,weak:"Hardware"},{n:"Rahul Raj",avg:54,att:72,weak:"Fundamentals"}],
+doubts:[{n:"Rahul Raj",s:"Windows",q:"What is the use of Disk Cleanup?",a:""}],att:[]};
+const $=s=>document.querySelector(s),e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let D,F={},fid=0,tab=0,U=null;
+try{D=JSON.parse(localStorage.getItem(K))}catch(x){}D=D||SEED;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(x){}};
+const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
+function frm(fs,cb,btn){const id=++fid;F[id]=cb;return`<form class="c" onsubmit="sub(event,${id})"><div class="fg">${fs.map(f=>`<label>${f[1]}${f[2]=="select"?`<select name="${f[0]}">${f[3].map(o=>`<option>${e(o)}</option>`).join("")}</select>`:`<input name="${f[0]}" type="${f[2]||"text"}" required>`}</label>`).join("")}</div><button class="b">${btn}</button></form>`}
+function sub(ev,id){ev.preventDefault();F[id](Object.fromEntries(new FormData(ev.target)));save();render()}
+const del=(k,i)=>{if(confirm("Delete?")){D[k].splice(i,1);save();render()}};
+const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
+function render(){
+ if(!U){$("#app").innerHTML=`<div class="login"><h1>${TITLE}</h1><p class="m">Demo login: any details work. Data stays on this device.</p><form onsubmit="U=$('#u').value;render();return false"><label>Name<input id="u" required></label><label>Password<input type="password" required></label><button class="b" style="width:100%">Log in</button></form></div>`;return}
+ $("#app").innerHTML=`<header><b>${TITLE}</b><span><small>${e(U)}</small> <button class="o" onclick="U=null;render()">Log out</button></span></header><div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="tab=${i};render()">${v[0]}</button>`).join("")}</div><main>${V[tab][1]()}</main>`}
+
+let draft=[];const cs=["ADCA","DCA","Tally with GST"];
+const dl=(k,i)=>`<button class="o d" onclick="del('${k}',${i})">Delete</button>`;
+function mark(a,s){const m=prompt("Marks (out of 10)");if(m!==null&&m!==""){D.asg[a].subs[s].m=+m;save();render()}}
+function ans(i){const t=$("#da"+i).value;if(t){D.doubts[i].a=t;save();render()}}
+function saveAtt(){const d=$("#ad").value;if(!d)return alert("Pick a date");D.att.unshift({d,p:D.stu.filter((_,i)=>$("#p"+i).checked).length,t:D.stu.length});save();render()}
+const V=[
+["Overview",()=>`<h2>Welcome, ${e(U)}</h2><div class="g">${card(D.stu.length,"My students")}${card(D.doubts.filter(d=>!d.a).length,"Doubts waiting")}${card(D.asg.reduce((s,a)=>s+a.subs.filter(x=>x.m===null).length,0),"Submissions to check")}${card(D.tests.length,"Tests created")}</div>`],
+["Lectures",()=>`<h2>Lectures</h2>${tbl(["Title","Course","Link",""],D.lec.map((l,i)=>[e(l.t),e(l.c),e(l.u),dl("lec",i)]))}${frm([["t","Lecture title"],["c","Course","select",cs],["u","Video link (YouTube unlisted)","url"]],f=>D.lec.push(f),"Upload lecture")}`],
+["Materials",()=>`<h2>Notes and PDFs</h2>${tbl(["Title","Course",""],D.mat.map((l,i)=>[e(l.t),e(l.c),dl("mat",i)]))}${frm([["t","Title"],["c","Course","select",cs]],f=>D.mat.push(f),"Add material")}<p class="m">Live version uploads the PDF to Cloudinary or S3.</p>`],
+["Assignments",()=>`<h2>Assignments</h2>${D.asg.map((a,i)=>`<div class="c"><h3>${e(a.t)}</h3><small>Due ${e(a.due)}</small>${tbl(["Student","Answer","Marks"],a.subs.map((s,j)=>[e(s.n),e(s.a),s.m===null?`<button class="o" onclick="mark(${i},${j})">Check</button>`:`<b>${s.m}/10</b>`]))}</div>`).join("")}${frm([["t","Assignment title"],["due","Due date","date"]],f=>D.asg.push({t:f.t,due:f.due,subs:[]}),"Create assignment")}`],
+["Tests",()=>`<h2>Tests</h2>${tbl(["Test","Questions","Attempts","Average"],D.tests.map(t=>[e(t.t),t.qs.length,t.sc.length,t.sc.length?Math.round(t.sc.reduce((a,b)=>a+b,0)/t.sc.length):"-"]))}
+ <h2>Create test</h2><div class="c"><label>Title<input id="tt"></label><label>Minutes<input id="tmn" type="number" value="10"></label><p class="m">${draft.length} question(s) added</p></div>
+ ${frm([["q","Question"],["o1","Option A"],["o2","Option B"],["o3","Option C"],["o4","Option D"],["a","Correct option","select",["A","B","C","D"]],["tp","Topic"]],f=>draft.push({q:f.q,o:[f.o1,f.o2,f.o3,f.o4],a:"ABCD".indexOf(f.a),tp:f.tp}),"Add question")}
+ <button class="b" onclick="if(!$('#tt').value||!draft.length)return alert('Add a title and at least one question');D.tests.push({t:$('#tt').value,min:+$('#tmn').value,qs:draft,sc:[]});draft=[];save();render()">Publish test</button><p class="m">Marking is +4 correct, −1 wrong. Live version: POST /api/teacher/tests</p>`],
+["Students",()=>`<h2>Student performance</h2>${tbl(["Student","Avg score","Attendance","Weak topic"],D.stu.map(s=>[e(s.n),s.avg+"%",`<span class="${s.att<75?"no":"ok"}">${s.att}%</span>`,e(s.weak)]))}`],
+["Doubts",()=>`<h2>Doubts</h2>${D.doubts.map((d,i)=>`<div class="c"><small>${e(d.n)} · ${e(d.s)}</small><br><b>${e(d.q)}</b>${d.a?`<p class="ok">Answered: ${e(d.a)}</p>`:`<textarea id="da${i}" rows="2" placeholder="Type your answer"></textarea><button class="b" onclick="ans(${i})">Send answer</button>`}</div>`).join("")||'<p class="m">No doubts.</p>'}`],
+["Attendance",()=>`<h2>Mark attendance</h2><div class="c"><label>Date<input id="ad" type="date"></label>${D.stu.map((s,i)=>`<label style="display:flex;gap:10px;align-items:center;color:var(--text)"><input id="p${i}" type="checkbox" checked style="width:auto;margin:0">${e(s.n)}</label>`).join("")}<br><button class="b" onclick="saveAtt()">Save attendance</button></div>${tbl(["Date","Present"],D.att.map(a=>[e(a.d),a.p+"/"+a.t]))}`]];
+render();
+</script></body></html>
