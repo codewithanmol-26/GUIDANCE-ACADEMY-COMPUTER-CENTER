@@ -39,7 +39,15 @@ nav.desk a:hover{color:var(--pw)}
 .lbtn{background:var(--pw);color:#fff;border:0;padding:10px 20px;border-radius:10px;font:700 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(90,75,218,.28);transition:background .15s,transform .15s}
 .lbtn:hover{background:var(--pw-d);transform:translateY(-1px)}
 .mbtn{display:none;background:var(--soft);border:1px solid var(--line);border-radius:10px;width:40px;height:40px;place-items:center;cursor:pointer;font-size:20px;color:var(--text)}
-@media(max-width:900px){nav.desk,.call{display:none}.mbtn{display:grid}.bar{height:60px}.lbtn{padding:8px 14px;font-size:13.5px}}
+nav.mob{display:none}
+@media(max-width:900px){
+  nav.desk,.call{display:none}.mbtn{display:grid}.bar{height:60px}.lbtn{padding:8px 14px;font-size:13.5px}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  .wa{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  nav.mob{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:25;box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+  nav.mob a,nav.mob button{flex:1;border:0;background:none;color:#344054;padding:8px 2px;font:600 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-decoration:none;text-align:center}
+  nav.mob span{display:block;font-size:18px;margin-bottom:2px}
+}
 
 /* Mobile Drawer */
 .drawer{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:30;display:flex;justify-content:flex-end}
@@ -182,12 +190,12 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
       <b>Menu</b>
       <button class="lclose" style="position:static" type="button" onclick="document.getElementById('drawer').hidden=true">&times;</button>
     </div>
-    <a href="#courses" onclick="drawer.hidden=true">Courses</a>
-    <a href="#batches" onclick="drawer.hidden=true">Upcoming Batches</a>
-    <a href="#syllabus" onclick="drawer.hidden=true">ADCA Syllabus</a>
-    <a href="#portal" onclick="drawer.hidden=true">MCQ Practice Test</a>
-    <a href="#results" onclick="drawer.hidden=true">Results</a>
-    <a href="#contact" onclick="drawer.hidden=true">Contact &amp; Enquiry</a>
+    <a href="#batches" onclick="drawer.hidden=true">📅 Upcoming Batches</a>
+    <a href="#syllabus" onclick="drawer.hidden=true">📖 ADCA Syllabus</a>
+    <a href="#results" onclick="drawer.hidden=true">🏆 Results &amp; Voices</a>
+    <a href="#about" onclick="drawer.hidden=true">🏫 About &amp; Faculty</a>
+    <a href="#contact" onclick="drawer.hidden=true">📞 Contact &amp; Enquiry</a>
+    <a href="tel:9934352753">📱 Call 9934352753</a>
     <hr style="border:0;border-top:1px solid var(--line);width:100%">
     <button class="btn btn-pw" style="width:100%" type="button" onclick="drawer.hidden=true;openLogin()">Student / Teacher Login</button>
     <a href="/admin" style="text-align:center;font-size:13.5px;color:var(--mute)">Admin Panel</a>
@@ -335,6 +343,13 @@ footer{background:#0F172A;color:#CBD5E1;padding:42px 20px 24px;font-size:14px}
   </div>
 </footer>
 <a class="wa" href="https://wa.me/919934352753" target="_blank" rel="noopener">WhatsApp us</a>
+
+<nav class="mob" aria-label="Mobile quick navigation">
+  <a href="#top"><span>🏠</span>Home</a>
+  <a href="#courses"><span>📚</span>Courses</a>
+  <a href="#portal"><span>🧪</span>Practice</a>
+  <button type="button" onclick="openLogin()"><span>👤</span>Login</button>
+</nav>
 
 <div class="lmod" id="lmod" hidden onclick="if(event.target===this)closeLogin()">
   <div class="lbox" role="dialog" aria-modal="true" aria-labelledby="ltitle">

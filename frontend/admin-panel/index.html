@@ -29,12 +29,18 @@ a{color:var(--pw);text-decoration:none}
 header.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
 header.top .mbrand{display:none;align-items:center;gap:8px;font-weight:800;font-size:14.5px}
 header.top .mbrand img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold)}
-.tabs{display:none;overflow-x:auto;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:53px;z-index:9}
-.tabs button{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--text);border-radius:99px;padding:7px 14px;font:600 13.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
-.tabs button[aria-current=true]{background:var(--pw);color:#fff;border-color:var(--pw)}
+nav.mob{display:none}
+.mbtn{display:none;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-size:18px;line-height:1;cursor:pointer;color:var(--ink)}
+.drawer{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60}
+.drawer.open{display:block}
+.dbox{position:absolute;right:0;top:0;bottom:0;width:min(290px,84vw);background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:-12px 0 30px rgba(0,0,0,.15);overflow:auto}
+.dbox .dhead{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.dclose{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:16px;cursor:pointer}
+.dbox a,.dbox button.ditem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border-radius:10px;border:0;background:none;font:600 14.5px 'Plus Jakarta Sans',sans-serif;color:var(--text);text-decoration:none;cursor:pointer}
+.dbox a:hover,.dbox button.ditem:hover,.dbox button.ditem[aria-current=true]{background:var(--pw-soft);color:var(--pw)}
 main{width:100%;max-width:100%;margin:0;padding:22px 28px 60px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}@media(max-width:860px){.two{grid-template-columns:1fr}}
-@media(max-width:899px){.side{display:none}header.top{padding:10px 14px}header.top .mbrand{display:flex}header.top .dtitle{display:none}.tabs{display:flex}main{padding:16px 14px 50px}}
+@media(max-width:899px){.side,.dlog{display:none}.mbtn{display:inline-flex;align-items:center;justify-content:center}header.top{padding:10px 14px}header.top .mbrand{display:flex}header.top .dtitle{display:none}main{padding:16px 14px 92px}nav.mob{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:15;box-shadow:0 -4px 16px rgba(0,0,0,.05)}nav.mob button{flex:1;border:0;background:none;color:var(--mute);padding:9px 2px;font:600 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}nav.mob button span{display:block;font-size:19px;margin-bottom:2px}nav.mob button[aria-current=true]{color:var(--pw);box-shadow:inset 0 3px var(--pw)}}
 
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:18px}
 .c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}.g .c{margin:0}
@@ -187,13 +193,23 @@ function render(){
         <div class="dtitle"><b>${ICONS[tab]} ${V[tab][0]}</b></div>
         <div style="display:flex;align-items:center;gap:8px">
           <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.name)}</small>
-          <button class="o" style="padding:6px 12px;font-size:13px" onclick="logout()">Log out</button>
+          <button class="o dlog" style="padding:6px 12px;font-size:13px" onclick="logout()">Log out</button>
+          <button class="mbtn" aria-label="Menu" onclick="$('#adrawer').classList.add('open')">☰</button>
         </div>
       </header>
-      <div class="tabs">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})">${v[0]}</button>`).join("")}</div>
       <main>${V[tab][1]()}</main>
     </div>
-  </div>`;
+  </div>
+  <div class="drawer" id="adrawer" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="dbox">
+      <div class="dhead"><b>More Options</b><button class="dclose" onclick="$('#adrawer').classList.remove('open')">✕</button></div>
+      <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>Administrator</small></div>
+      ${[4,5,6].map(i=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#adrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${V[i][0]}</button>`).join("")}
+      <a href="/"><span>🌐</span> Public Website</a>
+      <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#adrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
+    </div>
+  </div>
+  <nav class="mob">${[0,1,2,3].map(i=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})"><span>${ICONS[i]}</span>${V[i][0]}</button>`).join("")}</nav>`;
 }
 
 const V=[

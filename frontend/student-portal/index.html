@@ -37,8 +37,17 @@ main{width:100%;max-width:100%;margin:0;padding:22px 28px 48px}
 .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
 .av{width:54px;height:54px;border-radius:50%;background:var(--pw);color:#fff;display:grid;place-items:center;font:800 20px 'Plus Jakarta Sans',sans-serif;flex:none}
 nav.mob{display:none}
+.mbtn{display:none;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-size:18px;line-height:1;cursor:pointer;color:var(--ink)}
+.drawer{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60}
+.drawer.open{display:block}
+.dbox{position:absolute;right:0;top:0;bottom:0;width:min(290px,84vw);background:#fff;padding:18px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:-12px 0 30px rgba(0,0,0,.15);overflow:auto}
+.dbox .dhead{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.dclose{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:16px;cursor:pointer}
+.dbox a,.dbox button.ditem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border-radius:10px;border:0;background:none;font:600 14.5px 'Plus Jakarta Sans',sans-serif;color:var(--text);text-decoration:none;cursor:pointer}
+.dbox a:hover,.dbox button.ditem:hover,.dbox button.ditem[aria-current=true]{background:var(--pw-soft);color:var(--pw)}
 @media(max-width:899px){
-  .side{display:none}
+  .side,.dlog{display:none}
+  .mbtn{display:inline-flex;align-items:center;justify-content:center}
   header.top{padding:10px 14px}
   header.top .mbrand{display:flex}
   header.top .dtitle{display:none}
@@ -190,13 +199,23 @@ function render(){
         <div class="dtitle"><b>${activeTab[1]} ${activeTab[2]}</b></div>
         <div style="display:flex;align-items:center;gap:8px">
           <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.reg_no||user.name)}</small>
-          <button class="o" style="padding:6px 12px;font-size:13px" onclick="logout()">Log out</button>
+          <button class="o dlog" style="padding:6px 12px;font-size:13px" onclick="logout()">Log out</button>
+          <button class="mbtn" aria-label="Menu" onclick="$('#sdrawer').classList.add('open')">☰</button>
         </div>
       </header>
       <main>${V[tab]()}</main>
     </div>
   </div>
-  <nav class="mob">${TABS.map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>`;
+  <div class="drawer" id="sdrawer" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="dbox">
+      <div class="dhead"><b>Student Menu</b><button class="dclose" onclick="$('#sdrawer').classList.remove('open')">✕</button></div>
+      <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>${esc(user.reg_no||"")} · ${esc(user.course||"")}</small></div>
+      <button class="ditem" ${tab=='record'?'aria-current="true"':''} onclick="$('#sdrawer').classList.remove('open');switchTab('record')"><span>👤</span> Profile</button>
+      <a href="/"><span>🌐</span> Public Website</a>
+      <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#sdrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
+    </div>
+  </div>
+  <nav class="mob">${TABS.slice(0,4).map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>`;
 }
 
 function trendGraph(items, labelFn, valFn, color="#5A4BDA"){
