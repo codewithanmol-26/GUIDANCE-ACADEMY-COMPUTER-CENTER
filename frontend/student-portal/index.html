@@ -29,10 +29,10 @@ a{color:var(--pw);text-decoration:none}
 .sbrand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:8px;text-decoration:none;color:var(--text)}
 .sbrand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
 .sbrand b{font-size:14.5px;display:block;line-height:1.2}.sbrand small{font-size:11.5px;color:var(--mute)}
-.snav{display:flex;flex-direction:column;gap:4px;flex:1}
-.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:11px 12px;border-radius:10px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left;transition:background .15s,color .15s}
-.snav button:hover{background:var(--bg)}
-.snav button[aria-current=true]{background:var(--pw-soft);color:var(--pw);font-weight:700}
+.snav{display:flex;flex-direction:column;gap:4px;flex:1;overflow-y:auto;padding-right:2px}
+.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:10px 12px;border-radius:10px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+.snav button:hover{background:var(--bg);color:var(--pw)}
+.snav button[aria-current=true]{background:var(--pw);color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(90,75,218,.22)}
 .sfoot{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
 .work{flex:1;min-width:0;display:flex;flex-direction:column}
 header.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
@@ -265,7 +265,7 @@ function render(){
     </aside>
     <div class="work">
       <header class="top">
-        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><span>Guidance Academy</span></div>
+        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><div><b>Guidance Academy</b><small style="display:block;font-size:11px;color:var(--pw);font-weight:700">${activeTab[1]} ${activeTab[2]}</small></div></div>
         <div class="dtitle"><b>${activeTab[1]} ${activeTab[2]}</b></div>
         <div style="display:flex;align-items:center;gap:8px">
           <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.reg_no||user.name)}</small>
@@ -280,11 +280,11 @@ function render(){
     <div class="dbox">
       <div class="dhead"><b>Student Menu</b><button class="dclose" onclick="$('#sdrawer').classList.remove('open')">✕</button></div>
       <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>${esc(user.reg_no||"")} · ${esc(user.course||"")}</small></div>
-      <button class="ditem" ${tab=='record'?'aria-current="true"':''} onclick="$('#sdrawer').classList.remove('open');switchTab('record')"><span>👤</span> Profile</button>
+      ${TABS.map(t=>`<button class="ditem" ${tab==t[0]?'aria-current="true"':''} onclick="$('#sdrawer').classList.remove('open');switchTab('${t[0]}')"><span>${t[1]}</span> ${t[2]}</button>`).join("")}
       <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#sdrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
     </div>
   </div>
-  <nav class="mob">${TABS.slice(0,4).map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>`;
+  <nav class="mob">${TABS.map(t=>`<button ${tab==t[0]?'aria-current="true"':''} onclick="switchTab('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join("")}</nav>`;
 }
 
 function trendGraph(items, labelFn, valFn, color="#5A4BDA"){

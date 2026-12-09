@@ -25,10 +25,10 @@ a{color:var(--pw);text-decoration:none}
 .sbrand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:8px;text-decoration:none;color:var(--text)}
 .sbrand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
 .sbrand b{font-size:14.5px;display:block;line-height:1.2}.sbrand small{font-size:11.5px;color:var(--mute)}
-.snav{display:flex;flex-direction:column;gap:4px;flex:1}
-.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:11px 12px;border-radius:10px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left}
-.snav button:hover{background:var(--bg)}
-.snav button[aria-current=true]{background:var(--pw-soft);color:var(--pw);font-weight:700}
+.snav{display:flex;flex-direction:column;gap:4px;flex:1;overflow-y:auto;padding-right:2px}
+.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:10px 12px;border-radius:10px;font:600 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left;transition:.15s}
+.snav button:hover{background:var(--bg);color:var(--pw)}
+.snav button[aria-current=true]{background:var(--pw);color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(90,75,218,.22)}
 .sfoot{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
 .work{flex:1;min-width:0;display:flex;flex-direction:column}
 header.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
@@ -94,21 +94,30 @@ tr:last-child td{border-bottom:0}
 .stulist{max-height:240px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:8px}
 .stuchk{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--text);margin:0}
 .stuchk input{width:16px;height:16px;margin:0;flex:none}
+.pwtabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;margin-bottom:8px}.pwtabs::-webkit-scrollbar{display:none}
+.pwtab{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--text);font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:.15s}
+.pwtab:hover{border-color:var(--pw);color:var(--pw)}
+.pwtab.act{background:var(--pw);border-color:var(--pw);color:#fff;box-shadow:0 4px 12px rgba(90,75,218,.22)}
+.pwtab small{font-size:11px;padding:1px 6px;border-radius:99px;background:rgba(15,23,42,.07);color:inherit}
+.pwtab.act small{background:rgba(255,255,255,.22);color:#fff}
 .fbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(135deg,#F8FAFC,#F4F2FF);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
 .fcrumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:700}
 .fcrumb button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font:700 12.5px inherit;color:var(--pw);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .fcrumb button:hover{border-color:var(--pw);background:var(--pw-soft)}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.fcard{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.03);transition:.15s}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+@media(max-width:640px){.fgrid{grid-template-columns:1fr}}
+.fcard{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--line);border-left:4px solid var(--pw);border-radius:14px;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.03);transition:.15s}
+.fcard.tp{border-left-color:#12B76A}.fcard.ch{border-left-color:#F2B01E}
 .fcard:hover{border-color:var(--pw);transform:translateY(-1px);box-shadow:0 8px 18px rgba(90,75,218,.09)}
 .fcard.sel{border-color:var(--pw);background:#FAF8FF}
 .fcard input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer;accent-color:var(--pw)}
-.fico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none}
-.fico.sub{background:#F1EFFF;color:#5A4BDA}.fico.chap{background:#FEF3C7;color:#B45309}.fico.top{background:#ECFDF3;color:#059669}
+.fico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font:800 15px 'Plus Jakarta Sans',sans-serif;flex:none}
+.fico.sub{background:#F1EFFF;color:#5A4BDA;font-size:19px}.fico.chap{background:#FEF3C7;color:#B45309}.fico.top{background:#ECFDF3;color:#059669}
 .fcard .fgo{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit;color:var(--text)}
-.fcard .fname{display:block;font:800 14.5px 'Plus Jakarta Sans',sans-serif;color:#111827;word-break:break-word}
+.fcard .fname{display:block;font:800 14.5px 'Plus Jakarta Sans',sans-serif;color:#111827;line-height:1.3;word-break:break-word}
 .fcard .fmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:4px}
-.farr{color:var(--mute);font-size:18px;font-weight:700;flex:none}
+.fbar-prog{height:4px;background:#E2E8F0;border-radius:99px;overflow:hidden;margin-top:6px}.fbar-prog i{display:block;height:100%;background:var(--pw)}
+.farr{padding:5px 10px;border-radius:99px;background:var(--pw-soft);color:var(--pw);font:700 12px 'Plus Jakarta Sans',sans-serif;flex:none;cursor:pointer;border:0}
 .cmod{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:18px;z-index:200}
 .cbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,.25)}
 .cbox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:var(--text);font-weight:600}
@@ -304,7 +313,7 @@ const tapList=(rows,empty="Nothing yet")=>rows.length?`<div class="taplist">${ro
 const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
 const ICONS=["🏠","📅","📚","🧪","📊","🗂️","💬","👤","👨‍🏫","🗑️"];
 const visibleTabs=()=>["director","admin"].includes(user?.role)?[0,1,2,3,4,5,6,8,9,7]:[0,1,2,3,4,5,6,7];
-const drawerTabs=()=>["director","admin"].includes(user?.role)?[2,5,6,8,9,7]:[2,5,6,7];
+const drawerTabs=()=>visibleTabs();
 function trendGraph(items, labelFn, valFn, color="#5A4BDA"){
   if(!items || !items.length) return '<span class="m">No trend data yet.</span>';
   const W=620, H=175, PL=36, PR=22, PT=24, PB=34, cw=W-PL-PR, ch=H-PT-PB;
@@ -343,7 +352,7 @@ function render(){
     </aside>
     <div class="work">
       <header class="top">
-        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><span>${esc(panelTitle)}</span></div>
+        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><div><b>${esc(panelTitle)}</b><small style="display:block;font-size:11px;color:var(--pw);font-weight:700">${ICONS[tab]} ${V[tab][0]}</small></div></div>
         <div class="dtitle"><b>${ICONS[tab]} ${V[tab][0]}</b></div>
         <div style="display:flex;align-items:center;gap:8px">
           <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.teacher_code||user.name)}</small>
@@ -356,14 +365,14 @@ function render(){
   </div>
   <div class="drawer" id="tdrawer" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="dbox">
-      <div class="dhead"><b>More Options</b><button class="dclose" onclick="$('#tdrawer').classList.remove('open')">✕</button></div>
+      <div class="dhead"><b>Navigation Menu</b><button class="dclose" onclick="$('#tdrawer').classList.remove('open')">✕</button></div>
       <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>${esc(roleLabel)}</small></div>
       ${drawerTabs().map(i=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#tdrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${V[i][0]}</button>`).join("")}
       ${user.role==="admin"?`<a href="/admin"><span>🛡️</span> Admin Panel</a>`:""}
       <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#tdrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
     </div>
   </div>
-  <nav class="mob">${[0,1,3,4].map(i=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})"><span>${ICONS[i]}</span>${V[i][0]}</button>`).join("")}</nav>`;
+  <nav class="mob">${[0,1,2,3,4].map(i=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})"><span>${ICONS[i]}</span>${i===1?'Attend.':V[i][0]}</button>`).join("")}</nav>`;
 }
 
 const V=[
@@ -372,6 +381,13 @@ const V=[
     const s=analysis.summary;
     const pendingDoubts=doubts.filter(d=>!d.answer).length;
     return `<h2>Welcome, ${esc(user.name)}</h2>
+    <div class="chips" style="margin-bottom:14px">
+      <button type="button" onclick="switchTab(1)">📅 Take Attendance</button>
+      <button type="button" onclick="switchTab(2)">📚 Question Library</button>
+      <button type="button" onclick="switchTab(3)">🧪 Create / View Tests</button>
+      <button type="button" onclick="switchTab(4)">📊 Analysis</button>
+      <button type="button" onclick="switchTab(5)">🗂️ Students</button>
+    </div>
     <div class="g">
       ${card(s.totalStudents,"Students")}
       ${card(s.totalTests,"Tests Created")}
@@ -1286,20 +1302,24 @@ function renderQRowsHtml(qs, isSelect){
 }
 function renderFolderCardsHtml(groups, isSelect, kindLabel, onOpenArgsFn){
   const clsMap={subject:'sub', chapter:'chap', topic:'top'};
+  const cardCls=kindLabel==='topic'?'tp':(kindLabel==='chapter'?'ch':'');
   const fCls=clsMap[kindLabel]||'sub';
-  return `<div class="fgrid">${groups.map(g=>{
+  return `<div class="fgrid">${groups.map((g,idx)=>{
     const selCount=isSelect ? g.qs.filter(q=>lib.selQ.has(q.id)).length : 0;
     const allSel=isSelect && g.qs.length>0 && selCount===g.qs.length;
+    const pct=isSelect && g.qs.length ? Math.round(selCount*100/g.qs.length) : 0;
     const args=onOpenArgsFn(g.name);
     const metaParts=[g.subMeta, `${g.qs.length} Qs`].filter(Boolean);
-    return `<div class="fcard ${selCount>0?'sel':''}">
+    const badgeTxt=kindLabel==='subject'?g.icon:String(idx+1).padStart(2,'0');
+    return `<div class="fcard ${cardCls} ${selCount>0?'sel':''}">
       ${isSelect?`<input type="checkbox" ${allSel?'checked':''} title="Select entire ${kindLabel}" onchange="libToggleFolder(${args},this.checked)">`:''}
-      <div class="fico ${fCls}">${g.icon}</div>
+      <div class="fico ${fCls}">${badgeTxt}</div>
       <button type="button" class="fgo" onclick="openLibFolder(${args})">
         <span class="fname">${esc(g.name)}</span>
         <span class="fmeta">${metaParts.join(' · ')}${isSelect && selCount>0?` · <b style="color:var(--pw)">${selCount}/${g.qs.length} selected</b>`:''}</span>
+        ${isSelect && selCount>0?`<div class="fbar-prog"><i style="width:${pct}%"></i></div>`:''}
       </button>
-      <span class="farr" onclick="openLibFolder(${args})" style="cursor:pointer">›</span>
+      <button type="button" class="farr" onclick="openLibFolder(${args})">Open ›</button>
     </div>`;
   }).join("")}</div>`;
 }
@@ -1367,16 +1387,26 @@ function renderLibInner(isSelect){
 }
 function renderLibExplorer(isSelect){
   const boxId=isSelect?'libSelectBox':'libViewBox';
-  const crumbs=[`<button type="button" onclick="openLibFolder('','','')">🏠 All Folders</button>`];
+  const subs=[...new Set(lib.questions.map(q=>q.subject))].sort(natSort);
+  const subTabs=`<div class="pwtabs">
+    <button type="button" class="pwtab ${!lib.sub?'act':''}" onclick="openLibFolder('','','')">📚 All Subjects <small>${lib.questions.length}</small></button>
+    ${subs.map(s=>{
+      const cnt=lib.questions.filter(q=>q.subject===s).length;
+      return `<button type="button" class="pwtab ${lib.sub===s?'act':''}" onclick="openLibFolder('${escAttr(s)}','','')">📁 ${esc(s)} <small>${cnt}</small></button>`;
+    }).join("")}
+  </div>`;
+  const crumbs=[`<button type="button" onclick="openLibFolder('','','')">🏠 Library</button>`];
   if(lib.sub) crumbs.push(`<span>›</span><button type="button" onclick="openLibFolder('${escAttr(lib.sub)}','','')">📁 ${esc(lib.sub)}</button>`);
   if(lib.chap) crumbs.push(`<span>›</span><button type="button" onclick="openLibFolder('${escAttr(lib.sub)}','${escAttr(lib.chap)}','')">📂 ${esc(lib.chap)}</button>`);
   if(lib.top) crumbs.push(`<span>›</span><button type="button" onclick="openLibFolder('${escAttr(lib.sub)}','${escAttr(lib.chap)}','${escAttr(lib.top)}')">📑 ${esc(lib.top)}</button>`);
   const inFolder=Boolean(lib.sub||lib.chap||lib.top);
   const scopeCount=libScopeQuestions().length;
-  return `<div class="fbar">
+  const showingQ=Boolean(lib.top || (lib.qsearch||'').trim() || (isSelect && lib.showSelOnly));
+  return `${subTabs}
+  <div class="fbar">
     <div class="fcrumb">${crumbs.join("")}</div>
     <div class="rowbtn">
-      ${inFolder?`<button type="button" class="o" style="padding:5px 10px;font-size:12.5px" onclick="libGoUp()">← Up</button>`:""}
+      ${inFolder?`<button type="button" class="o" style="padding:5px 10px;font-size:12.5px" onclick="libGoUp()">← Back</button>`:""}
       <input style="width:190px;margin:0;padding:6px 10px;font-size:13px" placeholder="Search question or topic..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('${boxId}').innerHTML=renderLibInner(${isSelect})">
     </div>
   </div>
@@ -1387,7 +1417,7 @@ function renderLibExplorer(isSelect){
     <button class="${lib.showSelOnly?'b':'o'}" type="button" onclick="lib.showSelOnly=!lib.showSelOnly;render()">Selected (${lib.selQ.size})</button>
     <button class="o d" type="button" onclick="lib.selQ.clear();lib.showSelOnly=false;render()">Clear All</button>
   </div>`:""}
-  <div class="qlist" id="${boxId}">${renderLibInner(isSelect)}</div>`;
+  <div class="${showingQ?'qlist':''}" id="${boxId}">${renderLibInner(isSelect)}</div>`;
 }
 function libSHtml(){
   const filteredStu=students.filter(s=>

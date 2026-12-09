@@ -26,9 +26,9 @@ a{color:var(--pw);text-decoration:none}
 .sbrand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
 .sbrand b{font-size:14.5px;display:block;line-height:1.2}.sbrand small{font-size:11.5px;color:var(--mute)}
 .snav{display:flex;flex-direction:column;gap:4px;flex:1;overflow-y:auto}
-.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:10px 12px;border-radius:10px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left}
-.snav button:hover{background:var(--bg)}
-.snav button[aria-current=true]{background:var(--pw-soft);color:var(--pw);font-weight:700}
+.snav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#344054;padding:10px 12px;border-radius:10px;font:600 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left;transition:.15s}
+.snav button:hover{background:var(--bg);color:var(--pw)}
+.snav button[aria-current=true]{background:var(--pw);color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(90,75,218,.22)}
 .sfoot{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
 .work{flex:1;min-width:0;display:flex;flex-direction:column}
 header.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
@@ -293,7 +293,7 @@ function render(){
     </aside>
     <div class="work">
       <header class="top">
-        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><span>Admin Panel</span></div>
+        <div class="mbrand"><img src="/assets/logo.jpg" alt="Logo"><div><b>Admin Panel</b><small style="display:block;font-size:11px;color:var(--pw);font-weight:700">${ICONS[tab]} ${V[tab][0]}</small></div></div>
         <div class="dtitle"><b>${ICONS[tab]} ${V[tab][0]}</b></div>
         <div style="display:flex;align-items:center;gap:8px">
           <small style="background:var(--pw-soft);color:var(--pw);padding:4px 10px;border-radius:99px;font-weight:700">${esc(user.name)}</small>
@@ -306,9 +306,9 @@ function render(){
   </div>
   <div class="drawer" id="adrawer" onclick="if(event.target===this)this.classList.remove('open')">
     <div class="dbox">
-      <div class="dhead"><b>More Options</b><button class="dclose" onclick="$('#adrawer').classList.remove('open')">✕</button></div>
+      <div class="dhead"><b>Navigation Menu</b><button class="dclose" onclick="$('#adrawer').classList.remove('open')">✕</button></div>
       <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>Administrator</small></div>
-      ${[4,5,6,7].map(i=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#adrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${V[i][0]}</button>`).join("")}
+      ${V.map((v,i)=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#adrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${v[0]}</button>`).join("")}
       <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#adrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
     </div>
   </div>

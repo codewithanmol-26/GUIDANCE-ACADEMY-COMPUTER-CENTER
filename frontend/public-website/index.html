@@ -45,16 +45,17 @@ header{position:-webkit-sticky;position:sticky;top:0;z-index:20;background:rgba(
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 15px/1.15 'Plus Jakarta Sans',sans-serif;color:var(--text)}
 .brand img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
 .brand small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
-nav.desk{display:flex;align-items:center;gap:22px;font-weight:600;font-size:14.5px;color:#344054}
-nav.desk a{text-decoration:none;transition:color .15s}
+nav.desk{display:flex;align-items:center;gap:18px;font-weight:600;font-size:14.5px;color:#344054}
+nav.desk a{text-decoration:none;transition:color .15s;white-space:nowrap}
 nav.desk a:hover{color:var(--pw)}
-.hact{display:flex;align-items:center;gap:10px}
-.call{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;border:1.5px solid var(--line);background:#fff;text-decoration:none;font-weight:700;font-size:14px;color:var(--text)}
+.hact{display:flex;align-items:center;gap:10px;flex:none}
+.call{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;border:1.5px solid var(--line);background:#fff;text-decoration:none;font-weight:700;font-size:14px;color:var(--text);white-space:nowrap}
 .call:hover{border-color:var(--pw);color:var(--pw)}
-.lbtn{background:var(--pw);color:#fff;border:0;padding:10px 20px;border-radius:10px;font:700 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(90,75,218,.28);transition:background .15s,transform .15s}
+.lbtn{background:var(--pw);color:#fff;border:0;padding:10px 20px;border-radius:10px;font:700 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(90,75,218,.28);transition:background .15s,transform .15s;white-space:nowrap}
 .lbtn:hover{background:var(--pw-d);transform:translateY(-1px)}
 .mbtn{display:none;background:var(--soft);border:1px solid var(--line);border-radius:10px;width:40px;height:40px;place-items:center;cursor:pointer;font-size:20px;color:var(--text)}
 nav.mob{display:none}
+@media(max-width:1120px){nav.desk{gap:12px;font-size:13.5px}.call{display:none}}
 @media(max-width:900px){
   nav.desk,.call{display:none}.mbtn{display:grid}.bar{height:60px}.lbtn{padding:8px 14px;font-size:13.5px}
   body{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
