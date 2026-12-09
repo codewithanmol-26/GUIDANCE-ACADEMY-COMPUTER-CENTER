@@ -123,9 +123,6 @@ tr:last-child td{border-bottom:0}
 .cbox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:var(--text);font-weight:600}
 .cact{display:flex;gap:10px;justify-content:flex-end}
 .tkh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tkh button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:700 14px inherit;cursor:pointer;color:var(--text)}.tkh input[type=date]{width:auto;flex:1;min-width:150px;margin:0;padding:8px 10px}
-.sessbar{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
-.sessrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:700}
-.spills{display:flex;gap:8px;flex-wrap:wrap}.spill{display:flex;flex-direction:column;align-items:flex-start;padding:7px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-family:inherit;font-size:13px;color:var(--text)}.spill.act{border-color:var(--pw);background:var(--pw);color:#fff}.spill small{font-size:11px;opacity:.85}
 .tkq{display:flex;gap:8px;margin:10px 0 8px}.tkq input{margin:0;flex:1}.tkq button{flex:none}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.chips button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:700 12.5px inherit;cursor:pointer;color:var(--text)}.chips button.pri{background:var(--pw);color:#fff;border-color:var(--pw)}.chips button.dng{color:var(--red);border-color:#FECACA}
 .tk{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--line);border-left:4px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px}
@@ -157,7 +154,7 @@ if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catc
 let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
 const todayLocal=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 const addDaysISO=(iso, delta)=>{const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+delta);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
-let courses=[], analysis=null, attData={subtab:'take', date:todayLocal(), sessionNo:1, sessions:[], courseId:'', students:[], draft:{}, q:'', unmarkedOnly:false, summary:[], register:null, regMonth:'all', dayKey:''};
+let courses=[], analysis=null, attData={subtab:'take', date:todayLocal(), saved:false, courseId:'', students:[], draft:{}, q:'', unmarkedOnly:false, summary:[], register:null, regMonth:'all', dayKey:''};
 function toLocalInput(dt){const d=new Date(dt.getTime()-dt.getTimezoneOffset()*60000);return d.toISOString().slice(0,16);}
 let tests=[], testAttempts=null, draft=[];
 let students=[], studentSearch="", studentDetail=null, doubts=[], teachersList=[], teacherDetail=null, recycleBin=[], binDetail=null;
@@ -260,7 +257,7 @@ async function loadTab(){
     const [an, db]=await Promise.all([api("/api/teacher/analysis"), api("/api/teacher/doubts")]);
     analysis=an; doubts=db;
   }else if(tab===1){
-    const q=new URLSearchParams({date:attData.date, session_no:String(attData.sessionNo||1)});
+    const q=new URLSearchParams({date:attData.date});
     const rq=new URLSearchParams();
     if(attData.courseId){ q.set("course_id", attData.courseId); rq.set("course_id", attData.courseId); }
     const [att, sum, reg]=await Promise.all([
@@ -269,7 +266,7 @@ async function loadTab(){
       api("/api/teacher/attendance/register?"+rq)
     ]);
     attData.students=att.students;
-    attData.sessions=att.sessions||[];
+    attData.saved=Boolean(att.saved);
     attData.draft={};
     att.students.forEach(s=>{ if(s.status) attData.draft[s.id]=s.status; });
     attData.summary=sum;
@@ -759,9 +756,7 @@ const V=[
 let busy=false;
 const ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"?";
 const mfmt=ym=>{if(!ym||ym==="all")return"All time";const[y,m]=ym.split("-");const ms=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return`${ms[Number(m)-1]||m} ${y}`;};
-function attSetDate(d){if(!d)return;attData.date=d;attData.sessionNo=1;attData.q='';attData.unmarkedOnly=false;loadTab().then(render);}
-function attSetSess(n){attData.sessionNo=n;attData.q='';attData.unmarkedOnly=false;loadTab().then(render);}
-function attAddSess(){const mx=Math.max(1,...attData.sessions.map(s=>s.session_no),attData.sessionNo);if(mx>=4)return;attData.sessionNo=mx+1;attData.draft={};attData.q='';attData.unmarkedOnly=false;render();}
+function attSetDate(d){if(!d)return;attData.date=d;attData.q='';attData.unmarkedOnly=false;loadTab().then(render);}
 function attToggleStu(id, val){
   attData.draft[id]=(attData.draft[id]===val)?undefined:val;
   if(attData.draft[id]===undefined) delete attData.draft[id];
@@ -810,18 +805,7 @@ function renderAttendanceTab(){
 }
 function renderAttTake(){
   const st=attData.students||[];
-  const exSess=attData.sessions||[];
-  const curS=attData.sessionNo||1;
-  const maxS=Math.max(1,...exSess.map(s=>s.session_no),curS);
-  const nextS=maxS+1;
-  const pills=[];
-  if(!exSess.length){
-    pills.push({num:1,label:'Session 1',saved:false,present:0,act:true});
-  }else{
-    exSess.forEach(s=>pills.push({num:s.session_no,label:`Session ${s.session_no}`,saved:true,present:s.present,act:s.session_no===curS}));
-    if(!exSess.some(s=>s.session_no===curS)) pills.push({num:curS,label:`Session ${curS}`,saved:false,present:0,act:true});
-  }
-  const curSaved=exSess.some(s=>s.session_no===curS);
+  const curSaved=Boolean(attData.saved || st.some(s=>Boolean(s.status)));
   const p0=st.filter(x=>attData.draft[x.id]==='present').length;
   const l0=st.filter(x=>attData.draft[x.id]==='late').length;
   const a0=st.filter(x=>attData.draft[x.id]==='absent').length;
@@ -838,15 +822,8 @@ function renderAttTake(){
         ${courses.map(c=>`<option value="${c.id}" ${attData.courseId==c.id?"selected":""}>${esc(c.name)}</option>`).join("")}
       </select>
     </div>
-    <div class="sessbar">
-      <div class="sessrow">
-        <span>Sessions for ${fmtCal(attData.date)}:</span>
-        ${pills.length<4?`<button type="button" class="o" style="padding:4px 10px;font-size:12.5px" onclick="attAddSess()">+ Add Session ${nextS}</button>`:""}
-      </div>
-      <div class="spills">${pills.map(sp=>`<button type="button" class="spill ${sp.act?'act':''}" onclick="attSetSess(${sp.num})"><b>${sp.label}</b><small>${sp.saved?`✔ ${sp.present} present`:'✎ Unsaved'}</small></button>`).join("")}</div>
-    </div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-      <span class="pill ${curSaved?'present':'late'}">${curSaved?'Saved (Updates Existing)':'Unsaved Session'}</span>
+      <span class="pill ${curSaved?'present':'late'}">${curSaved?'Saved for '+fmtCal(attData.date):'Not Saved Yet'}</span>
       <small class="m">Tap ✔ P / L / ✘ A on each student below</small>
     </div>
     <div class="tkq">
@@ -858,7 +835,7 @@ function renderAttTake(){
       <button type="button" onclick="markAll('late')">⏱ All Late</button>
       <button type="button" onclick="markAll('absent')">✘ All Absent</button>
       <button type="button" onclick="clearAllAtt()">🔄 Clear</button>
-      ${curSaved?`<button type="button" onclick="shareDailyAtt()">📤 Share</button><button type="button" class="dng" onclick="deleteAttendanceSession(this)">🗑️ Delete Session ${curS}</button>`:""}
+      ${curSaved?`<button type="button" onclick="shareDailyAtt()">📤 Share</button><button type="button" class="dng" onclick="deleteAttendanceDay(this)">🗑️ Delete Day</button>`:""}
     </div>
     <div id="tkl">
       ${st.length?st.map(s=>{
@@ -870,7 +847,7 @@ function renderAttTake(){
           <div class="tki">
             <b><button style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left" onclick="viewStudent(${s.id});tab=5;render()">${esc(s.name)}</button></b>
             <small>${esc(s.reg_no||s.roll_no||'-')}${s.courses?' · '+esc(s.courses):''}</small>
-            ${dotsHtml?`<span class="dots" title="Last 5 sessions">${dotsHtml}</span>`:''}
+            ${dotsHtml?`<span class="dots" title="Last 5 days">${dotsHtml}</span>`:''}
           </div>
           <span class="tog">
             <button type="button" class="p ${v==='present'?'on':''}" onclick="attToggleStu(${s.id},'present')">✔ P</button>
@@ -890,23 +867,23 @@ function renderAttTake(){
       <div class="tkc"><b id="tkm">${left0}</b><small>Left</small></div>
     </div>
     <div class="tkprog"><i id="tkpb" style="width:${st.length?((p0+l0+a0)*100/st.length):0}%"></i></div>
-    <button type="button" class="b" style="width:100%" onclick="saveAttendance(this)">Save Session ${curS} Attendance</button>
+    <button type="button" class="b" style="width:100%" onclick="saveAttendance(this)">Save Attendance (${fmtCal(attData.date)})</button>
   </div>`:""}`;
 }
 function renderAttRegister(){
   const reg=attData.register;
   if(!reg) return '<p class="m">Loading attendance register...</p>';
-  const allSess=reg.sessions||[];
-  const months=[...new Set(allSess.map(s=>s.att_date.slice(0,7)))].sort().reverse();
+  const allDays=reg.sessions||[];
+  const months=[...new Set(allDays.map(s=>s.att_date.slice(0,7)))].sort().reverse();
   const m=attData.regMonth||'all';
-  const sess=m==='all'?allSess:allSess.filter(s=>s.att_date.startsWith(m));
+  const days=m==='all'?allDays:allDays.filter(s=>s.att_date.startsWith(m));
   const stus=reg.students||[];
   const recs=reg.records||{};
   const rows=stus.map(s=>{
     const sr=recs[s.id]||{};
     let pr=0, lt=0, ab=0;
-    sess.forEach(ss=>{
-      const v=sr[ss.key];
+    days.forEach(d=>{
+      const v=sr[d.key];
       if(v==='present') pr++;
       else if(v==='late') lt++;
       else if(v==='absent') ab++;
@@ -915,17 +892,15 @@ function renderAttRegister(){
     const pct=tot?Math.round(((pr+lt)/tot)*100):0;
     return {s, pr, lt, ab, tot, pct};
   }).sort((a,b)=>b.pct-a.pct || (b.pr+b.lt)-(a.pr+a.lt));
-  const totalDays=new Set(sess.map(s=>s.att_date)).size;
   const totMarked=rows.reduce((sum,x)=>sum+x.tot,0);
   const totPres=rows.reduce((sum,x)=>sum+x.pr+x.lt,0);
   const overallPct=totMarked?Math.round((totPres/totMarked)*100):0;
   const medal=pct=>pct>=90?'🥇':pct>=75?'🥈':pct>=60?'🥉':'';
-  const dayKey=sess.some(s=>s.key===attData.dayKey)?attData.dayKey:(sess[sess.length-1]?.key||'');
-  const dayBase=dayKey?dayKey.split('#')[0]:todayLocal();
-  const daySessList=allSess.filter(s=>s.att_date===dayBase);
-  const daySel=allSess.find(s=>s.key===dayKey);
-  const trendData=sess.slice(-12);
-  const monthCols=[...new Set(sess.map(s=>s.att_date.slice(0,7)))];
+  const dayKey=days.some(s=>s.key===attData.dayKey)?attData.dayKey:(days[days.length-1]?.key||'');
+  const dayBase=dayKey||todayLocal();
+  const daySel=allDays.find(s=>s.key===dayKey);
+  const trendData=days.slice(-12);
+  const monthCols=[...new Set(days.map(s=>s.att_date.slice(0,7)))];
   return `<div class="c">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
       <label style="margin:0;min-width:170px">Period<select style="margin:4px 0 0" onchange="attData.regMonth=this.value;render()">
@@ -938,7 +913,7 @@ function renderAttRegister(){
       </div>
     </div>
     <div class="g">
-      ${card(totalDays,"Class Days")}${card(sess.length,"Sessions")}${card(overallPct+"%","Turnout")}${card(rows.filter(r=>r.tot&&r.pct>=75).length+"/"+rows.length,"75%+ Attendance")}
+      ${card(days.length,"Recorded Days")}${card(overallPct+"%","Turnout")}${card(rows.filter(r=>r.tot&&r.pct>=75).length+"/"+rows.length,"75%+ Attendance")}
     </div>
     <h3>Student Attendance Ranking</h3>
     <div class="deskonly">${tbl(["Student","Reg. No","Present","Late","Absent","%"], rows.map(r=>[
@@ -947,15 +922,15 @@ function renderAttRegister(){
       `<span class="${r.tot&&r.pct<75?'no':'ok'}" style="font-weight:800">${r.pct}%</span>`
     ]))}</div>
     <div class="mobonly">${tapList(rows.map(r=>`<button class="taprow" onclick="openStudentFrom(${r.s.id},1)">
-      <div><b>${medal(r.pct)} ${esc(r.s.name)}</b><small>${esc(r.s.reg_no||"-")} · ${r.pr+r.lt}/${r.tot} sessions</small></div>
+      <div><b>${medal(r.pct)} ${esc(r.s.name)}</b><small>${esc(r.s.reg_no||"-")} · ${r.pr+r.lt}/${r.tot} days</small></div>
       <div class="rbadge"><span class="${r.tot&&r.pct<75?'no':'ok'}">${r.pct}%</span> ›</div>
     </button>`),"No students")}</div>
-    ${trendData.length?`<h3 style="margin-top:16px">Turnout Trend</h3><div class="c" style="margin-bottom:14px">${trendGraph(trendData, x=>fmtCal(x.att_date).slice(0,5)+(x.session_no>1?' S'+x.session_no:''), x=>x.total?Math.round(((x.present+x.late)/x.total)*100):0, "#12B76A")}</div>`:""}
-    ${sess.length?`<details class="c"><summary style="cursor:pointer;font-weight:800">📑 Day-wise Matrix Table <small class="m">(${stus.length} students × ${sess.length} sessions)</small></summary>
+    ${trendData.length?`<h3 style="margin-top:16px">Turnout Trend</h3><div class="c" style="margin-bottom:14px">${trendGraph(trendData, x=>fmtCal(x.att_date).slice(0,5), x=>x.total?Math.round(((x.present+x.late)/x.total)*100):0, "#12B76A")}</div>`:""}
+    ${days.length?`<details class="c"><summary style="cursor:pointer;font-weight:800">📑 Day-wise Matrix Table <small class="m">(${stus.length} students × ${days.length} days)</small></summary>
       <div class="mxw"><table class="mx">
-        <tr><th></th>${monthCols.map(mc=>`<th colspan="${sess.filter(s=>s.att_date.startsWith(mc)).length}" class="mh">${mfmt(mc)}</th>`).join("")}<th></th></tr>
-        <tr><th style="text-align:left">Student</th>${sess.map(s=>`<th title="${fmtCal(s.att_date)} S${s.session_no}">${parseInt(s.att_date.slice(8,10),10)}${s.session_no>1?'<br><small>S'+s.session_no+'</small>':''}</th>`).join("")}<th>Total</th></tr>
-        ${rows.map(r=>`<tr><td style="text-align:left;font-weight:700">${esc(r.s.name.split(" ")[0])}</td>${sess.map(ss=>{
+        <tr><th></th>${monthCols.map(mc=>`<th colspan="${days.filter(s=>s.att_date.startsWith(mc)).length}" class="mh">${mfmt(mc)}</th>`).join("")}<th></th></tr>
+        <tr><th style="text-align:left">Student</th>${days.map(s=>`<th title="${fmtCal(s.att_date)}">${parseInt(s.att_date.slice(8,10),10)}</th>`).join("")}<th>Total</th></tr>
+        ${rows.map(r=>`<tr><td style="text-align:left;font-weight:700">${esc(r.s.name.split(" ")[0])}</td>${days.map(ss=>{
           const v=(recs[r.s.id]||{})[ss.key];
           if(!v) return '<td class="o">–</td>';
           if(v==='present') return '<td class="y">✔</td>';
@@ -969,19 +944,18 @@ function renderAttRegister(){
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
       <h3 style="margin:0">Day by Day View</h3>
       <div class="rowbtn">
-        <input type="date" style="width:auto;margin:0;padding:7px 10px" value="${esc(dayBase)}" onchange="const k=(attData.register.sessions.find(s=>s.att_date===this.value)||{}).key||(this.value+'#1');attData.dayKey=k;render()">
+        <input type="date" style="width:auto;margin:0;padding:7px 10px" value="${esc(dayBase)}" onchange="attData.dayKey=this.value;render()">
         ${daySel?`<button type="button" class="o" onclick="shareAttDayKey('${dayKey}')">⤴ Share Day</button>`:""}
       </div>
     </div>
-    ${daySessList.length>1?`<div class="spills" style="margin-bottom:10px">${daySessList.map(s=>`<button type="button" class="spill ${s.key===dayKey?'act':''}" onclick="attData.dayKey='${s.key}';render()"><b>Session ${s.session_no}</b><small>✔ ${s.present+s.late}/${s.total}</small></button>`).join("")}</div>`:""}
     ${daySel?`
       <div class="g" style="margin-bottom:10px">
         ${card(daySel.present,"Present")}${card(daySel.late,"Late")}${card(daySel.absent,"Absent")}${card((daySel.total?Math.round(((daySel.present+daySel.late)/daySel.total)*100):0)+"%","Turnout")}
       </div>
-      ${tapList(stus.map(s=>{const v=(recs[s.id]||{})[dayKey];return v?`<div class="taprow" style="cursor:default"><div><b>${esc(s.name)}</b><small>${esc(s.reg_no||'-')}</small></div><span class="pill ${v}">${v}</span></div>`:'';}).filter(Boolean),"No records for this session")}
+      ${tapList(stus.map(s=>{const v=(recs[s.id]||{})[dayKey];return v?`<div class="taprow" style="cursor:default"><div><b>${esc(s.name)}</b><small>${esc(s.reg_no||'-')}</small></div><span class="pill ${v}">${v}</span></div>`:'';}).filter(Boolean),"No records for this date")}
     `:`<p class="m">No attendance recorded for ${fmtCal(dayBase)}.</p>`}
-    ${allSess.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Show all recorded sessions (${allSess.length})</summary>
-      <div class="chips" style="margin-top:8px">${allSess.slice().reverse().map(s=>`<button type="button" class="${s.key===dayKey?'pri':''}" onclick="attData.dayKey='${s.key}';render()">${fmtCal(s.att_date)}${s.session_no>1?' S'+s.session_no:''}</button>`).join("")}</div>
+    ${allDays.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Show all recorded dates (${allDays.length})</summary>
+      <div class="chips" style="margin-top:8px">${allDays.slice().reverse().map(s=>`<button type="button" class="${s.key===dayKey?'pri':''}" onclick="attData.dayKey='${s.key}';render()">${fmtCal(s.att_date)}</button>`).join("")}</div>
     </details>`:""}
   </div>`;
 }
@@ -995,38 +969,34 @@ async function saveAttendance(btn){
     attData.unmarkedOnly=true; updTakeDom();
     return alert("Mark Present / Late / Absent for: "+un.slice(0,5).map(x=>x.name).join(", ")+(un.length>5?` +${un.length-5} more`:""));
   }
-  const sessNo=attData.sessionNo||1;
-  if(!(await uiConfirm(`Save Session ${sessNo} attendance for ${st.length} student(s) on ${fmtCal(attData.date)}?`, "Save Attendance"))) return;
+  if(!(await uiConfirm(`Save attendance for ${st.length} student(s) on ${fmtCal(attData.date)}?`, "Save Attendance"))) return;
   busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
   try{
     await api("/api/teacher/attendance",{
       method:"POST",
       body:JSON.stringify({
         date:attData.date,
-        session_no:sessNo,
         course_id:attData.courseId||null,
         records:st.map(s=>({user_id:s.id,status:attData.draft[s.id]}))
       })
     });
-    alert(`Attendance saved for ${fmtCal(attData.date)} (Session ${sessNo})!`);
+    alert(`Attendance saved for ${fmtCal(attData.date)}!`);
     await loadTab(); saveLocal(); render();
   }catch(err){ alert(err.message); }
-  finally{ busy=false; if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=`Save Session ${sessNo} Attendance`;} }
+  finally{ busy=false; if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=`Save Attendance (${fmtCal(attData.date)})`;} }
 }
-async function deleteAttendanceSession(btn){
+async function deleteAttendanceDay(btn){
   if(busy) return;
-  const sessNo=attData.sessionNo||1;
-  if(!(await uiConfirm(`Delete attendance for ${fmtCal(attData.date)} (Session ${sessNo})?`, "Delete Record", true))) return;
+  if(!(await uiConfirm(`Delete attendance for ${fmtCal(attData.date)}?`, "Delete Record", true))) return;
   busy=true; if(btn){btn.disabled=true;btn.textContent="Deleting...";}
   try{
-    const q=new URLSearchParams({date:attData.date, session_no:String(sessNo)});
+    const q=new URLSearchParams({date:attData.date});
     if(attData.courseId) q.set("course_id", attData.courseId);
     await api("/api/teacher/attendance?"+q, {method:"DELETE"});
-    attData.sessionNo=1;
     await loadTab(); saveLocal(); render();
     alert("Attendance deleted.");
   }catch(err){ alert(err.message); }
-  finally{ busy=false; if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="Delete Session "+sessNo;} }
+  finally{ busy=false; if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="🗑️ Delete Day";} }
 }
 
 function addQuestion(e){
@@ -1539,43 +1509,42 @@ function shareDailyAtt(){
   const lt=st.filter(s=>attData.draft[s.id]==="late");
   const ab=st.filter(s=>attData.draft[s.id]==="absent");
   const ls=arr=>arr.length?arr.map((s,i)=>`${i+1}. ${s.name}${s.reg_no?' ('+s.reg_no+')':''}`).join("\n"):"-";
-  const msg=`Guidance Academy - Attendance (${fmtCal(attData.date)} · Session ${attData.sessionNo||1})\n\nPresent (${pr.length}):\n${ls(pr)}\n\nLate (${lt.length}):\n${ls(lt)}\n\nAbsent (${ab.length}):\n${ls(ab)}\n\nTurnout: ${pr.length+lt.length}/${st.length}`;
+  const msg=`Guidance Academy - Attendance (${fmtCal(attData.date)})\n\nPresent (${pr.length}):\n${ls(pr)}\n\nLate (${lt.length}):\n${ls(lt)}\n\nAbsent (${ab.length}):\n${ls(ab)}\n\nTurnout: ${pr.length+lt.length}/${st.length}`;
   shareText("Daily Attendance", msg);
 }
 function shareAttRegisterReport(){
   const reg=attData.register;
   if(!reg) return;
   const m=attData.regMonth||'all';
-  const sess=m==='all'?reg.sessions:reg.sessions.filter(s=>s.att_date.startsWith(m));
+  const days=m==='all'?reg.sessions:reg.sessions.filter(s=>s.att_date.startsWith(m));
   const stus=reg.students||[], recs=reg.records||{};
   const lines=stus.map(s=>{
     let pr=0, tot=0;
-    sess.forEach(ss=>{const v=(recs[s.id]||{})[ss.key]; if(v){tot++;if(v==='present'||v==='late')pr++;}});
+    days.forEach(ss=>{const v=(recs[s.id]||{})[ss.key]; if(v){tot++;if(v==='present'||v==='late')pr++;}});
     return `${s.name} (${s.reg_no||'-'}): ${pr}/${tot} (${tot?Math.round(pr*100/tot):0}%)`;
   });
-  shareText("Attendance Report", `Guidance Academy - Attendance Report (${mfmt(m)})\nSessions: ${sess.length}\n\n${lines.join("\n")}`);
+  shareText("Attendance Report", `Guidance Academy - Attendance Report (${mfmt(m)})\nDays: ${days.length}\n\n${lines.join("\n")}`);
 }
 function shareAttDayKey(key){
   const reg=attData.register;
   if(!reg) return;
-  const [dt, sn]=key.split('#');
   const stus=reg.students||[], recs=reg.records||{};
   const pr=stus.filter(s=>{const v=(recs[s.id]||{})[key]; return v==='present'||v==='late';});
   const ab=stus.filter(s=>(recs[s.id]||{})[key]==='absent');
-  shareText("Day Attendance", `Guidance Academy - ${fmtCal(dt)} (Session ${sn||1})\nPresent/Late (${pr.length}): ${pr.map(s=>s.name).join(', ')||'-'}\nAbsent (${ab.length}): ${ab.map(s=>s.name).join(', ')||'-'}`);
+  shareText("Day Attendance", `Guidance Academy - ${fmtCal(key)}\nPresent/Late (${pr.length}): ${pr.map(s=>s.name).join(', ')||'-'}\nAbsent (${ab.length}): ${ab.map(s=>s.name).join(', ')||'-'}`);
 }
 function downloadAttCsv(){
   const reg=attData.register;
   if(!reg||!reg.sessions.length) return alert("No attendance records to export yet.");
   const m=attData.regMonth||'all';
-  const sess=m==='all'?reg.sessions:reg.sessions.filter(s=>s.att_date.startsWith(m));
+  const days=m==='all'?reg.sessions:reg.sessions.filter(s=>s.att_date.startsWith(m));
   const stus=reg.students||[], recs=reg.records||{};
   const csvEsc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const head=['Reg No','Student','Course',...sess.map(s=>`${fmtCal(s.att_date)} S${s.session_no}`),'Present+Late','Total Sessions','%'];
+  const head=['Reg No','Student','Course',...days.map(s=>fmtCal(s.att_date)),'Present+Late','Total Days','%'];
   const lines=[head.map(csvEsc).join(',')];
   stus.forEach(s=>{
     let pr=0, tot=0;
-    const cells=sess.map(ss=>{
+    const cells=days.map(ss=>{
       const v=(recs[s.id]||{})[ss.key];
       if(!v) return '';
       tot++; if(v==='present'||v==='late') pr++;

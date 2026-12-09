@@ -76,7 +76,6 @@ tr:last-child td{border-bottom:0}
 .cbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,.25)}
 .cbox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:var(--text);font-weight:600}
 .cact{display:flex;gap:10px;justify-content:flex-end}
-.spills{display:flex;gap:8px;flex-wrap:wrap}.spill{display:flex;flex-direction:column;align-items:flex-start;padding:7px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-family:inherit;font-size:13px;color:var(--text)}.spill.act{border-color:var(--pw);background:var(--pw);color:#fff}.spill small{font-size:11px;opacity:.85}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.chips button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:700 12.5px inherit;cursor:pointer;color:var(--text)}.chips button.pri{background:var(--pw);color:#fff;border-color:var(--pw)}
 .mxw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px}.mx{border-collapse:collapse;font-size:12.5px;width:100%;min-width:0!important}.mx th,.mx td{padding:6px 7px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid #F1F5F9;white-space:nowrap}.mx .mh{background:#F8FAFC;font-weight:800}.mx .y{color:#059669;font-weight:800;background:#ECFDF3}.mx .x{color:#D92D20;font-weight:700;background:#FEF3F2}.mx .lt{color:#B54708;font-weight:800;background:#FEF0C7}.mx .o{color:#94A3B8}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;text-transform:capitalize}.pill.present{background:#ECFDF3;color:#027A48}.pill.absent{background:#FEF3F2;color:#B42318}.pill.late{background:#FEF0C7;color:#B54708}
@@ -718,30 +717,28 @@ async function delNotice(id){
 const admMfmt=ym=>{if(!ym||ym==="all")return"All time";const[y,m]=ym.split("-");const ms=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return`${ms[Number(m)-1]||m} ${y}`;};
 function renderAdminAtt(){
   if(!attReg) return '<p class="m">Loading attendance register...</p>';
-  const allSess=attReg.sessions||[];
-  const months=[...new Set(allSess.map(s=>s.att_date.slice(0,7)))].sort().reverse();
+  const allDays=attReg.sessions||[];
+  const months=[...new Set(allDays.map(s=>s.att_date.slice(0,7)))].sort().reverse();
   const m=attMonth||'all';
-  const sess=m==='all'?allSess:allSess.filter(s=>s.att_date.startsWith(m));
+  const days=m==='all'?allDays:allDays.filter(s=>s.att_date.startsWith(m));
   const stus=attReg.students||[], recs=attReg.records||{};
   const rows=stus.map(s=>{
     const sr=recs[s.id]||{};
     let pr=0, lt=0, ab=0;
-    sess.forEach(ss=>{const v=sr[ss.key];if(v==='present')pr++;else if(v==='late')lt++;else if(v==='absent')ab++;});
+    days.forEach(d=>{const v=sr[d.key];if(v==='present')pr++;else if(v==='late')lt++;else if(v==='absent')ab++;});
     const tot=pr+lt+ab;
     const pct=tot?Math.round(((pr+lt)/tot)*100):0;
     return {s, pr, lt, ab, tot, pct};
   }).sort((a,b)=>b.pct-a.pct || (b.pr+b.lt)-(a.pr+a.lt));
-  const totalDays=new Set(sess.map(s=>s.att_date)).size;
   const totMarked=rows.reduce((sum,x)=>sum+x.tot,0);
   const totPres=rows.reduce((sum,x)=>sum+x.pr+x.lt,0);
   const overallPct=totMarked?Math.round((totPres/totMarked)*100):0;
   const medal=pct=>pct>=90?'🥇':pct>=75?'🥈':pct>=60?'🥉':'';
-  const dayKey=sess.some(s=>s.key===attDayKey)?attDayKey:(sess[sess.length-1]?.key||'');
-  const dayBase=dayKey?dayKey.split('#')[0]:new Date().toISOString().slice(0,10);
-  const daySessList=allSess.filter(s=>s.att_date===dayBase);
-  const daySel=allSess.find(s=>s.key===dayKey);
-  const trendData=sess.slice(-12);
-  const monthCols=[...new Set(sess.map(s=>s.att_date.slice(0,7)))];
+  const dayKey=days.some(s=>s.key===attDayKey)?attDayKey:(days[days.length-1]?.key||'');
+  const dayBase=dayKey||new Date().toISOString().slice(0,10);
+  const daySel=allDays.find(s=>s.key===dayKey);
+  const trendData=days.slice(-12);
+  const monthCols=[...new Set(days.map(s=>s.att_date.slice(0,7)))];
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:10px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Attendance Register &amp; Stats</h2></div>
       <div class="rowbtn"><a class="o" style="text-decoration:none" href="/teacher">✅ Mark Attendance</a><button class="o" onclick="downloadAdminAttCsv()">📥 Export CSV</button><button class="o" onclick="shareAdminAtt()">📤 Share Report</button></div>
@@ -752,7 +749,7 @@ function renderAdminAtt(){
         ${months.map(x=>`<option value="${x}" ${m===x?'selected':''}>${admMfmt(x)}</option>`).join("")}
       </select></label>
       <div class="g">
-        ${card(totalDays,"Class Days")}${card(sess.length,"Sessions")}${card(overallPct+"%","Turnout")}${card(rows.filter(r=>r.tot&&r.pct>=75).length+"/"+rows.length,"75%+ Attendance")}
+        ${card(days.length,"Recorded Days")}${card(overallPct+"%","Turnout")}${card(rows.filter(r=>r.tot&&r.pct>=75).length+"/"+rows.length,"75%+ Attendance")}
       </div>
       <h3>Student Attendance Ranking</h3>
       <div class="deskonly">${tbl(["Reg. No","Student","Course","Present","Late","Absent","%"], rows.map(r=>[
@@ -762,15 +759,15 @@ function renderAdminAtt(){
         `<span class="${r.tot&&r.pct<75?'no':'ok'}" style="font-weight:800">${r.pct}%</span>`
       ]))}</div>
       <div class="mobonly">${tapList(rows.map(r=>`<button class="taprow" onclick="openAdminStu(${r.s.id},2)">
-        <div><b>${medal(r.pct)} ${esc(r.s.name)}</b><small>${esc(r.s.reg_no||"-")} · ${r.pr+r.lt}/${r.tot} sessions</small></div>
+        <div><b>${medal(r.pct)} ${esc(r.s.name)}</b><small>${esc(r.s.reg_no||"-")} · ${r.pr+r.lt}/${r.tot} days</small></div>
         <div class="rbadge"><span class="${r.tot&&r.pct<75?'no':'ok'}">${r.pct}%</span> ›</div>
       </button>`),"No students")}</div>
-      ${trendData.length?`<h3 style="margin-top:16px">Turnout Trend</h3><div class="c">${trendGraph(trendData, x=>fmtCal(x.att_date).slice(0,5)+(x.session_no>1?' S'+x.session_no:''), x=>x.total?Math.round(((x.present+x.late)/x.total)*100):0, "#12B76A")}</div>`:""}
-      ${sess.length?`<details class="c"><summary style="cursor:pointer;font-weight:800">📑 Day-wise Matrix Table <small class="m">(${stus.length} students × ${sess.length} sessions)</small></summary>
+      ${trendData.length?`<h3 style="margin-top:16px">Turnout Trend</h3><div class="c">${trendGraph(trendData, x=>fmtCal(x.att_date).slice(0,5), x=>x.total?Math.round(((x.present+x.late)/x.total)*100):0, "#12B76A")}</div>`:""}
+      ${days.length?`<details class="c"><summary style="cursor:pointer;font-weight:800">📑 Day-wise Matrix Table <small class="m">(${stus.length} students × ${days.length} days)</small></summary>
         <div class="mxw"><table class="mx">
-          <tr><th></th>${monthCols.map(mc=>`<th colspan="${sess.filter(s=>s.att_date.startsWith(mc)).length}" class="mh">${admMfmt(mc)}</th>`).join("")}<th></th></tr>
-          <tr><th style="text-align:left">Student</th>${sess.map(s=>`<th title="${fmtCal(s.att_date)} S${s.session_no}">${parseInt(s.att_date.slice(8,10),10)}${s.session_no>1?'<br><small>S'+s.session_no+'</small>':''}</th>`).join("")}<th>Total</th></tr>
-          ${rows.map(r=>`<tr><td style="text-align:left;font-weight:700">${esc(r.s.name.split(" ")[0])}</td>${sess.map(ss=>{
+          <tr><th></th>${monthCols.map(mc=>`<th colspan="${days.filter(s=>s.att_date.startsWith(mc)).length}" class="mh">${admMfmt(mc)}</th>`).join("")}<th></th></tr>
+          <tr><th style="text-align:left">Student</th>${days.map(s=>`<th title="${fmtCal(s.att_date)}">${parseInt(s.att_date.slice(8,10),10)}</th>`).join("")}<th>Total</th></tr>
+          ${rows.map(r=>`<tr><td style="text-align:left;font-weight:700">${esc(r.s.name.split(" ")[0])}</td>${days.map(ss=>{
             const v=(recs[r.s.id]||{})[ss.key];
             if(!v) return '<td class="o">–</td>';
             if(v==='present') return '<td class="y">✔</td>';
@@ -784,53 +781,51 @@ function renderAdminAtt(){
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <h3 style="margin:0">Day by Day View</h3>
         <div class="rowbtn">
-          <input type="date" style="width:auto;margin:0;padding:7px 10px" value="${esc(dayBase)}" onchange="const k=(attReg.sessions.find(s=>s.att_date===this.value)||{}).key||(this.value+'#1');attDayKey=k;render()">
+          <input type="date" style="width:auto;margin:0;padding:7px 10px" value="${esc(dayBase)}" onchange="attDayKey=this.value;render()">
           ${daySel?`<button type="button" class="o" onclick="shareAdminDay('${dayKey}')">⤴ Share Day</button>`:""}
         </div>
       </div>
-      ${daySessList.length>1?`<div class="spills" style="margin-bottom:10px">${daySessList.map(s=>`<button type="button" class="spill ${s.key===dayKey?'act':''}" onclick="attDayKey='${s.key}';render()"><b>Session ${s.session_no}</b><small>✔ ${s.present+s.late}/${s.total}</small></button>`).join("")}</div>`:""}
       ${daySel?`
         <div class="g" style="margin-bottom:10px">
           ${card(daySel.present,"Present")}${card(daySel.late,"Late")}${card(daySel.absent,"Absent")}${card((daySel.total?Math.round(((daySel.present+daySel.late)/daySel.total)*100):0)+"%","Turnout")}
         </div>
-        ${tapList(stus.map(s=>{const v=(recs[s.id]||{})[dayKey];return v?`<div class="taprow" style="cursor:default"><div><b>${esc(s.name)}</b><small>${esc(s.reg_no||'-')}</small></div><span class="pill ${v}">${v}</span></div>`:'';}).filter(Boolean),"No records for this session")}
+        ${tapList(stus.map(s=>{const v=(recs[s.id]||{})[dayKey];return v?`<div class="taprow" style="cursor:default"><div><b>${esc(s.name)}</b><small>${esc(s.reg_no||'-')}</small></div><span class="pill ${v}">${v}</span></div>`:'';}).filter(Boolean),"No records for this date")}
       `:`<p class="m">No attendance recorded for ${fmtCal(dayBase)}.</p>`}
-      ${allSess.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Show all recorded sessions (${allSess.length})</summary>
-        <div class="chips" style="margin-top:8px">${allSess.slice().reverse().map(s=>`<button type="button" class="${s.key===dayKey?'pri':''}" onclick="attDayKey='${s.key}';render()">${fmtCal(s.att_date)}${s.session_no>1?' S'+s.session_no:''}</button>`).join("")}</div>
+      ${allDays.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Show all recorded dates (${allDays.length})</summary>
+        <div class="chips" style="margin-top:8px">${allDays.slice().reverse().map(s=>`<button type="button" class="${s.key===dayKey?'pri':''}" onclick="attDayKey='${s.key}';render()">${fmtCal(s.att_date)}</button>`).join("")}</div>
       </details>`:""}
     </div>`;
 }
 function shareAdminAtt(){
   if(!attReg) return;
   const m=attMonth||'all';
-  const sess=m==='all'?attReg.sessions:attReg.sessions.filter(s=>s.att_date.startsWith(m));
+  const days=m==='all'?attReg.sessions:attReg.sessions.filter(s=>s.att_date.startsWith(m));
   const stus=attReg.students||[], recs=attReg.records||{};
   const lines=stus.slice(0,25).map(s=>{
     let pr=0, tot=0;
-    sess.forEach(ss=>{const v=(recs[s.id]||{})[ss.key]; if(v){tot++;if(v==='present'||v==='late')pr++;}});
+    days.forEach(ss=>{const v=(recs[s.id]||{})[ss.key]; if(v){tot++;if(v==='present'||v==='late')pr++;}});
     return `${s.reg_no||"-"} ${s.name}: ${pr}/${tot} (${tot?Math.round(pr*100/tot):0}%)`;
   }).join("\n");
-  shareText("Attendance Overview", `Guidance Academy - Attendance (${admMfmt(m)})\nSessions: ${sess.length}\n${lines||"No records yet."}`);
+  shareText("Attendance Overview", `Guidance Academy - Attendance (${admMfmt(m)})\nDays: ${days.length}\n${lines||"No records yet."}`);
 }
 function shareAdminDay(key){
   if(!attReg) return;
-  const [dt, sn]=key.split('#');
   const stus=attReg.students||[], recs=attReg.records||{};
   const pr=stus.filter(s=>{const v=(recs[s.id]||{})[key]; return v==='present'||v==='late';});
   const ab=stus.filter(s=>(recs[s.id]||{})[key]==='absent');
-  shareText("Day Attendance", `Guidance Academy - ${fmtCal(dt)} (Session ${sn||1})\nPresent/Late (${pr.length}): ${pr.map(s=>s.name).join(', ')||'-'}\nAbsent (${ab.length}): ${ab.map(s=>s.name).join(', ')||'-'}`);
+  shareText("Day Attendance", `Guidance Academy - ${fmtCal(key)}\nPresent/Late (${pr.length}): ${pr.map(s=>s.name).join(', ')||'-'}\nAbsent (${ab.length}): ${ab.map(s=>s.name).join(', ')||'-'}`);
 }
 function downloadAdminAttCsv(){
   if(!attReg||!attReg.sessions.length) return alert("No attendance records to export yet.");
   const m=attMonth||'all';
-  const sess=m==='all'?attReg.sessions:attReg.sessions.filter(s=>s.att_date.startsWith(m));
+  const days=m==='all'?attReg.sessions:attReg.sessions.filter(s=>s.att_date.startsWith(m));
   const stus=attReg.students||[], recs=attReg.records||{};
   const csvEsc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const head=['Reg No','Student','Course',...sess.map(s=>`${fmtCal(s.att_date)} S${s.session_no}`),'Present+Late','Total Sessions','%'];
+  const head=['Reg No','Student','Course',...days.map(s=>fmtCal(s.att_date)),'Present+Late','Total Days','%'];
   const lines=[head.map(csvEsc).join(',')];
   stus.forEach(s=>{
     let pr=0, tot=0;
-    const cells=sess.map(ss=>{
+    const cells=days.map(ss=>{
       const v=(recs[s.id]||{})[ss.key];
       if(!v) return '';
       tot++; if(v==='present'||v==='late') pr++;

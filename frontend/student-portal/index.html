@@ -358,7 +358,7 @@ const V={
       <div class="g">
         <div class="c"><small>Turnout (${mfmt(m)})</small><div class="big ${tot&&pct<75?"no":"ok"}">${pct}%</div><div class="bar" style="margin-top:8px"><i style="width:${pct}%;${pct<75?"background:var(--red)":""}"></i></div></div>
         <div class="c"><small>Present + Late</small><div class="big ok">${pr+lt} <small>/ ${tot}</small></div><small>${lt?lt+" late · ":""}${ab} absent</small></div>
-        <div class="c"><small>Active Streak</small><div class="big">🔥 ${streak}</div><small>consecutive session(s)</small></div>
+        <div class="c"><small>Active Streak</small><div class="big">🔥 ${streak}</div><small>consecutive day(s)</small></div>
       </div>
     </div>
     <div class="c">
@@ -366,11 +366,11 @@ const V={
         <h3 style="margin:0">Day by Day</h3>
         <input type="date" style="width:auto;margin:0;padding:7px 10px" value="${esc(pickD)}" onchange="attPickDate=this.value;render()">
       </div>
-      ${dayRecs.length?`<div class="taplist" style="margin-bottom:0">${dayRecs.map(r=>`<div class="taprow" style="cursor:default"><div><b>${fmtCal(r.att_date)}${(r.session_no||1)>1?" · Session "+r.session_no:""}</b><small>${esc(r.course_name||"Daily Class")}</small></div><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>`).join("")}</div>`:`<p class="m" style="margin:0">No class attendance recorded on ${fmtCal(pickD)}.</p>`}
+      ${dayRecs.length?`<div class="taplist" style="margin-bottom:0">${dayRecs.map(r=>`<div class="taprow" style="cursor:default"><div><b>${fmtCal(r.att_date)}</b><small>${esc(r.course_name||"Daily Class")}</small></div><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>`).join("")}</div>`:`<p class="m" style="margin:0">No class attendance recorded on ${fmtCal(pickD)}.</p>`}
     </div>
-    <h3>Attendance Log (${recs.length} sessions)</h3>
+    <h3>Attendance Log (${recs.length} days)</h3>
     ${recs.length?`<div class="taplist">${recs.map(r=>`<div class="taprow" style="cursor:default">
-      <div><b>${fmtCal(r.att_date)}${(r.session_no||1)>1?" · Session "+r.session_no:""}</b><small>${esc(r.course_name||"Daily Class")}</small></div>
+      <div><b>${fmtCal(r.att_date)}</b><small>${esc(r.course_name||"Daily Class")}</small></div>
       <span class="pill ${esc(r.status)}">${esc(r.status)}</span>
     </div>`).join("")}</div>`:'<div class="c m">No attendance marked yet.</div>'}`;
   },
