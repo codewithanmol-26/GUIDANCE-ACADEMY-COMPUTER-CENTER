@@ -71,10 +71,11 @@ CREATE TABLE IF NOT EXISTS attendance (
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   course_id INT REFERENCES courses(id) ON DELETE SET NULL,
   att_date DATE NOT NULL,
+  session_no INT NOT NULL DEFAULT 1,
   status TEXT NOT NULL CHECK (status IN ('present','absent','late')),
   marked_by INT REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT now(),
-  UNIQUE (user_id, att_date)
+  UNIQUE (user_id, att_date, session_no)
 );
 
 CREATE TABLE IF NOT EXISTS question_bank (

@@ -83,6 +83,22 @@ function ensureLatestSchema() {
         ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_by INT;
         ALTER TABLE question_bank ADD COLUMN IF NOT EXISTS chapter TEXT NOT NULL DEFAULT '';
+        ALTER TABLE attendance ADD COLUMN IF NOT EXISTS session_no INT NOT NULL DEFAULT 1;
+        DO $$
+        DECLARE c TEXT;
+        BEGIN
+          SELECT conname INTO c FROM pg_constraint
+          WHERE conrelid='attendance'::regclass AND contype='u' AND conname <> 'attendance_user_date_sess_key'
+          LIMIT 1;
+          IF c IS NOT NULL THEN
+            EXECUTE 'ALTER TABLE attendance DROP CONSTRAINT ' || quote_ident(c);
+          END IF;
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conrelid='attendance'::regclass AND conname='attendance_user_date_sess_key'
+          ) THEN
+            ALTER TABLE attendance ADD CONSTRAINT attendance_user_date_sess_key UNIQUE (user_id, att_date, session_no);
+          END IF;
+        END $$;
         CREATE INDEX IF NOT EXISTS idx_users_deleted_at ON users (deleted_at) WHERE deleted_at IS NOT NULL;
         DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days';
         CREATE TABLE IF NOT EXISTS password_reset_otps (
@@ -472,10 +488,11 @@ app.get('/api/student/overview', student, wrap(async (req, res) => {
 }));
 
 app.get('/api/student/attendance', student, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const rows = (await q(
-    `SELECT a.att_date, a.status, c.name AS course_name
+    `SELECT a.att_date, COALESCE(a.session_no,1)::int AS session_no, a.status, c.name AS course_name
      FROM attendance a LEFT JOIN courses c ON c.id=a.course_id
-     WHERE a.user_id=$1 ORDER BY a.att_date DESC LIMIT 120`,
+     WHERE a.user_id=$1 ORDER BY a.att_date DESC, COALESCE(a.session_no,1) DESC LIMIT 200`,
     [req.user.id]
   )).rows;
   const total = rows.length;
@@ -772,41 +789,107 @@ app.patch('/api/teacher/students/:id', teacher, wrap(async (req, res) => {
 }));
 
 app.get('/api/teacher/attendance', teacher, wrap(async (req, res) => {
-  const date = req.query.date || todayISO();
+  await ensureLatestSchema();
+  const date = String(req.query.date || todayISO()).slice(0, 10);
+  const sessionNo = Math.max(1, Math.min(4, Number(req.query.session_no) || 1));
   const courseId = req.query.course_id ? Number(req.query.course_id) : null;
-  const params = [date];
+  const params = [date, sessionNo];
   let filter = '';
   if (courseId) {
     params.push(courseId);
-    filter = `AND EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=u.id AND e.course_id=$2)`;
+    filter = `AND EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=u.id AND e.course_id=$3)`;
   }
-  const rows = (await q(`
-    SELECT u.id, u.name, u.reg_no, u.roll_no, u.batch,
-      COALESCE((SELECT string_agg(c.name, ', ') FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
-      a.status
-    FROM users u
-    LEFT JOIN attendance a ON a.user_id=u.id AND a.att_date=$1
-    WHERE u.role='student' AND u.deleted_at IS NULL ${filter}
-    ORDER BY COALESCE(u.reg_no, '') ASC, u.name ASC`, params)).rows;
-  res.json({ date, students: rows });
+  const [stuRes, sessRes, dotsRes] = await Promise.all([
+    q(`
+      SELECT u.id, u.name, u.reg_no, u.roll_no, u.batch,
+        COALESCE((SELECT string_agg(c.name, ', ') FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
+        a.status
+      FROM users u
+      LEFT JOIN attendance a ON a.user_id=u.id AND a.att_date=$1 AND COALESCE(a.session_no,1)=$2
+      WHERE u.role='student' AND u.deleted_at IS NULL ${filter}
+      ORDER BY COALESCE(u.reg_no, '') ASC, u.name ASC`, params),
+    q(`
+      SELECT COALESCE(a.session_no,1)::int AS session_no,
+        COUNT(*) FILTER (WHERE a.status IN ('present','late'))::int AS present,
+        COUNT(*)::int AS total
+      FROM attendance a
+      JOIN users u ON u.id=a.user_id AND u.role='student' AND u.deleted_at IS NULL
+      WHERE a.att_date=$1 ${courseId ? 'AND EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=u.id AND e.course_id=$2)' : ''}
+      GROUP BY COALESCE(a.session_no,1)
+      ORDER BY session_no ASC`, courseId ? [date, courseId] : [date]),
+    q(`
+      SELECT user_id, to_char(att_date, 'YYYY-MM-DD') AS att_date, COALESCE(session_no,1)::int AS session_no, status
+      FROM (
+        SELECT a.user_id, a.att_date, COALESCE(a.session_no,1) AS session_no, a.status,
+          ROW_NUMBER() OVER (PARTITION BY a.user_id ORDER BY a.att_date DESC, COALESCE(a.session_no,1) DESC) AS rn
+        FROM attendance a
+        WHERE (a.att_date < $1 OR (a.att_date = $1 AND COALESCE(a.session_no,1) < $2))
+      ) t
+      WHERE rn <= 5
+      ORDER BY user_id, att_date ASC, session_no ASC`, [date, sessionNo])
+  ]);
+  const dotMap = {};
+  for (const r of dotsRes.rows) {
+    (dotMap[r.user_id] ??= []).push({ date: r.att_date, session_no: r.session_no, status: r.status });
+  }
+  res.json({
+    date,
+    session_no: sessionNo,
+    sessions: sessRes.rows,
+    students: stuRes.rows.map(s => ({ ...s, recentDots: dotMap[s.id] || [] }))
+  });
 }));
 
 app.get('/api/teacher/attendance/summary', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const rows = (await q(`
-    SELECT att_date,
+    SELECT att_date, COALESCE(session_no,1)::int AS session_no,
       COUNT(*)::int AS total,
       COUNT(*) FILTER (WHERE status='present')::int AS present,
       COUNT(*) FILTER (WHERE status='late')::int AS late,
       COUNT(*) FILTER (WHERE status='absent')::int AS absent
     FROM attendance
-    GROUP BY att_date
-    ORDER BY att_date DESC
-    LIMIT 30`)).rows;
+    GROUP BY att_date, COALESCE(session_no,1)
+    ORDER BY att_date DESC, session_no DESC
+    LIMIT 60`)).rows;
   res.json(rows);
 }));
 
+app.get('/api/teacher/attendance/register', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const courseId = req.query.course_id ? Number(req.query.course_id) : null;
+  const students = await getStudentRecords({ courseId });
+  const stuIds = new Set(students.map(s => s.id));
+  const attRows = (await q(`
+    SELECT a.user_id, to_char(a.att_date, 'YYYY-MM-DD') AS att_date,
+      COALESCE(a.session_no,1)::int AS session_no, a.status
+    FROM attendance a
+    JOIN users u ON u.id=a.user_id AND u.role='student' AND u.deleted_at IS NULL
+    ORDER BY a.att_date ASC, session_no ASC, a.user_id ASC`)).rows;
+  const sessMap = {};
+  const records = {};
+  for (const r of attRows) {
+    if (courseId && !stuIds.has(r.user_id)) continue;
+    const key = `${r.att_date}#${r.session_no}`;
+    sessMap[key] ??= { key, att_date: r.att_date, session_no: r.session_no, present: 0, late: 0, absent: 0, total: 0 };
+    sessMap[key].total++;
+    if (r.status === 'present') sessMap[key].present++;
+    else if (r.status === 'late') sessMap[key].late++;
+    else sessMap[key].absent++;
+    (records[r.user_id] ??= {})[key] = r.status;
+  }
+  const sessions = Object.values(sessMap).sort((a, b) => a.att_date.localeCompare(b.att_date) || a.session_no - b.session_no);
+  res.json({
+    sessions,
+    students: students.map(s => ({ id: s.id, name: s.name, reg_no: s.reg_no, roll_no: s.roll_no, courses: s.courses, batch: s.batch })),
+    records
+  });
+}));
+
 app.post('/api/teacher/attendance', teacher, wrap(async (req, res) => {
-  const { date, course_id, records } = req.body;
+  await ensureLatestSchema();
+  const { date, session_no, course_id, records } = req.body;
+  const sessNo = Math.max(1, Math.min(4, Number(session_no) || 1));
   if (!date || !Array.isArray(records) || !records.length) return bad(res, 'Date and records required');
   const client = await pool.connect();
   try {
@@ -814,21 +897,38 @@ app.post('/api/teacher/attendance', teacher, wrap(async (req, res) => {
     for (const r of records) {
       if (!['present', 'absent', 'late'].includes(r.status)) continue;
       await client.query(`
-        INSERT INTO attendance(user_id, course_id, att_date, status, marked_by)
-        VALUES($1, $2, $3, $4, $5)
-        ON CONFLICT (user_id, att_date)
+        INSERT INTO attendance(user_id, course_id, att_date, session_no, status, marked_by)
+        VALUES($1, $2, $3, $4, $5, $6)
+        ON CONFLICT (user_id, att_date, session_no)
         DO UPDATE SET status=EXCLUDED.status, course_id=EXCLUDED.course_id, marked_by=EXCLUDED.marked_by`,
-        [Number(r.user_id), course_id ? Number(course_id) : null, date, r.status, req.user.id]
+        [Number(r.user_id), course_id ? Number(course_id) : null, String(date).slice(0, 10), sessNo, r.status, req.user.id]
       );
     }
     await client.query('COMMIT');
-    res.json({ ok: true, count: records.length });
+    res.json({ ok: true, count: records.length, session_no: sessNo });
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
   } finally {
     client.release();
   }
+}));
+
+app.delete('/api/teacher/attendance', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const date = String(req.query.date || '').slice(0, 10);
+  const sessNo = Math.max(1, Math.min(4, Number(req.query.session_no) || 1));
+  const courseId = req.query.course_id ? Number(req.query.course_id) : null;
+  if (!date) return bad(res, 'Date required');
+  if (courseId) {
+    await q(
+      'DELETE FROM attendance WHERE att_date=$1 AND COALESCE(session_no,1)=$2 AND user_id IN (SELECT user_id FROM enrollments WHERE course_id=$3)',
+      [date, sessNo, courseId]
+    );
+  } else {
+    await q('DELETE FROM attendance WHERE att_date=$1 AND COALESCE(session_no,1)=$2', [date, sessNo]);
+  }
+  res.json({ ok: true });
 }));
 
 async function seedBankBatch(items) {

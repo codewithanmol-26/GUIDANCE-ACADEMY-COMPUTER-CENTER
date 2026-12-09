@@ -142,7 +142,7 @@ function uiConfirm(msg, okText='Confirm', danger=false){
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
-let token=localStorage.getItem(TK)||"", user=null, tab="home", authMode="login", authErr="";
+let token=localStorage.getItem(TK)||"", user=null, tab="home", authMode="login", authErr="", attMonth="all", attPickDate="";
 let cache={overview:null, att:null, tests:[], results:null, doubts:[], courses:[], paperAnalysis:null};
 let S=null, iv=null;
 function saveLocal(){try{localStorage.setItem(CK,JSON.stringify({user,cache:{overview:cache.overview,att:cache.att,tests:cache.tests,results:cache.results,doubts:cache.doubts}}))}catch{}}
@@ -312,20 +312,47 @@ const V={
   att(){
     const a=cache.att;
     if(!a) return '<p class="m">Loading...</p>';
-    const s=a.summary;
+    const recsAll=a.records||[];
+    const months=[...new Set(recsAll.map(r=>String(r.att_date||"").slice(0,7)).filter(Boolean))].sort().reverse();
+    const m=attMonth||"all";
+    const recs=m==="all"?recsAll:recsAll.filter(r=>String(r.att_date||"").startsWith(m));
+    const pr=recs.filter(r=>r.status==="present").length;
+    const lt=recs.filter(r=>r.status==="late").length;
+    const ab=recs.filter(r=>r.status==="absent").length;
+    const tot=recs.length;
+    const pct=tot?Math.round(((pr+lt)/tot)*100):0;
+    let streak=0;
+    for(const r of recsAll){ if(r.status==="present"||r.status==="late") streak++; else break; }
+    const tier=tot?(pct>=90?["🥇","Gold level"]:pct>=75?["🥈","Silver level"]:pct>=60?["🥉","Bronze level"]:null):null;
+    const mfmt=ym=>{if(!ym||ym==="all")return"All time";const[y,mm]=ym.split("-");const ms=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return`${ms[Number(mm)-1]||mm} ${y}`;};
+    const pickD=attPickDate||(recsAll[0]?String(recsAll[0].att_date).slice(0,10):new Date().toISOString().slice(0,10));
+    const dayRecs=recsAll.filter(r=>String(r.att_date||"").slice(0,10)===pickD);
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:10px"><button class="o" style="padding:6px 12px" onclick="switchTab('home')">← Back</button><h2 style="margin:0">My Attendance</h2></div>
       <button class="o" onclick="shareMyAttendance()">📤 Share Attendance</button>
     </div>
-    <div class="g">
-      <div class="c"><small>Overall Attendance</small><div class="big ${s.total&&s.pct<75?"no":"ok"}">${s.pct}%</div><div class="bar" style="margin-top:8px"><i style="width:${s.pct}%;${s.pct<75?"background:var(--red)":""}"></i></div></div>
-      <div class="c"><small>Present</small><div class="big ok">${s.present}</div></div>
-      <div class="c"><small>Late</small><div class="big">${s.late}</div></div>
-      <div class="c"><small>Absent</small><div class="big no">${s.absent}</div></div>
+    <div class="c">
+      <label style="max-width:200px">Period<select onchange="attMonth=this.value;render()">
+        <option value="all" ${m==="all"?"selected":""}>All time</option>
+        ${months.map(x=>`<option value="${x}" ${m===x?"selected":""}>${mfmt(x)}</option>`).join("")}
+      </select></label>
+      ${tier?`<div style="display:flex;align-items:center;gap:12px;background:var(--pw-soft);border:1px solid #DCD6FE;border-radius:14px;padding:12px 14px;margin-bottom:12px"><span style="font-size:26px">${tier[0]}</span><div><b>${tier[1]}</b><br><small>Gold 90%+ · Silver 75%+ · Bronze 60%+</small></div></div>`:""}
+      <div class="g">
+        <div class="c"><small>Turnout (${mfmt(m)})</small><div class="big ${tot&&pct<75?"no":"ok"}">${pct}%</div><div class="bar" style="margin-top:8px"><i style="width:${pct}%;${pct<75?"background:var(--red)":""}"></i></div></div>
+        <div class="c"><small>Present + Late</small><div class="big ok">${pr+lt} <small>/ ${tot}</small></div><small>${lt?lt+" late · ":""}${ab} absent</small></div>
+        <div class="c"><small>Active Streak</small><div class="big">🔥 ${streak}</div><small>consecutive session(s)</small></div>
+      </div>
     </div>
-    <h3>Attendance Log</h3>
-    ${a.records.length?`<div class="taplist">${a.records.map(r=>`<div class="taprow" style="cursor:default">
-      <div><b>${fmtCal(r.att_date)}</b><small>${esc(r.course_name||"Daily Class")}</small></div>
+    <div class="c">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h3 style="margin:0">Day by Day</h3>
+        <input type="date" style="width:auto;margin:0;padding:7px 10px" value="${esc(pickD)}" onchange="attPickDate=this.value;render()">
+      </div>
+      ${dayRecs.length?`<div class="taplist" style="margin-bottom:0">${dayRecs.map(r=>`<div class="taprow" style="cursor:default"><div><b>${fmtCal(r.att_date)}${(r.session_no||1)>1?" · Session "+r.session_no:""}</b><small>${esc(r.course_name||"Daily Class")}</small></div><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>`).join("")}</div>`:`<p class="m" style="margin:0">No class attendance recorded on ${fmtCal(pickD)}.</p>`}
+    </div>
+    <h3>Attendance Log (${recs.length} sessions)</h3>
+    ${recs.length?`<div class="taplist">${recs.map(r=>`<div class="taprow" style="cursor:default">
+      <div><b>${fmtCal(r.att_date)}${(r.session_no||1)>1?" · Session "+r.session_no:""}</b><small>${esc(r.course_name||"Daily Class")}</small></div>
       <span class="pill ${esc(r.status)}">${esc(r.status)}</span>
     </div>`).join("")}</div>`:'<div class="c m">No attendance marked yet.</div>'}`;
   },
