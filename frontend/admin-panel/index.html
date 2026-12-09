@@ -539,32 +539,43 @@ const V=[
 
   ["Recycle Bin",()=>{
     if(binDetail){
-      const b=binDetail;
-      return `<div class="rowbtn"><button class="o" onclick="binDetail=null;render()">← Back to Recycle Bin</button><button class="b" onclick="restoreBinItem(${b.id})">♻️ Restore</button><button class="o d" onclick="purgeBinItem(${b.id})">🗑️ Delete Forever</button></div>
-      <h2 style="margin-top:12px">${esc(b.name)} <small>(${esc(b.role)})</small></h2>
+      const b=binDetail, tp=b.item_type||'user';
+      return `<div class="rowbtn"><button class="o" onclick="binDetail=null;render()">← Back to Recycle Bin</button><button class="b" onclick="restoreBinItem(${b.id},'${tp}')">♻️ Restore</button><button class="o d" onclick="purgeBinItem(${b.id},'${tp}')">🗑️ Delete Forever</button></div>
+      <h2 style="margin-top:12px">${esc(b.name)} <small>(${esc(tp==='test'?'Test Paper':b.role)})</small></h2>
       <div class="c">
-        <p style="margin:4px 0"><b>ID / Code:</b> ${esc(b.reg_no||b.teacher_code||"-")} · <b>Removed:</b> ${fmtD(b.deleted_at)} · <b style="color:var(--red)">${b.days_left} day(s) left</b></p>
-        <p style="margin:4px 0"><b>Phone:</b> ${esc(b.phone||"-")} · <b>Email:</b> ${esc(b.email||"-")}</p>
-        ${b.role==="student"?`<p style="margin:4px 0"><b>Father's Name:</b> ${esc(b.father_name||"-")} · <b>Courses:</b> ${esc(b.courses||"-")} · <b>Batch:</b> ${esc(b.batch||"-")}</p>
-        <p style="margin:4px 0"><b>Saved Records:</b> ${b.att_count} attendance log(s) · ${b.attempts_count} test attempt(s) · ${b.doubts_count} doubt(s)</p>`:
-        `<p style="margin:4px 0"><b>Designation:</b> ${esc(b.designation||"-")} · <b>Qualification:</b> ${esc(b.qualification||"-")} · <b>Specialty:</b> ${esc(b.subject_specialty||"-")}</p>`}
-        ${b.address?`<p style="margin:4px 0"><b>Address:</b> ${esc(b.address)}</p>`:""}
+        ${tp==='test'?`
+          <p style="margin:4px 0"><b>Subject:</b> ${esc(b.subject||"-")} · <b>Course:</b> ${esc(b.courses||"All")} · <b>Removed:</b> ${fmtD(b.deleted_at)} · <b style="color:var(--red)">${b.days_left} day(s) left</b></p>
+          <p style="margin:4px 0"><b>Saved Data:</b> ${b.questions_count||0} question(s) · ${b.attempts_count||0} student attempt(s) · ${b.minutes||30} min paper</p>
+        `:`
+          <p style="margin:4px 0"><b>ID / Code:</b> ${esc(b.reg_no||b.teacher_code||"-")} · <b>Removed:</b> ${fmtD(b.deleted_at)} · <b style="color:var(--red)">${b.days_left} day(s) left</b></p>
+          <p style="margin:4px 0"><b>Phone:</b> ${esc(b.phone||"-")} · <b>Email:</b> ${esc(b.email||"-")}</p>
+          ${b.role==="student"?`<p style="margin:4px 0"><b>Father's Name:</b> ${esc(b.father_name||"-")} · <b>Courses:</b> ${esc(b.courses||"-")} · <b>Batch:</b> ${esc(b.batch||"-")}</p>
+          <p style="margin:4px 0"><b>Saved Records:</b> ${b.att_count} attendance log(s) · ${b.attempts_count} test attempt(s) · ${b.doubts_count} doubt(s)</p>`:
+          `<p style="margin:4px 0"><b>Designation:</b> ${esc(b.designation||"-")} · <b>Qualification:</b> ${esc(b.qualification||"-")} · <b>Specialty:</b> ${esc(b.subject_specialty||"-")}</p>`}
+          ${b.address?`<p style="margin:4px 0"><b>Address:</b> ${esc(b.address)}</p>`:""}
+        `}
       </div>`;
     }
     return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Recycle Bin (30 Days)</h2></div>
-    <p class="m">Removed students, teachers &amp; directors keep all their attendance, test scores, courses, and profile details here for 30 days.</p>
-    <div class="deskonly">${tbl(["ID / Code","Name","Role","Saved Details","Expires","Actions"], recycleBin.map(b=>[
-      `<b>${esc(b.reg_no||b.teacher_code||"-")}</b>`,
-      `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer;text-align:left" onclick="binDetail=recycleBin.find(x=>x.id===${b.id});render()">${esc(b.name)}</button>`,
-      `<span style="text-transform:capitalize">${esc(b.role)}</span>`,
-      b.role==="student"?`${b.att_count} att · ${b.attempts_count} tests`:`${esc(b.designation||b.role)}`,
-      `${b.days_left}d left`,
-      `<div class="rowbtn"><button class="b" style="padding:6px 12px" onclick="restoreBinItem(${b.id})">Restore</button><button class="o d" onclick="purgeBinItem(${b.id})">Delete Forever</button></div>`
-    ]))}</div>
-    <div class="mobonly">${tapList(recycleBin.map(b=>`<button class="taprow" onclick="binDetail=recycleBin.find(x=>x.id===${b.id});render()">
-      <div><b>${esc(b.name)}</b><small>${esc(b.role)} · ${esc(b.reg_no||b.teacher_code||"-")} · ${b.days_left}d left</small></div>
-      <div class="rbadge" style="color:var(--pw)">Open ›</div>
-    </button>`),"Recycle Bin is empty")}</div>`;
+    <p class="m">Deleted tests (with all student attempts &amp; questions), students, teachers &amp; directors stay here for 30 days.</p>
+    <div class="deskonly">${tbl(["ID / Type","Name","Role","Saved Details","Expires","Actions"], recycleBin.map(b=>{
+      const tp=b.item_type||'user';
+      return [
+        `<b>${esc(tp==='test'?'🧪 TEST #'+b.id:(b.reg_no||b.teacher_code||"-"))}</b>`,
+        `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer;text-align:left" onclick="openBinDetail(${b.id},'${tp}')">${esc(b.name)}</button>`,
+        `<span style="text-transform:capitalize">${esc(tp==='test'?'Test Paper':b.role)}</span>`,
+        tp==='test'?`${b.questions_count||0} Qs · ${b.attempts_count||0} attempts`:(b.role==="student"?`${b.att_count} att · ${b.attempts_count} tests`:`${esc(b.designation||b.role)}`),
+        `${b.days_left}d left`,
+        `<div class="rowbtn"><button class="b" style="padding:6px 12px" onclick="restoreBinItem(${b.id},'${tp}')">Restore</button><button class="o d" onclick="purgeBinItem(${b.id},'${tp}')">Delete Forever</button></div>`
+      ];
+    }))}</div>
+    <div class="mobonly">${tapList(recycleBin.map(b=>{
+      const tp=b.item_type||'user';
+      return `<button class="taprow" onclick="openBinDetail(${b.id},'${tp}')">
+        <div><b>${esc(b.name)}</b><small>${tp==='test'?`🧪 Test · ${b.questions_count||0} Qs · ${b.attempts_count||0} attempts`:`${esc(b.role)} · ${esc(b.reg_no||b.teacher_code||"-")}`} · ${b.days_left}d left</small></div>
+        <div class="rbadge" style="color:var(--pw)">Open ›</div>
+      </button>`;
+    }),"Recycle Bin is empty")}</div>`;
   }]
 ];
 
@@ -652,30 +663,32 @@ async function delTeacher(id){
 }
 async function delAdminTest(id, btn){
   if(busy) return;
-  if(!(await uiConfirm("Delete this test and all its attempts?", "Delete Test", true))) return;
-  busy=true; if(btn){btn.disabled=true;btn.textContent="Deleting...";}
+  if(!(await uiConfirm("Move this test and all its attempts to Recycle Bin for 30 days? You can restore it anytime from Recycle Bin.", "Move to Bin", true))) return;
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Moving...";}
   try{
     await api(`/api/teacher/tests/${id}`,{method:"DELETE"});
     if(analysis&&Array.isArray(analysis.tests)) analysis.tests=analysis.tests.filter(x=>Number(x.id)!==Number(id));
     testDetail=null; saveLocal();
     await loadTab().catch(()=>{});
     saveLocal(); render();
-    alert("Test deleted!");
+    alert("Test moved to Recycle Bin (stored for 30 days).");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="Delete";} }
 }
-async function restoreBinItem(id){
+function openBinDetail(id, tp){ binDetail=recycleBin.find(x=>Number(x.id)===Number(id)&&(x.item_type||'user')===tp)||null; render(); }
+async function restoreBinItem(id, tp='user'){
   if(busy) return;
-  if(!(await uiConfirm("Restore this account with all its saved records?", "Restore"))) return;
+  const label=tp==='test'?'test paper and all student attempts':'account and all saved records';
+  if(!(await uiConfirm(`Restore this ${label}?`, "Restore"))) return;
   busy=true;
-  try{ await api(`/api/recycle-bin/${id}/restore`,{method:"POST"}); binDetail=null; await loadTab(); saveLocal(); render(); alert("Account restored!"); }catch(err){ alert(err.message); }
+  try{ await api(`/api/recycle-bin/${id}/restore${tp==='test'?'?type=test':''}`,{method:"POST"}); binDetail=null; await loadTab(); saveLocal(); render(); alert(tp==='test'?"Test restored with all questions & attempts!":"Account restored!"); }catch(err){ alert(err.message); }
   finally{ busy=false; }
 }
-async function purgeBinItem(id){
+async function purgeBinItem(id, tp='user'){
   if(busy) return;
-  if(!(await uiConfirm("Permanently delete this account and all records? This cannot be undone!", "Delete Forever", true))) return;
+  if(!(await uiConfirm("Permanently delete this item and all its records? This cannot be undone!", "Delete Forever", true))) return;
   busy=true;
-  try{ await api(`/api/recycle-bin/${id}`,{method:"DELETE"}); binDetail=null; await loadTab(); saveLocal(); render(); }catch(err){ alert(err.message); }
+  try{ await api(`/api/recycle-bin/${id}${tp==='test'?'?type=test':''}`,{method:"DELETE"}); binDetail=null; await loadTab(); saveLocal(); render(); }catch(err){ alert(err.message); }
   finally{ busy=false; }
 }
 async function addCourse(e){

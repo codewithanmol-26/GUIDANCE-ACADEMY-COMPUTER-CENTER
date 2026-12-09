@@ -82,6 +82,8 @@ function ensureLatestSchema() {
         ALTER TABLE users ADD COLUMN IF NOT EXISTS designation TEXT;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_by INT;
+        ALTER TABLE tests ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+        ALTER TABLE tests ADD COLUMN IF NOT EXISTS deleted_by INT;
         ALTER TABLE question_bank ADD COLUMN IF NOT EXISTS chapter TEXT NOT NULL DEFAULT '';
         ALTER TABLE attendance ADD COLUMN IF NOT EXISTS session_no INT NOT NULL DEFAULT 1;
         DO $$
@@ -100,7 +102,9 @@ function ensureLatestSchema() {
           END IF;
         END $$;
         CREATE INDEX IF NOT EXISTS idx_users_deleted_at ON users (deleted_at) WHERE deleted_at IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS idx_tests_deleted_at ON tests (deleted_at) WHERE deleted_at IS NOT NULL;
         DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days';
+        DELETE FROM tests WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days';
         CREATE TABLE IF NOT EXISTS password_reset_otps (
           id SERIAL PRIMARY KEY,
           user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -460,7 +464,7 @@ app.get('/api/student/overview', student, wrap(async (req, res) => {
     q('SELECT id,name,email,phone,reg_no,roll_no,batch,father_name,dob,address FROM users WHERE id=$1', [req.user.id]),
     q('SELECT c.* FROM courses c JOIN enrollments e ON e.course_id=c.id WHERE e.user_id=$1 ORDER BY c.id', [req.user.id]),
     q('SELECT att_date,status FROM attendance WHERE user_id=$1 ORDER BY att_date DESC LIMIT 60', [req.user.id]),
-    q('SELECT a.id,a.score,a.max_score,a.created_at,t.title,t.end_at FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC LIMIT 10', [req.user.id]),
+    q('SELECT a.id,a.score,a.max_score,a.created_at,t.title,t.end_at FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 AND t.deleted_at IS NULL ORDER BY a.id DESC LIMIT 10', [req.user.id]),
     q('SELECT * FROM notices ORDER BY id DESC LIMIT 10')
   ]);
   const total = attRows.rows.length;
@@ -513,6 +517,7 @@ const studentTestAccessSql = `
   OR EXISTS (SELECT 1 FROM test_assignments ta WHERE ta.test_id=t.id AND ta.user_id=$1)`;
 
 app.get('/api/student/tests', student, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const rows = (await q(`
     SELECT t.id, t.title, t.subject, t.minutes, t.start_at, t.end_at, t.marks_per_q, t.negative_per_q,
       c.name AS course_name,
@@ -524,7 +529,7 @@ app.get('/api/student/tests', student, wrap(async (req, res) => {
     LEFT JOIN LATERAL (
       SELECT id, score, max_score, created_at FROM attempts WHERE test_id=t.id AND user_id=$1 ORDER BY id DESC LIMIT 1
     ) a ON true
-    WHERE ${studentTestAccessSql}
+    WHERE t.deleted_at IS NULL AND (${studentTestAccessSql})
     ORDER BY t.id DESC`, [req.user.id])).rows;
   res.json(rows.map(r => {
     const rel = isReleased(r.end_at);
@@ -533,10 +538,11 @@ app.get('/api/student/tests', student, wrap(async (req, res) => {
 }));
 
 app.get('/api/student/tests/:id', student, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const ok = await q(
     `SELECT t.id, t.title, t.subject, t.minutes, t.start_at, t.end_at, t.marks_per_q, t.negative_per_q
      FROM tests t
-     WHERE t.id=$2 AND (${studentTestAccessSql})`,
+     WHERE t.id=$2 AND t.deleted_at IS NULL AND (${studentTestAccessSql})`,
     [req.user.id, req.params.id]
   );
   if (!ok.rowCount) return res.status(403).json({ error: 'You are not assigned to this test' });
@@ -561,8 +567,9 @@ app.get('/api/student/tests/:id', student, wrap(async (req, res) => {
 }));
 
 app.post('/api/student/tests/:id/submit', student, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const ok = await q(
-    `SELECT t.id, t.title, t.end_at FROM tests t WHERE t.id=$2 AND (${studentTestAccessSql})`,
+    `SELECT t.id, t.title, t.end_at FROM tests t WHERE t.id=$2 AND t.deleted_at IS NULL AND (${studentTestAccessSql})`,
     [req.user.id, req.params.id]
   );
   if (!ok.rowCount) return res.status(403).json({ error: 'You are not assigned to this test' });
@@ -629,7 +636,7 @@ app.get('/api/student/attempts/:id', student, wrap(async (req, res) => {
   const row = (await q(
     `SELECT a.*, t.title, t.subject, t.minutes, t.end_at
      FROM attempts a JOIN tests t ON t.id=a.test_id
-     WHERE a.id=$1 AND a.user_id=$2`,
+     WHERE a.id=$1 AND a.user_id=$2 AND t.deleted_at IS NULL`,
     [req.params.id, req.user.id]
   )).rows[0];
   if (!row) return res.status(404).json({ error: 'Paper analysis not found' });
@@ -664,8 +671,9 @@ app.get('/api/student/attempts/:id', student, wrap(async (req, res) => {
 }));
 
 app.get('/api/student/results', student, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const rawAttempts = (await q(
-    'SELECT a.id,a.test_id,a.score,a.max_score,a.correct_count,a.wrong_count,a.skipped_count,a.time_taken_sec,a.topic_stats,a.created_at,t.title,t.subject,t.end_at FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 ORDER BY a.id DESC',
+    'SELECT a.id,a.test_id,a.score,a.max_score,a.correct_count,a.wrong_count,a.skipped_count,a.time_taken_sec,a.topic_stats,a.created_at,t.title,t.subject,t.end_at FROM attempts a JOIN tests t ON t.id=a.test_id WHERE a.user_id=$1 AND t.deleted_at IS NULL ORDER BY a.id DESC',
     [req.user.id]
   )).rows;
   const attempts = rawAttempts.map(a => {
@@ -685,7 +693,7 @@ app.get('/api/student/results', student, wrap(async (req, res) => {
     LEFT JOIN (
       SELECT a.user_id, a.test_id, MAX(a.score) AS best_score
       FROM attempts a JOIN tests t ON t.id=a.test_id
-      WHERE t.end_at IS NULL OR t.end_at <= now()
+      WHERE t.deleted_at IS NULL AND (t.end_at IS NULL OR t.end_at <= now())
       GROUP BY a.user_id, a.test_id
     ) best ON best.user_id=u.id
     WHERE u.role='student' AND u.deleted_at IS NULL
@@ -1082,8 +1090,9 @@ app.post('/api/teacher/tests', teacher, wrap(async (req, res) => {
   }
 }));
 
-app.get('/api/teacher/tests', teacher, wrap(async (req, res) =>
-  res.json((await q(`
+app.get('/api/teacher/tests', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  return res.json((await q(`
     SELECT t.id, t.title, t.subject, t.minutes, t.start_at, t.end_at, t.marks_per_q, t.negative_per_q, t.all_students, c.name AS course_name,
       (SELECT count(*) FROM questions WHERE test_id=t.id)::int AS questions,
       (SELECT count(*) FROM test_assignments WHERE test_id=t.id)::int AS assigned_count,
@@ -1091,27 +1100,20 @@ app.get('/api/teacher/tests', teacher, wrap(async (req, res) =>
       COALESCE((SELECT ROUND(AVG(CASE WHEN a.max_score>0 THEN GREATEST(0,a.score::numeric)/a.max_score*100 ELSE 0 END)) FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=t.id AND u.role='student' AND u.deleted_at IS NULL), 0)::int AS avg_pct
     FROM tests t
     LEFT JOIN courses c ON c.id=t.course_id
-    ORDER BY t.id DESC`)).rows)));
+    WHERE t.deleted_at IS NULL
+    ORDER BY t.id DESC`)).rows);
+}));
 
 app.delete('/api/teacher/tests/:id', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) return bad(res, 'Invalid test ID');
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query('DELETE FROM attempts WHERE test_id=$1', [id]);
-    await client.query('DELETE FROM questions WHERE test_id=$1', [id]);
-    await client.query('DELETE FROM test_assignments WHERE test_id=$1', [id]);
-    const deleted = await client.query('DELETE FROM tests WHERE id=$1 RETURNING id', [id]);
-    await client.query('COMMIT');
-    if (!deleted.rows.length) return res.status(404).json({ error: 'Test not found' });
-    res.json({ ok: true, id });
-  } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw e;
-  } finally {
-    client.release();
-  }
+  const r = await q(
+    'UPDATE tests SET deleted_at=now(), deleted_by=$2 WHERE id=$1 AND deleted_at IS NULL RETURNING id, title',
+    [id, req.user.id]
+  );
+  if (!r.rowCount) return res.status(404).json({ error: 'Test not found' });
+  res.json({ ok: true, id, recycleBinDays: 30 });
 }));
 
 app.get('/api/teacher/tests/:id/attempts', teacher, wrap(async (req, res) =>
@@ -1124,6 +1126,7 @@ app.get('/api/teacher/tests/:id/attempts', teacher, wrap(async (req, res) =>
   )).rows)));
 
 app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const [testsRes, attemptsRes, attTrendRes, students] = await Promise.all([
     q(`SELECT t.id, t.title, t.created_at,
         COUNT(a.id)::int AS attempts,
@@ -1133,8 +1136,9 @@ app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
         COALESCE(ROUND(COUNT(*) FILTER (WHERE a.max_score>0 AND (a.score::numeric/a.max_score)>=0.4) * 100.0 / NULLIF(COUNT(a.id),0)), 0)::int AS pass_rate
        FROM tests t
        LEFT JOIN attempts a ON a.test_id=t.id AND EXISTS (SELECT 1 FROM users u WHERE u.id=a.user_id AND u.role='student' AND u.deleted_at IS NULL)
+       WHERE t.deleted_at IS NULL
        GROUP BY t.id, t.title, t.created_at ORDER BY t.id DESC`),
-    q("SELECT a.topic_stats, a.score, a.max_score FROM attempts a JOIN users u ON u.id=a.user_id WHERE u.role='student' AND u.deleted_at IS NULL"),
+    q("SELECT a.topic_stats, a.score, a.max_score FROM attempts a JOIN tests t ON t.id=a.test_id JOIN users u ON u.id=a.user_id WHERE t.deleted_at IS NULL AND u.role='student' AND u.deleted_at IS NULL"),
     q(`SELECT att_date, COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE status IN ('present','late'))::int AS present
        FROM attendance GROUP BY att_date ORDER BY att_date DESC LIMIT 12`),
@@ -1271,12 +1275,14 @@ app.delete('/api/director/students/:id', directorOrAdmin, wrap(async (req, res) 
   res.json({ ok: true, recycleBinDays: 30 });
 }));
 
-app.get('/api/recycle-bin', directorOrAdmin, wrap(async (req, res) => {
+app.get('/api/recycle-bin', teacher, wrap(async (req, res) => {
   await ensureLatestSchema();
-  await q("DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days'");
-  const roles = req.user.role === 'admin' ? "('student','teacher','director')" : "('student','teacher')";
-  const rows = (await q(`
-    SELECT u.id, u.name, u.role, u.reg_no, u.teacher_code, u.roll_no, u.batch, u.father_name, u.dob,
+  await Promise.all([
+    q("DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days'"),
+    q("DELETE FROM tests WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days'")
+  ]);
+  const userRows = req.user.role === 'teacher' ? [] : (await q(`
+    SELECT u.id, 'user'::text AS item_type, u.name, u.role, u.reg_no, u.teacher_code, u.roll_no, u.batch, u.father_name, u.dob,
       u.phone, u.email, u.address, u.designation, u.qualification, u.subject_specialty, u.created_at, u.deleted_at,
       GREATEST(0, CEIL(EXTRACT(EPOCH FROM (u.deleted_at + interval '30 days' - now())) / 86400))::int AS days_left,
       COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
@@ -1284,13 +1290,31 @@ app.get('/api/recycle-bin', directorOrAdmin, wrap(async (req, res) => {
       (SELECT COUNT(*)::int FROM attempts t WHERE t.user_id=u.id) AS attempts_count,
       (SELECT COUNT(*)::int FROM doubts d WHERE d.user_id=u.id) AS doubts_count
     FROM users u
-    WHERE u.deleted_at IS NOT NULL AND u.role IN ${roles}
+    WHERE u.deleted_at IS NOT NULL AND u.role IN ${req.user.role === 'admin' ? "('student','teacher','director')" : "('student','teacher')"}
     ORDER BY u.deleted_at DESC`)).rows;
-  res.json(rows);
+  const testRows = (await q(`
+    SELECT t.id, 'test'::text AS item_type, t.title AS name, 'test'::text AS role, t.subject, t.minutes, t.start_at, t.end_at, t.created_at, t.deleted_at,
+      GREATEST(0, CEIL(EXTRACT(EPOCH FROM (t.deleted_at + interval '30 days' - now())) / 86400))::int AS days_left,
+      COALESCE((SELECT c.name FROM courses c WHERE c.id=t.course_id), 'All') AS courses,
+      (SELECT COUNT(*)::int FROM questions q WHERE q.test_id=t.id) AS questions_count,
+      (SELECT COUNT(*)::int FROM attempts a WHERE a.test_id=t.id) AS attempts_count
+    FROM tests t
+    WHERE t.deleted_at IS NOT NULL
+    ORDER BY t.deleted_at DESC`)).rows;
+  res.json([...testRows, ...userRows].sort((a, b) => new Date(b.deleted_at) - new Date(a.deleted_at)));
 }));
 
-app.post('/api/recycle-bin/:id/restore', directorOrAdmin, wrap(async (req, res) => {
+app.post('/api/recycle-bin/:id/restore', teacher, wrap(async (req, res) => {
   await ensureLatestSchema();
+  if (req.query.type === 'test') {
+    const r = await q(
+      "UPDATE tests SET deleted_at=NULL, deleted_by=NULL WHERE id=$1 AND deleted_at IS NOT NULL AND deleted_at >= now() - interval '30 days' RETURNING id, title AS name",
+      [req.params.id]
+    );
+    if (!r.rowCount) return res.status(404).json({ error: 'Test not found or 30-day window expired' });
+    return res.json({ ok: true, restored: { ...r.rows[0], role: 'test' } });
+  }
+  if (!['director', 'admin'].includes(req.user.role)) return res.status(403).json({ error: 'Not allowed' });
   const roles = req.user.role === 'admin' ? "('student','teacher','director')" : "('student','teacher')";
   const r = await q(
     `UPDATE users SET deleted_at=NULL, deleted_by=NULL, active=true
@@ -1302,8 +1326,29 @@ app.post('/api/recycle-bin/:id/restore', directorOrAdmin, wrap(async (req, res) 
   res.json({ ok: true, restored: r.rows[0] });
 }));
 
-app.delete('/api/recycle-bin/:id', directorOrAdmin, wrap(async (req, res) => {
+app.delete('/api/recycle-bin/:id', teacher, wrap(async (req, res) => {
   await ensureLatestSchema();
+  if (req.query.type === 'test') {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return bad(res, 'Invalid test ID');
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('DELETE FROM attempts WHERE test_id=$1', [id]);
+      await client.query('DELETE FROM questions WHERE test_id=$1', [id]);
+      await client.query('DELETE FROM test_assignments WHERE test_id=$1', [id]);
+      const r = await client.query('DELETE FROM tests WHERE id=$1 AND deleted_at IS NOT NULL RETURNING id', [id]);
+      await client.query('COMMIT');
+      if (!r.rowCount) return res.status(404).json({ error: 'Test not found in Recycle Bin' });
+      return res.json({ ok: true });
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+  if (!['director', 'admin'].includes(req.user.role)) return res.status(403).json({ error: 'Not allowed' });
   const roles = req.user.role === 'admin' ? "('student','teacher','director')" : "('student','teacher')";
   const r = await q(`DELETE FROM users WHERE id=$1 AND deleted_at IS NOT NULL AND role IN ${roles} RETURNING id`, [req.params.id]);
   if (!r.rowCount) return res.status(404).json({ error: 'Item not found in Recycle Bin' });
@@ -1318,8 +1363,8 @@ app.get('/api/admin/overview', admin, wrap(async (req, res) => {
     getStudentRecords(),
     q("SELECT COUNT(*)::int AS count FROM users WHERE role IN ('teacher','director') AND deleted_at IS NULL"),
     q('SELECT c.id, c.name, COUNT(e.user_id)::int AS students FROM courses c LEFT JOIN enrollments e ON e.course_id=c.id LEFT JOIN users u ON u.id=e.user_id AND u.deleted_at IS NULL WHERE c.active GROUP BY c.id, c.name ORDER BY c.id'),
-    q('SELECT COUNT(*)::int AS count FROM tests'),
-    q('SELECT COUNT(*)::int AS count FROM attempts')
+    q('SELECT COUNT(*)::int AS count FROM tests WHERE deleted_at IS NULL'),
+    q('SELECT COUNT(*)::int AS count FROM attempts a JOIN tests t ON t.id=a.test_id WHERE t.deleted_at IS NULL')
   ]);
   const feesCollected = students.reduce((s, x) => s + (Number(x.fees_paid) || 0), 0);
   const feesTotal = students.reduce((s, x) => s + (Number(x.fees_total) || 0), 0);
