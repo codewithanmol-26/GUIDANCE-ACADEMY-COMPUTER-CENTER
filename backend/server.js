@@ -80,6 +80,10 @@ function ensureLatestSchema() {
         ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
         ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student','teacher','director','admin'));
         ALTER TABLE users ADD COLUMN IF NOT EXISTS designation TEXT;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_by INT;
+        CREATE INDEX IF NOT EXISTS idx_users_deleted_at ON users (deleted_at) WHERE deleted_at IS NOT NULL;
+        DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days';
         CREATE TABLE IF NOT EXISTS password_reset_otps (
           id SERIAL PRIMARY KEY,
           user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -142,8 +146,9 @@ function aggregateTopicStats(attemptRows) {
 }
 
 async function getStudentRecords({ search = '', courseId = null } = {}) {
+  await ensureLatestSchema();
   const params = [];
-  const conds = ["u.role='student'"];
+  const conds = ["u.role='student'", 'u.deleted_at IS NULL'];
   if (search) {
     params.push(`%${search.toLowerCase()}%`);
     conds.push(`(LOWER(u.name) LIKE $${params.length} OR LOWER(COALESCE(u.email,'')) LIKE $${params.length} OR LOWER(COALESCE(u.reg_no,'')) LIKE $${params.length} OR LOWER(COALESCE(u.roll_no,'')) LIKE $${params.length})`);
@@ -216,7 +221,7 @@ app.get('/api/faculty', wrap(async (req, res) => {
   await ensureLatestSchema();
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   res.json((await q(
-    "SELECT id,name,teacher_code,role,designation,qualification,subject_specialty FROM users WHERE role IN ('director','teacher') AND active=true ORDER BY CASE WHEN role='director' THEN 0 ELSE 1 END, id ASC"
+    "SELECT id,name,teacher_code,role,designation,qualification,subject_specialty FROM users WHERE role IN ('director','teacher') AND active=true AND deleted_at IS NULL ORDER BY CASE WHEN role='director' THEN 0 ELSE 1 END, id ASC"
   )).rows);
 }));
 
@@ -256,16 +261,16 @@ async function findUserByIdentifier(raw, cols = 'id,name,email,role,reg_no,teach
   if (!s) return null;
   let u;
   if (!s.includes('@') && normReg(s).startsWith('GACC')) {
-    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [normReg(s)])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student' AND deleted_at IS NULL`, [normReg(s)])).rows[0];
   }
   if (!u && !s.includes('@')) {
-    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','director','admin')`, [normCode(s)])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','director','admin') AND deleted_at IS NULL`, [normCode(s)])).rows[0];
   }
   if (!u && !s.includes('@')) {
-    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [normCode(s)])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student' AND deleted_at IS NULL`, [normCode(s)])).rows[0];
   }
   if (!u && s.includes('@')) {
-    u = (await q(`SELECT ${cols} FROM users WHERE LOWER(email)=$1`, [s.toLowerCase()])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE LOWER(email)=$1 AND deleted_at IS NULL`, [s.toLowerCase()])).rows[0];
   }
   return u || null;
 }
@@ -279,9 +284,9 @@ async function doLogin(req, res, allowed) {
   const cols = 'id,name,email,role,reg_no,teacher_code,designation,password_hash';
   let u;
   if (req.body.reg_no) {
-    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student'`, [normReg(req.body.reg_no)])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(reg_no)=$1 AND role='student' AND deleted_at IS NULL`, [normReg(req.body.reg_no)])).rows[0];
   } else if (req.body.teacher_code) {
-    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','director','admin')`, [normCode(req.body.teacher_code)])).rows[0];
+    u = (await q(`SELECT ${cols} FROM users WHERE UPPER(teacher_code)=$1 AND role IN ('teacher','director','admin') AND deleted_at IS NULL`, [normCode(req.body.teacher_code)])).rows[0];
   } else {
     u = await findUserByIdentifier(raw, cols);
   }
@@ -290,7 +295,7 @@ async function doLogin(req, res, allowed) {
   res.json({ token: sign(u), role: u.role, name: u.name, reg_no: u.reg_no, teacher_code: u.teacher_code, designation: u.designation });
 }
 app.post('/api/auth/login', loginLimit, wrap((req, res) => doLogin(req, res, ['student', 'teacher', 'director'])));
-app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin', 'director'])));
+app.post('/api/auth/admin-login', loginLimit, wrap((req, res) => doLogin(req, res, ['admin'])));
 
 app.post('/api/auth/forgot-password', otpLimit, wrap(async (req, res) => {
   const rawId = String(req.body.login_id || req.body.reg_no || req.body.teacher_code || req.body.email || '').trim();
@@ -384,8 +389,9 @@ app.post('/api/auth/reset-password', loginLimit, wrap(async (req, res) => {
 }));
 app.get('/api/me', auth, wrap(async (req, res) => {
   await ensureLatestSchema();
-  const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,designation,created_at FROM users WHERE id=$1', [req.user.id])).rows[0];
-  res.json(u || req.user);
+  const u = (await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,batch,role,father_name,dob,address,qualification,subject_specialty,designation,created_at FROM users WHERE id=$1 AND deleted_at IS NULL', [req.user.id])).rows[0];
+  if (!u) return res.status(401).json({ error: 'Account unavailable' });
+  res.json(u);
 }));
 app.patch('/api/me', auth, wrap(async (req, res) => {
   await ensureLatestSchema();
@@ -664,7 +670,7 @@ app.get('/api/student/results', student, wrap(async (req, res) => {
       WHERE t.end_at IS NULL OR t.end_at <= now()
       GROUP BY a.user_id, a.test_id
     ) best ON best.user_id=u.id
-    WHERE u.role='student'
+    WHERE u.role='student' AND u.deleted_at IS NULL
     GROUP BY u.id, u.name, u.reg_no
     ORDER BY points DESC, u.id ASC
     LIMIT 10`)).rows;
@@ -684,6 +690,7 @@ app.post('/api/student/doubts', student, wrap(async (req, res) => {
 
 // ---------- TEACHER & DIRECTOR & ADMIN (Attendance, Tests, Analysis, Student Records) ----------
 const teacher = [auth, role('teacher', 'director', 'admin')];
+const directorOrAdmin = [auth, role('director', 'admin')];
 
 app.get('/api/teacher/students', teacher, wrap(async (req, res) => {
   const rows = await getStudentRecords({ search: req.query.search || '', courseId: req.query.course_id || null });
@@ -693,8 +700,9 @@ app.get('/api/teacher/students', teacher, wrap(async (req, res) => {
 app.get('/api/teacher/students/:id', teacher, wrap(async (req, res) => {
   const stu = (await q(
     `SELECT u.id, u.name, u.email, u.phone, u.reg_no, u.roll_no, u.batch, u.father_name, u.dob, u.address, u.created_at,
-      COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses
-     FROM users u WHERE u.id=$1 AND u.role='student'`,
+      COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
+      (SELECT e.course_id FROM enrollments e WHERE e.user_id=u.id ORDER BY e.course_id LIMIT 1) AS course_id
+     FROM users u WHERE u.id=$1 AND u.role='student' AND u.deleted_at IS NULL`,
     [req.params.id]
   )).rows[0];
   if (!stu) return res.status(404).json({ error: 'Student not found' });
@@ -713,6 +721,55 @@ app.get('/api/teacher/students/:id', teacher, wrap(async (req, res) => {
   });
 }));
 
+app.patch('/api/teacher/students/:id', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const { name, reg_no, roll_no, batch, father_name, dob, phone, email, address, password, course_id } = req.body;
+  if (email && !okEmail(email)) return bad(res, 'Invalid email format');
+  if (password && password.length < 6) return bad(res, 'Password must be at least 6 characters');
+  try {
+    if (password) {
+      await q("UPDATE users SET password_hash=$1 WHERE id=$2 AND role='student' AND deleted_at IS NULL", [await bcrypt.hash(password, 10), req.params.id]);
+    }
+    const r = await q(
+      `UPDATE users SET
+        name=COALESCE(NULLIF($1,''),name),
+        reg_no=COALESCE(NULLIF($2,''),reg_no),
+        roll_no=COALESCE($3,roll_no),
+        batch=COALESCE($4,batch),
+        father_name=COALESCE($5,father_name),
+        dob=COALESCE($6,dob),
+        phone=COALESCE($7,phone),
+        email=COALESCE(NULLIF($8,''),email),
+        address=COALESCE($9,address)
+       WHERE id=$10 AND role='student' AND deleted_at IS NULL
+       RETURNING id,name,email,phone,reg_no,roll_no,batch,father_name,dob,address,created_at`,
+      [
+        name ? name.trim() : null,
+        reg_no ? normReg(reg_no) : null,
+        roll_no ?? null,
+        batch ?? null,
+        father_name ?? null,
+        dob || null,
+        phone ?? null,
+        email ? email.trim().toLowerCase() : null,
+        address ?? null,
+        req.params.id
+      ]
+    );
+    if (!r.rowCount) return res.status(404).json({ error: 'Student not found' });
+    if (course_id !== undefined) {
+      await q('DELETE FROM enrollments WHERE user_id=$1', [req.params.id]);
+      if (course_id) {
+        await q('INSERT INTO enrollments(user_id,course_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [Number(req.params.id), Number(course_id)]);
+      }
+    }
+    res.json(r.rows[0]);
+  } catch (e) {
+    if (e.code === '23505') return bad(res, 'Registration number or email already exists');
+    throw e;
+  }
+}));
+
 app.get('/api/teacher/attendance', teacher, wrap(async (req, res) => {
   const date = req.query.date || todayISO();
   const courseId = req.query.course_id ? Number(req.query.course_id) : null;
@@ -728,7 +785,7 @@ app.get('/api/teacher/attendance', teacher, wrap(async (req, res) => {
       a.status
     FROM users u
     LEFT JOIN attendance a ON a.user_id=u.id AND a.att_date=$1
-    WHERE u.role='student' ${filter}
+    WHERE u.role='student' AND u.deleted_at IS NULL ${filter}
     ORDER BY COALESCE(u.reg_no, '') ASC, u.name ASC`, params)).rows;
   res.json({ date, students: rows });
 }));
@@ -912,8 +969,8 @@ app.get('/api/teacher/tests', teacher, wrap(async (req, res) =>
     SELECT t.id, t.title, t.subject, t.minutes, t.start_at, t.end_at, t.marks_per_q, t.negative_per_q, t.all_students, c.name AS course_name,
       (SELECT count(*) FROM questions WHERE test_id=t.id)::int AS questions,
       (SELECT count(*) FROM test_assignments WHERE test_id=t.id)::int AS assigned_count,
-      (SELECT count(*) FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=t.id AND u.role='student')::int AS attempts,
-      COALESCE((SELECT ROUND(AVG(CASE WHEN a.max_score>0 THEN GREATEST(0,a.score::numeric)/a.max_score*100 ELSE 0 END)) FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=t.id AND u.role='student'), 0)::int AS avg_pct
+      (SELECT count(*) FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=t.id AND u.role='student' AND u.deleted_at IS NULL)::int AS attempts,
+      COALESCE((SELECT ROUND(AVG(CASE WHEN a.max_score>0 THEN GREATEST(0,a.score::numeric)/a.max_score*100 ELSE 0 END)) FROM attempts a JOIN users u ON u.id=a.user_id WHERE a.test_id=t.id AND u.role='student' AND u.deleted_at IS NULL), 0)::int AS avg_pct
     FROM tests t
     LEFT JOIN courses c ON c.id=t.course_id
     ORDER BY t.id DESC`)).rows)));
@@ -928,7 +985,7 @@ app.get('/api/teacher/tests/:id/attempts', teacher, wrap(async (req, res) =>
     `SELECT a.id, a.score, a.max_score, a.created_at, u.name, u.reg_no, u.roll_no,
       CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100)::int ELSE 0 END AS pct
      FROM attempts a JOIN users u ON u.id=a.user_id
-     WHERE a.test_id=$1 AND u.role='student' ORDER BY a.score DESC`,
+     WHERE a.test_id=$1 AND u.role='student' AND u.deleted_at IS NULL ORDER BY a.score DESC`,
     [req.params.id]
   )).rows)));
 
@@ -941,9 +998,9 @@ app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
         COALESCE(MIN(CASE WHEN a.max_score>0 THEN ROUND(GREATEST(0,a.score::numeric)/a.max_score*100) ELSE 0 END), 0)::int AS min_pct,
         COALESCE(ROUND(COUNT(*) FILTER (WHERE a.max_score>0 AND (a.score::numeric/a.max_score)>=0.4) * 100.0 / NULLIF(COUNT(a.id),0)), 0)::int AS pass_rate
        FROM tests t
-       LEFT JOIN attempts a ON a.test_id=t.id AND EXISTS (SELECT 1 FROM users u WHERE u.id=a.user_id AND u.role='student')
+       LEFT JOIN attempts a ON a.test_id=t.id AND EXISTS (SELECT 1 FROM users u WHERE u.id=a.user_id AND u.role='student' AND u.deleted_at IS NULL)
        GROUP BY t.id, t.title, t.created_at ORDER BY t.id DESC`),
-    q("SELECT a.topic_stats, a.score, a.max_score FROM attempts a JOIN users u ON u.id=a.user_id WHERE u.role='student'"),
+    q("SELECT a.topic_stats, a.score, a.max_score FROM attempts a JOIN users u ON u.id=a.user_id WHERE u.role='student' AND u.deleted_at IS NULL"),
     q(`SELECT att_date, COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE status IN ('present','late'))::int AS present
        FROM attendance GROUP BY att_date ORDER BY att_date DESC LIMIT 12`),
@@ -979,21 +1036,154 @@ app.get('/api/teacher/analysis', teacher, wrap(async (req, res) => {
 }));
 
 app.get('/api/teacher/doubts', teacher, wrap(async (req, res) =>
-  res.json((await q('SELECT d.*,u.name FROM doubts d JOIN users u ON u.id=d.user_id ORDER BY (d.answer IS NOT NULL), d.id DESC')).rows)));
+  res.json((await q('SELECT d.*,u.name FROM doubts d JOIN users u ON u.id=d.user_id WHERE u.deleted_at IS NULL ORDER BY (d.answer IS NOT NULL), d.id DESC')).rows)));
 
 app.post('/api/teacher/doubts/:id/answer', teacher, wrap(async (req, res) => {
   await q('UPDATE doubts SET answer=$1, answered_by=$2 WHERE id=$3', [req.body.answer, req.user.id, req.params.id]);
   res.json({ ok: true });
 }));
 
-// ---------- ADMIN & DIRECTOR ----------
-const admin = [auth, role('director', 'admin')];
+// ---------- DIRECTOR & ADMIN: TEACHER PROFILES & 30-DAY RECYCLE BIN ----------
+app.get('/api/director/teachers', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const roles = req.user.role === 'admin' ? "('teacher','director')" : "('teacher')";
+  res.json((await q(
+    `SELECT id,name,teacher_code,role,designation,qualification,subject_specialty,dob,phone,email,address,created_at
+     FROM users WHERE role IN ${roles} AND deleted_at IS NULL
+     ORDER BY CASE WHEN role='director' THEN 0 ELSE 1 END, id DESC`
+  )).rows);
+}));
+
+app.post('/api/director/teachers', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const { name, teacher_code, email, phone, password, designation, qualification, subject_specialty, dob, address } = req.body;
+  if (!name || !teacher_code || !password || password.length < 6) {
+    return bad(res, 'Teacher code, name and 6+ char password required');
+  }
+  if (email && !okEmail(email)) return bad(res, 'Invalid email format');
+  try {
+    res.json((await q(
+      `INSERT INTO users(name,teacher_code,email,phone,password_hash,role,designation,qualification,subject_specialty,dob,address)
+       VALUES($1,$2,$3,$4,$5,'teacher',$6,$7,$8,$9,$10)
+       RETURNING id,name,teacher_code,role,designation,qualification,subject_specialty,dob,phone,email,address,created_at`,
+      [
+        name.trim(), normCode(teacher_code), email ? email.trim().toLowerCase() : null, phone || null,
+        await bcrypt.hash(password, 10), designation ? designation.trim() : null,
+        qualification || null, subject_specialty || null, dob || null, address || null
+      ]
+    )).rows[0]);
+  } catch (e) {
+    if (e.code === '23505') return bad(res, 'Teacher code or email already exists');
+    throw e;
+  }
+}));
+
+app.patch('/api/director/teachers/:id', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const { name, teacher_code, designation, qualification, subject_specialty, dob, phone, email, address, password } = req.body;
+  if (email && !okEmail(email)) return bad(res, 'Invalid email format');
+  if (password && password.length < 6) return bad(res, 'Password must be at least 6 characters');
+  const allowedRoles = req.user.role === 'admin' ? "('teacher','director')" : "('teacher')";
+  try {
+    if (password) {
+      await q(`UPDATE users SET password_hash=$1 WHERE id=$2 AND role IN ${allowedRoles} AND deleted_at IS NULL`, [await bcrypt.hash(password, 10), req.params.id]);
+    }
+    const r = await q(
+      `UPDATE users SET
+        name=COALESCE(NULLIF($1,''),name),
+        teacher_code=COALESCE(NULLIF($2,''),teacher_code),
+        designation=COALESCE($3,designation),
+        qualification=COALESCE($4,qualification),
+        subject_specialty=COALESCE($5,subject_specialty),
+        dob=COALESCE($6,dob),
+        phone=COALESCE($7,phone),
+        email=COALESCE(NULLIF($8,''),email),
+        address=COALESCE($9,address)
+       WHERE id=$10 AND role IN ${allowedRoles} AND deleted_at IS NULL
+       RETURNING id,name,teacher_code,role,designation,qualification,subject_specialty,dob,phone,email,address,created_at`,
+      [
+        name ? name.trim() : null,
+        teacher_code ? normCode(teacher_code) : null,
+        designation ?? null,
+        qualification ?? null,
+        subject_specialty ?? null,
+        dob || null,
+        phone ?? null,
+        email ? email.trim().toLowerCase() : null,
+        address ?? null,
+        req.params.id
+      ]
+    );
+    if (!r.rowCount) return res.status(404).json({ error: 'Teacher not found' });
+    res.json(r.rows[0]);
+  } catch (e) {
+    if (e.code === '23505') return bad(res, 'Teacher code or email already exists');
+    throw e;
+  }
+}));
+
+app.delete('/api/director/teachers/:id', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const allowedRoles = req.user.role === 'admin' ? "('teacher','director')" : "('teacher')";
+  const r = await q(`UPDATE users SET deleted_at=now(), deleted_by=$2, active=false WHERE id=$1 AND role IN ${allowedRoles} AND deleted_at IS NULL RETURNING id`, [req.params.id, req.user.id]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Teacher not found' });
+  res.json({ ok: true, recycleBinDays: 30 });
+}));
+
+app.delete('/api/director/students/:id', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const r = await q("UPDATE users SET deleted_at=now(), deleted_by=$2, active=false WHERE id=$1 AND role='student' AND deleted_at IS NULL RETURNING id", [req.params.id, req.user.id]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Student not found' });
+  res.json({ ok: true, recycleBinDays: 30 });
+}));
+
+app.get('/api/recycle-bin', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  await q("DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days'");
+  const roles = req.user.role === 'admin' ? "('student','teacher','director')" : "('student','teacher')";
+  const rows = (await q(`
+    SELECT u.id, u.name, u.role, u.reg_no, u.teacher_code, u.roll_no, u.batch, u.father_name, u.dob,
+      u.phone, u.email, u.address, u.designation, u.qualification, u.subject_specialty, u.created_at, u.deleted_at,
+      GREATEST(0, CEIL(EXTRACT(EPOCH FROM (u.deleted_at + interval '30 days' - now())) / 86400))::int AS days_left,
+      COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.id) FROM enrollments e JOIN courses c ON c.id=e.course_id WHERE e.user_id=u.id), '') AS courses,
+      (SELECT COUNT(*)::int FROM attendance a WHERE a.user_id=u.id) AS att_count,
+      (SELECT COUNT(*)::int FROM attempts t WHERE t.user_id=u.id) AS attempts_count,
+      (SELECT COUNT(*)::int FROM doubts d WHERE d.user_id=u.id) AS doubts_count
+    FROM users u
+    WHERE u.deleted_at IS NOT NULL AND u.role IN ${roles}
+    ORDER BY u.deleted_at DESC`)).rows;
+  res.json(rows);
+}));
+
+app.post('/api/recycle-bin/:id/restore', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const roles = req.user.role === 'admin' ? "('student','teacher','director')" : "('student','teacher')";
+  const r = await q(
+    `UPDATE users SET deleted_at=NULL, deleted_by=NULL, active=true
+     WHERE id=$1 AND deleted_at IS NOT NULL AND deleted_at >= now() - interval '30 days' AND role IN ${roles}
+     RETURNING id,name,role`,
+    [req.params.id]
+  );
+  if (!r.rowCount) return res.status(404).json({ error: 'Item not found or 30-day window expired' });
+  res.json({ ok: true, restored: r.rows[0] });
+}));
+
+app.delete('/api/recycle-bin/:id', directorOrAdmin, wrap(async (req, res) => {
+  await ensureLatestSchema();
+  const roles = req.user.role === 'admin' ? "('student','teacher','director')" : "('student','teacher')";
+  const r = await q(`DELETE FROM users WHERE id=$1 AND deleted_at IS NOT NULL AND role IN ${roles} RETURNING id`, [req.params.id]);
+  if (!r.rowCount) return res.status(404).json({ error: 'Item not found in Recycle Bin' });
+  res.json({ ok: true });
+}));
+
+// ---------- ADMIN ----------
+const admin = [auth, role('admin')];
 
 app.get('/api/admin/overview', admin, wrap(async (req, res) => {
   const [students, teachers, courses, tests, attempts] = await Promise.all([
     getStudentRecords(),
-    q("SELECT COUNT(*)::int AS count FROM users WHERE role IN ('teacher','director')"),
-    q('SELECT c.id, c.name, COUNT(e.user_id)::int AS students FROM courses c LEFT JOIN enrollments e ON e.course_id=c.id WHERE c.active GROUP BY c.id, c.name ORDER BY c.id'),
+    q("SELECT COUNT(*)::int AS count FROM users WHERE role IN ('teacher','director') AND deleted_at IS NULL"),
+    q('SELECT c.id, c.name, COUNT(e.user_id)::int AS students FROM courses c LEFT JOIN enrollments e ON e.course_id=c.id LEFT JOIN users u ON u.id=e.user_id AND u.deleted_at IS NULL WHERE c.active GROUP BY c.id, c.name ORDER BY c.id'),
     q('SELECT COUNT(*)::int AS count FROM tests'),
     q('SELECT COUNT(*)::int AS count FROM attempts')
   ]);
@@ -1080,21 +1270,22 @@ app.post('/api/admin/payments/mark-all-paid', admin, wrap(async (req, res) => {
 }));
 
 app.delete('/api/admin/students/:id', admin, wrap(async (req, res) => {
-  await q("DELETE FROM users WHERE id=$1 AND role='student'", [req.params.id]);
-  res.json({ ok: true });
+  await ensureLatestSchema();
+  await q("UPDATE users SET deleted_at=now(), deleted_by=$2, active=false WHERE id=$1 AND role='student' AND deleted_at IS NULL", [req.params.id, req.user.id]);
+  res.json({ ok: true, recycleBinDays: 30 });
 }));
 
 app.get('/api/admin/users', admin, wrap(async (req, res) =>
-  res.json((await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,role,created_at FROM users ORDER BY id DESC')).rows)));
+  res.json((await q('SELECT id,name,email,phone,reg_no,teacher_code,roll_no,role,created_at FROM users WHERE deleted_at IS NULL ORDER BY id DESC')).rows)));
 
 app.get('/api/admin/teachers', admin, wrap(async (req, res) => {
   await ensureLatestSchema();
-  res.json((await q("SELECT id,name,teacher_code,role,designation,email,phone,created_at FROM users WHERE role IN ('teacher','director') ORDER BY CASE WHEN role='director' THEN 0 ELSE 1 END, id DESC")).rows);
+  res.json((await q("SELECT id,name,teacher_code,role,designation,qualification,subject_specialty,dob,email,phone,address,created_at FROM users WHERE role IN ('teacher','director') AND deleted_at IS NULL ORDER BY CASE WHEN role='director' THEN 0 ELSE 1 END, id DESC")).rows);
 }));
 
 app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
   await ensureLatestSchema();
-  const { name, teacher_code, email, phone, password, role: userRole, designation } = req.body;
+  const { name, teacher_code, email, phone, password, role: userRole, designation, qualification, subject_specialty, dob, address } = req.body;
   const targetRole = userRole === 'director' ? 'director' : 'teacher';
   if (!name || !teacher_code || !password || password.length < 6) {
     return bad(res, 'Code, name and 6+ char password required');
@@ -1102,8 +1293,8 @@ app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
   if (email && !okEmail(email)) return bad(res, 'Invalid email format');
   try {
     res.json((await q(
-      'INSERT INTO users(name,teacher_code,email,phone,password_hash,role,designation) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,teacher_code,role,designation,email,phone',
-      [name.trim(), normCode(teacher_code), email ? email.toLowerCase() : null, phone || null, await bcrypt.hash(password, 10), targetRole, designation ? designation.trim() : null]
+      'INSERT INTO users(name,teacher_code,email,phone,password_hash,role,designation,qualification,subject_specialty,dob,address) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id,name,teacher_code,role,designation,qualification,subject_specialty,dob,email,phone,address,created_at',
+      [name.trim(), normCode(teacher_code), email ? email.toLowerCase() : null, phone || null, await bcrypt.hash(password, 10), targetRole, designation ? designation.trim() : null, qualification || null, subject_specialty || null, dob || null, address || null]
     )).rows[0]);
   } catch (e) {
     if (e.code === '23505') return bad(res, 'Code or email already exists');
@@ -1112,8 +1303,9 @@ app.post('/api/admin/teachers', admin, wrap(async (req, res) => {
 }));
 
 app.delete('/api/admin/teachers/:id', admin, wrap(async (req, res) => {
-  await q("DELETE FROM users WHERE id=$1 AND role IN ('teacher','director')", [req.params.id]);
-  res.json({ ok: true });
+  await ensureLatestSchema();
+  await q("UPDATE users SET deleted_at=now(), deleted_by=$2, active=false WHERE id=$1 AND role IN ('teacher','director') AND deleted_at IS NULL", [req.params.id, req.user.id]);
+  res.json({ ok: true, recycleBinDays: 30 });
 }));
 
 app.get('/api/admin/courses', admin, wrap(async (req, res) =>

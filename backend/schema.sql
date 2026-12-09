@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS users (
   subject_specialty TEXT,
   designation TEXT,
   active BOOLEAN NOT NULL DEFAULT true,
+  deleted_at TIMESTAMPTZ,
+  deleted_by INT,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
@@ -37,6 +39,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS qualification TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS subject_specialty TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS designation TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_by INT;
+CREATE INDEX IF NOT EXISTS idx_users_deleted_at ON users (deleted_at) WHERE deleted_at IS NOT NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_reg_no ON users (reg_no) WHERE reg_no IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_teacher_code ON users (teacher_code) WHERE teacher_code IS NOT NULL;

@@ -96,17 +96,17 @@ let token=localStorage.getItem(TK)||"", user=null, tab=0, authErr="";
 let courses=[], analysis=null, attData={date:new Date().toISOString().slice(0,10), courseId:"", students:[], summary:[]};
 function toLocalInput(dt){const d=new Date(dt.getTime()-dt.getTimezoneOffset()*60000);return d.toISOString().slice(0,16);}
 let tests=[], testAttempts=null, draft=[];
-let students=[], studentSearch="", studentDetail=null, doubts=[];
+let students=[], studentSearch="", studentDetail=null, doubts=[], teachersList=[], teacherDetail=null, recycleBin=[], binDetail=null;
 let lib={questions:[], subjects:[], topics:[], sub:'', top:'', qsearch:'', selQ:new Set(), allStu:true, selS:new Set(), stuSearch:'', uploadMode:'single'};
 let testCfg={title:'', courseId:'', minutes:30, marks:1, negative:0, startAt:'', endAt:''};
 function resetTestTimes(){const now=new Date();testCfg.startAt=toLocalInput(now);testCfg.endAt=toLocalInput(new Date(now.getTime()+24*3600*1000));}
 function saveLocal(){
-  try{localStorage.setItem(CK,JSON.stringify({user,courses,analysis,doubts,tests,students,attSummary:attData.summary,attStudents:attData.students,lib:{questions:lib.questions,subjects:lib.subjects,topics:lib.topics}}))}catch{}
+  try{localStorage.setItem(CK,JSON.stringify({user,courses,analysis,doubts,tests,students,teachersList,recycleBin,attSummary:attData.summary,attStudents:attData.students,lib:{questions:lib.questions,subjects:lib.subjects,topics:lib.topics}}))}catch{}
 }
 function loadLocal(){
   try{
     const d=JSON.parse(localStorage.getItem(CK)||"null");
-    if(d&&d.user){user=d.user;courses=d.courses||[];analysis=d.analysis||null;doubts=d.doubts||[];tests=d.tests||[];students=d.students||[];attData.summary=d.attSummary||[];if(Array.isArray(d.attStudents))attData.students=d.attStudents;if(d.lib){lib.questions=d.lib.questions||[];lib.subjects=d.lib.subjects||[];lib.topics=d.lib.topics||[];}return true;}
+    if(d&&d.user){user=d.user;courses=d.courses||[];analysis=d.analysis||null;doubts=d.doubts||[];tests=d.tests||[];students=d.students||[];teachersList=d.teachersList||[];recycleBin=d.recycleBin||[];attData.summary=d.attSummary||[];if(Array.isArray(d.attStudents))attData.students=d.attStudents;if(d.lib){lib.questions=d.lib.questions||[];lib.subjects=d.lib.subjects||[];lib.topics=d.lib.topics||[];}return true;}
   }catch{}
   return false;
 }
@@ -199,23 +199,29 @@ async function loadTab(){
     doubts=await api("/api/teacher/doubts");
   }else if(tab===7){
     user=await api("/api/me");
+  }else if(tab===8 && ["director","admin"].includes(user?.role)){
+    teachersList=await api("/api/director/teachers");
+  }else if(tab===9 && ["director","admin"].includes(user?.role)){
+    recycleBin=await api("/api/recycle-bin");
   }
   saveLocal();
 }
 
 let testDetail=null, returnTab=null;
 async function switchTab(i){
-  tab=i; testAttempts=null; testDetail=null; studentDetail=null; returnTab=null;
-  const has=(i===0&&analysis)||(i===1&&attData.students.length)||(i===2&&lib.questions.length)||(i===3&&(tests.length||lib.questions.length))||(i===4&&analysis)||(i===5&&students.length)||(i===6&&doubts.length)||(i===7&&user);
+  tab=i; testAttempts=null; testDetail=null; studentDetail=null; teacherDetail=null; binDetail=null; returnTab=null;
+  const has=(i===0&&analysis)||(i===1&&attData.students.length)||(i===2&&lib.questions.length)||(i===3&&(tests.length||lib.questions.length))||(i===4&&analysis)||(i===5&&students.length)||(i===6&&doubts.length)||(i===7&&user)||(i===8&&teachersList.length)||(i===9&&recycleBin.length);
   if(has){ render(); scrollTo(0,0); }
   else{ const m=$("#app").querySelector("main"); if(m) m.innerHTML='<p class="m">Loading...</p>'; }
-  try{ await loadTab(); if(tab===i&&!testAttempts&&!testDetail&&!studentDetail){ render(); if(!has) scrollTo(0,0); } }catch(e){ if(!has) alert(e.message); }
+  try{ await loadTab(); if(tab===i&&!testAttempts&&!testDetail&&!studentDetail&&!teacherDetail&&!binDetail){ render(); if(!has) scrollTo(0,0); } }catch(e){ if(!has) alert(e.message); }
 }
 
 const tbl=(h,r)=>`<div class="sc"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="${h.length}" class="m">Nothing yet</td></tr>`}</table></div>`;
 const tapList=(rows,empty="Nothing yet")=>rows.length?`<div class="taplist">${rows.join("")}</div>`:`<div class="c m">${empty}</div>`;
 const card=(n,l)=>`<div class="c"><div class="big">${n}</div><small>${l}</small></div>`;
-const ICONS=["🏠","📅","📚","🧪","📊","🗂️","💬","👤"];
+const ICONS=["🏠","📅","📚","🧪","📊","🗂️","💬","👤","👨‍🏫","🗑️"];
+const visibleTabs=()=>["director","admin"].includes(user?.role)?[0,1,2,3,4,5,6,8,9,7]:[0,1,2,3,4,5,6,7];
+const drawerTabs=()=>["director","admin"].includes(user?.role)?[2,5,6,8,9,7]:[2,5,6,7];
 function trendGraph(items, labelFn, valFn, color="#5A4BDA"){
   if(!items || !items.length) return '<span class="m">No trend data yet.</span>';
   const W=620, H=175, PL=36, PR=22, PT=24, PB=34, cw=W-PL-PR, ch=H-PT-PB;
@@ -245,10 +251,10 @@ function render(){
   $("#app").innerHTML=`<div class="shell">
     <aside class="side">
       <a class="sbrand" href="/"><img src="/assets/logo.jpg" alt="Logo"><div><b>Guidance Academy</b><small>${esc(panelTitle)}</small></div></a>
-      <div class="snav">${V.map((v,i)=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})"><span>${ICONS[i]}</span>${v[0]}</button>`).join("")}</div>
+      <div class="snav">${visibleTabs().map(i=>`<button ${i==tab?'aria-current="true"':""} onclick="switchTab(${i})"><span>${ICONS[i]}</span>${V[i][0]}</button>`).join("")}</div>
       <div class="sfoot">
         <div style="font-size:13px"><b>${esc(user.name)}</b><br><small>${esc(roleLabel)}</small></div>
-        ${["director","admin"].includes(user.role)?`<a class="o" href="/admin" style="text-align:center;text-decoration:none;display:block">🛡️ Admin Panel</a>`:""}
+        ${user.role==="admin"?`<a class="o" href="/admin" style="text-align:center;text-decoration:none;display:block">🛡️ Admin Panel</a>`:""}
         <button class="o" style="width:100%" onclick="logout()">Log out</button>
       </div>
     </aside>
@@ -269,8 +275,8 @@ function render(){
     <div class="dbox">
       <div class="dhead"><b>More Options</b><button class="dclose" onclick="$('#tdrawer').classList.remove('open')">✕</button></div>
       <div style="font-size:13px;padding:6px 12px 10px;border-bottom:1px solid var(--line);margin-bottom:4px"><b>${esc(user.name)}</b><br><small>${esc(roleLabel)}</small></div>
-      ${[2,5,6,7].map(i=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#tdrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${V[i][0]}</button>`).join("")}
-      ${["director","admin"].includes(user.role)?`<a href="/admin"><span>🛡️</span> Admin Panel</a>`:""}
+      ${drawerTabs().map(i=>`<button class="ditem" ${i==tab?'aria-current="true"':""} onclick="$('#tdrawer').classList.remove('open');switchTab(${i})"><span>${ICONS[i]}</span> ${V[i][0]}</button>`).join("")}
+      ${user.role==="admin"?`<a href="/admin"><span>🛡️</span> Admin Panel</a>`:""}
       <button class="ditem" style="color:var(--red);margin-top:auto" onclick="$('#tdrawer').classList.remove('open');logout()"><span>🚪</span> Log out</button>
     </div>
   </div>
@@ -547,7 +553,9 @@ const V=[
   ["Students",()=>{
     if(studentDetail){
       const d=studentDetail, st=d.student;
-      return `<div class="rowbtn"><button class="o" onclick="studentDetail=null;if(returnTab!==null){const rt=returnTab;returnTab=null;switchTab(rt);}else render()">← Back</button><button class="o" onclick="shareStuDetail('att')">📤 Share Attendance</button><button class="o" onclick="shareStuDetail('res')">📤 Share Result</button></div>
+      const dobVal=st.dob?String(st.dob).slice(0,10):"";
+      const isDir=user.role==="director"||user.role==="admin";
+      return `<div class="rowbtn"><button class="o" onclick="studentDetail=null;if(returnTab!==null){const rt=returnTab;returnTab=null;switchTab(rt);}else render()">← Back</button><button class="o" onclick="shareStuDetail('att')">📤 Share Attendance</button><button class="o" onclick="shareStuDetail('res')">📤 Share Result</button>${isDir?`<button class="o d" onclick="removeStudentToBin(${st.id})">🗑️ Remove</button>`:""}</div>
       <h2 style="margin-top:12px">${esc(st.name)} (${esc(st.reg_no||st.roll_no||"No Reg. No")})</h2>
       <div class="g">
         ${card(d.attendanceSummary.pct+"%","Attendance ("+d.attendanceSummary.present+"/"+d.attendanceSummary.total+")")}
@@ -555,6 +563,25 @@ const V=[
         ${card((d.attempts.length?Math.round(d.attempts.reduce((s,a)=>s+(a.max_score>0?Math.max(0,a.score)/a.max_score*100:0),0)/d.attempts.length):0)+"%","Avg Score")}
       </div>
       <div class="c"><b>Reg. No:</b> ${esc(st.reg_no||"-")} · <b>Father's Name:</b> ${esc(st.father_name||"-")} · <b>Email:</b> ${esc(st.email||"-")} · <b>Phone:</b> ${esc(st.phone||"-")} · <b>Course:</b> ${esc(st.courses||"-")} · <b>Batch:</b> ${esc(st.batch||"-")}${st.address?" · <b>Address:</b> "+esc(st.address):""}</div>
+      <div class="c">
+        <h3>Edit Student Profile</h3>
+        <form onsubmit="updateStudentProfile(event, ${st.id})">
+          <div class="fg">
+            <label>Full Name<input name="name" value="${esc(st.name||"")}" required></label>
+            <label>Reg. No<input name="reg_no" value="${esc(st.reg_no||"")}" required></label>
+            <label>Roll No<input name="roll_no" value="${esc(st.roll_no||"")}"></label>
+            <label>Batch<input name="batch" value="${esc(st.batch||"")}"></label>
+            <label>Course<select name="course_id"><option value="">No Course</option>${courses.map(c=>`<option value="${c.id}" ${st.course_id==c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
+            <label>Father's Name<input name="father_name" value="${esc(st.father_name||"")}"></label>
+            <label>Date of Birth<input name="dob" type="date" value="${esc(dobVal)}"></label>
+            <label>Mobile Number<input name="phone" type="tel" value="${esc(st.phone||"")}"></label>
+            <label>Email<input name="email" type="email" value="${esc(st.email||"")}"></label>
+            <label>New Password (optional)${pw('name="password" minlength="6" placeholder="Leave blank to keep current"')}</label>
+          </div>
+          <label>Address<input name="address" value="${esc(st.address||"")}"></label>
+          <button class="b">Save Student Profile</button>
+        </form>
+      </div>
       <h3>Topic Performance</h3>
       <div class="c">${d.topicAnalysis.length?d.topicAnalysis.map(t=>`<p style="margin:6px 0 2px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No test topic data yet.</span>'}</div>
       <h3>Recent Test Scores</h3>
@@ -573,7 +600,7 @@ const V=[
       esc(s.courses||"-"),
       `<span class="${s.att_total&&s.att_pct<75?"no":"ok"}">${s.att_pct}%</span> <small>(${s.att_present}/${s.att_total})</small>`,
       `${s.avg_pct}% <small>(${s.tests_taken})</small>`,
-      `<button class="o" onclick="viewStudent(${s.id})">View Record</button>`
+      `<button class="o" onclick="viewStudent(${s.id})">View / Edit</button>`
     ]))}</div>
     <div class="mobonly">${tapList(students.map(s=>`<button class="taprow" onclick="viewStudent(${s.id})">
       <div><b>${esc(s.name)}</b><small>${esc(s.reg_no||"-")} · ${esc(s.courses||"-")}</small></div>
@@ -613,6 +640,91 @@ const V=[
         <button class="b">Save Profile Changes</button>
       </form>
     </div>`;
+  }],
+
+  ["Teachers",()=>{
+    if(teacherDetail){
+      const t=teacherDetail;
+      const dobVal=t.dob?String(t.dob).slice(0,10):"";
+      return `<div class="rowbtn"><button class="o" onclick="teacherDetail=null;render()">← Back to Teachers</button><button class="o d" onclick="removeTeacherToBin(${t.id})">🗑️ Remove Teacher</button></div>
+      <h2 style="margin-top:12px">${esc(t.name)} (${esc(t.teacher_code||"-")})</h2>
+      <div class="c"><b>Code:</b> ${esc(t.teacher_code||"-")} · <b>Designation:</b> ${esc(t.designation||"Faculty")} · <b>Qualification:</b> ${esc(t.qualification||"-")} · <b>Specialty:</b> ${esc(t.subject_specialty||"-")} · <b>Phone:</b> ${esc(t.phone||"-")} · <b>Email:</b> ${esc(t.email||"-")}${t.address?" · <b>Address:</b> "+esc(t.address):""}</div>
+      <div class="c">
+        <h3>Edit Teacher Profile</h3>
+        <form onsubmit="updateManagedTeacher(event, ${t.id})">
+          <div class="fg">
+            <label>Full Name<input name="name" value="${esc(t.name||"")}" required></label>
+            <label>Teacher Code<input name="teacher_code" value="${esc(t.teacher_code||"")}" required></label>
+            <label>Designation<input name="designation" value="${esc(t.designation||"")}"></label>
+            <label>Subject Specialty<input name="subject_specialty" value="${esc(t.subject_specialty||"")}"></label>
+            <label>Qualification<input name="qualification" value="${esc(t.qualification||"")}"></label>
+            <label>Date of Birth<input name="dob" type="date" value="${esc(dobVal)}"></label>
+            <label>Mobile Number<input name="phone" type="tel" value="${esc(t.phone||"")}"></label>
+            <label>Email<input name="email" type="email" value="${esc(t.email||"")}"></label>
+            <label>New Password (optional)${pw('name="password" minlength="6" placeholder="Leave blank to keep current"')}</label>
+          </div>
+          <label>Address<input name="address" value="${esc(t.address||"")}"></label>
+          <button class="b">Save Teacher Profile</button>
+        </form>
+      </div>`;
+    }
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Teachers (${teachersList.length})</h2></div>
+    <div class="deskonly">${tbl(["Code","Name","Designation / Specialty","Phone / Email","Action"], teachersList.map(t=>[
+      `<b>${esc(t.teacher_code||"-")}</b>`,
+      `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer;text-align:left" onclick="teacherDetail=teachersList.find(x=>x.id===${t.id});render()">${esc(t.name)}</button>`,
+      `${esc(t.designation||"Faculty")}${t.subject_specialty?"<br><small>"+esc(t.subject_specialty)+"</small>":""}`,
+      `${esc(t.phone||"-")}${t.email?"<br><small>"+esc(t.email)+"</small>":""}`,
+      `<div class="rowbtn"><button class="o" onclick="teacherDetail=teachersList.find(x=>x.id===${t.id});render()">View / Edit</button><button class="o d" onclick="removeTeacherToBin(${t.id})">Remove</button></div>`
+    ]))}</div>
+    <div class="mobonly">${tapList(teachersList.map(t=>`<button class="taprow" onclick="teacherDetail=teachersList.find(x=>x.id===${t.id});render()">
+      <div><b>${esc(t.name)}</b><small>${esc(t.teacher_code||"-")} · ${esc(t.designation||t.subject_specialty||"Faculty")}</small></div>
+      <div class="rbadge">Profile ›</div>
+    </button>`),"No teachers found")}</div>
+    <h3>Add New Teacher</h3>
+    <form class="c" onsubmit="createManagedTeacher(event)">
+      <div class="fg">
+        <label>Teacher Code<input name="teacher_code" placeholder="e.g. GAT103" required></label>
+        <label>Full Name<input name="name" required></label>
+        <label>Designation<input name="designation" placeholder="e.g. Computer Faculty"></label>
+        <label>Subject Specialty<input name="subject_specialty" placeholder="e.g. ADCA, Tally"></label>
+        <label>Qualification<input name="qualification" placeholder="e.g. MCA, BCA"></label>
+        <label>Phone<input name="phone" type="tel"></label>
+        <label>Email (optional)<input name="email" type="email"></label>
+        <label>Password (6+ chars)${pw('name="password" minlength="6" required')}</label>
+      </div>
+      <label>Address<input name="address" placeholder="Full address"></label>
+      <button class="b">Add Teacher</button>
+    </form>`;
+  }],
+
+  ["Recycle Bin",()=>{
+    if(binDetail){
+      const b=binDetail;
+      return `<div class="rowbtn"><button class="o" onclick="binDetail=null;render()">← Back to Recycle Bin</button><button class="b" onclick="restoreBinItem(${b.id})">♻️ Restore</button><button class="o d" onclick="purgeBinItem(${b.id})">🗑️ Delete Forever</button></div>
+      <h2 style="margin-top:12px">${esc(b.name)} <small>(${esc(b.role)})</small></h2>
+      <div class="c">
+        <p style="margin:4px 0"><b>ID / Code:</b> ${esc(b.reg_no||b.teacher_code||"-")} · <b>Removed:</b> ${fmtD(b.deleted_at)} · <b style="color:var(--red)">${b.days_left} day(s) left</b></p>
+        <p style="margin:4px 0"><b>Phone:</b> ${esc(b.phone||"-")} · <b>Email:</b> ${esc(b.email||"-")}</p>
+        ${b.role==="student"?`<p style="margin:4px 0"><b>Father's Name:</b> ${esc(b.father_name||"-")} · <b>Courses:</b> ${esc(b.courses||"-")} · <b>Batch:</b> ${esc(b.batch||"-")}</p>
+        <p style="margin:4px 0"><b>Saved Records:</b> ${b.att_count} attendance log(s) · ${b.attempts_count} test attempt(s) · ${b.doubts_count} doubt(s)</p>`:
+        `<p style="margin:4px 0"><b>Designation:</b> ${esc(b.designation||"-")} · <b>Qualification:</b> ${esc(b.qualification||"-")} · <b>Specialty:</b> ${esc(b.subject_specialty||"-")}</p>`}
+        ${b.address?`<p style="margin:4px 0"><b>Address:</b> ${esc(b.address)}</p>`:""}
+      </div>`;
+    }
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Recycle Bin (30 Days)</h2></div>
+    <p class="m">Removed students &amp; teachers keep all their attendance, test scores, courses, and profile details here for 30 days before auto-deletion.</p>
+    <div class="deskonly">${tbl(["ID / Code","Name","Role","Saved Details","Expires","Actions"], recycleBin.map(b=>[
+      `<b>${esc(b.reg_no||b.teacher_code||"-")}</b>`,
+      `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer;text-align:left" onclick="binDetail=recycleBin.find(x=>x.id===${b.id});render()">${esc(b.name)}</button>`,
+      `<span style="text-transform:capitalize">${esc(b.role)}</span>`,
+      b.role==="student"?`${b.att_count} att · ${b.attempts_count} tests`:`${esc(b.designation||"Teacher")}`,
+      `${b.days_left}d left`,
+      `<div class="rowbtn"><button class="b" style="padding:6px 12px" onclick="restoreBinItem(${b.id})">Restore</button><button class="o d" onclick="purgeBinItem(${b.id})">Delete Forever</button></div>`
+    ]))}</div>
+    <div class="mobonly">${tapList(recycleBin.map(b=>`<button class="taprow" onclick="binDetail=recycleBin.find(x=>x.id===${b.id});render()">
+      <div><b>${esc(b.name)}</b><small>${esc(b.role)} · ${esc(b.reg_no||b.teacher_code||"-")} · ${b.days_left}d left</small></div>
+      <div class="rbadge" style="color:var(--pw)">Open ›</div>
+    </button>`),"Recycle Bin is empty")}</div>`;
   }]
 ];
 
@@ -710,6 +822,111 @@ async function updateTeacherProfile(e){
     alert("Profile updated!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Profile Changes";} }
+}
+
+async function updateStudentProfile(e, id){
+  e.preventDefault();
+  if(busy) return;
+  if(!confirm("Save changes to this student's profile?")) return;
+  const f=Object.fromEntries(new FormData(e.target));
+  if(!f.password) delete f.password;
+  if(!f.email) delete f.email;
+  if(!f.dob) delete f.dob;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
+  try{
+    await api(`/api/teacher/students/${id}`,{method:"PATCH",body:JSON.stringify(f)});
+    studentDetail=await api(`/api/teacher/students/${id}`);
+    await loadTab().catch(()=>{});
+    render();
+    alert("Student profile updated!");
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Student Profile";} }
+}
+
+async function removeStudentToBin(id){
+  if(busy) return;
+  if(!confirm("Remove this student? All their details, attendance & test scores will be stored in Recycle Bin for 30 days.")) return;
+  busy=true;
+  try{
+    await api(`/api/director/students/${id}`,{method:"DELETE"});
+    studentDetail=null;
+    await loadTab(); render();
+    alert("Moved to Recycle Bin (stored for 30 days).");
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; }
+}
+
+async function createManagedTeacher(e){
+  e.preventDefault();
+  if(busy) return;
+  const f=Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Add teacher "${f.name}" (${f.teacher_code})?`)) return;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Adding...";}
+  try{
+    await api("/api/director/teachers",{method:"POST",body:JSON.stringify(f)});
+    e.target.reset();
+    await loadTab(); render();
+    alert("Teacher added!");
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Add Teacher";} }
+}
+
+async function updateManagedTeacher(e, id){
+  e.preventDefault();
+  if(busy) return;
+  if(!confirm("Save changes to this teacher's profile?")) return;
+  const f=Object.fromEntries(new FormData(e.target));
+  if(!f.password) delete f.password;
+  if(!f.email) delete f.email;
+  if(!f.dob) delete f.dob;
+  const btn=e.target.querySelector('button[type="submit"],button.b');
+  busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
+  try{
+    teacherDetail=await api(`/api/director/teachers/${id}`,{method:"PATCH",body:JSON.stringify(f)});
+    await loadTab(); render();
+    alert("Teacher profile updated!");
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Teacher Profile";} }
+}
+
+async function removeTeacherToBin(id){
+  if(busy) return;
+  if(!confirm("Remove this teacher? Their profile will be stored in Recycle Bin for 30 days.")) return;
+  busy=true;
+  try{
+    await api(`/api/director/teachers/${id}`,{method:"DELETE"});
+    teacherDetail=null;
+    await loadTab(); render();
+    alert("Moved to Recycle Bin (stored for 30 days).");
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; }
+}
+
+async function restoreBinItem(id){
+  if(busy) return;
+  if(!confirm("Restore this account with all its saved records?")) return;
+  busy=true;
+  try{
+    await api(`/api/recycle-bin/${id}/restore`,{method:"POST"});
+    binDetail=null;
+    await loadTab(); render();
+    alert("Account restored!");
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; }
+}
+
+async function purgeBinItem(id){
+  if(busy) return;
+  if(!confirm("Permanently delete this account and all its records? This cannot be undone!")) return;
+  busy=true;
+  try{
+    await api(`/api/recycle-bin/${id}`,{method:"DELETE"});
+    binDetail=null;
+    await loadTab(); render();
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; }
 }
 
 function libQHtml(){
