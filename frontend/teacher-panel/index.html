@@ -79,6 +79,18 @@ tr:last-child td{border-bottom:0}
 .stulist{max-height:240px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:8px}
 .stuchk{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--text);margin:0}
 .stuchk input{width:16px;height:16px;margin:0;flex:none}
+.fbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.fcrumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:700}
+.fcrumb button{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:700 13px inherit;color:var(--pw);cursor:pointer}
+.fcrumb button:hover{border-color:var(--pw);background:var(--pw-soft)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:6px}
+.fcard{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;transition:.15s}
+.fcard:hover{border-color:var(--pw);background:#FAF9FF}
+.fcard.sel{border-color:var(--pw);background:var(--pw-soft)}
+.fcard input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;flex:none;cursor:pointer}
+.fcard .fgo{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit;color:var(--text)}
+.fcard .fname{display:block;font:700 14px 'Plus Jakarta Sans',sans-serif;color:#111827;word-break:break-word}
+.fcard .fmeta{display:block;font-size:12px;color:var(--mute);margin-top:3px}
 .cmod{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:18px;z-index:200}
 .cbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,.25)}
 .cbox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:var(--text);font-weight:600}
@@ -101,16 +113,16 @@ let courses=[], analysis=null, attData={date:new Date().toISOString().slice(0,10
 function toLocalInput(dt){const d=new Date(dt.getTime()-dt.getTimezoneOffset()*60000);return d.toISOString().slice(0,16);}
 let tests=[], testAttempts=null, draft=[];
 let students=[], studentSearch="", studentDetail=null, doubts=[], teachersList=[], teacherDetail=null, recycleBin=[], binDetail=null;
-let lib={questions:[], subjects:[], topics:[], sub:'', top:'', qsearch:'', selQ:new Set(), allStu:true, selS:new Set(), stuSearch:'', uploadMode:'single'};
+let lib={questions:[], subjects:[], chapters:[], topics:[], sub:'', chap:'', top:'', qsearch:'', selQ:new Set(), showSelOnly:false, allStu:true, selS:new Set(), stuSearch:'', uploadMode:'single'};
 let testCfg={title:'', courseId:'', minutes:30, marks:1, negative:0, startAt:'', endAt:''};
 function resetTestTimes(){const now=new Date();testCfg.startAt=toLocalInput(now);testCfg.endAt=toLocalInput(new Date(now.getTime()+24*3600*1000));}
 function saveLocal(){
-  try{localStorage.setItem(CK,JSON.stringify({user,courses,analysis,doubts,tests,students,teachersList,recycleBin,attSummary:attData.summary,attStudents:attData.students,lib:{questions:lib.questions,subjects:lib.subjects,topics:lib.topics}}))}catch{}
+  try{localStorage.setItem(CK,JSON.stringify({user,courses,analysis,doubts,tests,students,teachersList,recycleBin,attSummary:attData.summary,attStudents:attData.students,lib:{questions:lib.questions,subjects:lib.subjects,chapters:lib.chapters,topics:lib.topics}}))}catch{}
 }
 function loadLocal(){
   try{
     const d=JSON.parse(localStorage.getItem(CK)||"null");
-    if(d&&d.user){user=d.user;courses=d.courses||[];analysis=d.analysis||null;doubts=d.doubts||[];tests=d.tests||[];students=d.students||[];teachersList=d.teachersList||[];recycleBin=d.recycleBin||[];attData.summary=d.attSummary||[];if(Array.isArray(d.attStudents))attData.students=d.attStudents;if(d.lib){lib.questions=d.lib.questions||[];lib.subjects=d.lib.subjects||[];lib.topics=d.lib.topics||[];}return true;}
+    if(d&&d.user){user=d.user;courses=d.courses||[];analysis=d.analysis||null;doubts=d.doubts||[];tests=d.tests||[];students=d.students||[];teachersList=d.teachersList||[];recycleBin=d.recycleBin||[];attData.summary=d.attSummary||[];if(Array.isArray(d.attStudents))attData.students=d.attStudents;if(d.lib){lib.questions=d.lib.questions||[];lib.subjects=d.lib.subjects||[];lib.chapters=d.lib.chapters||[];lib.topics=d.lib.topics||[];}return true;}
   }catch{}
   return false;
 }
@@ -207,10 +219,10 @@ async function loadTab(){
     attData.summary=sum;
   }else if(tab===2){
     const lb=await api("/api/teacher/library");
-    lib.questions=lb.questions; lib.subjects=lb.subjects; lib.topics=lb.topics;
+    lib.questions=lb.questions; lib.subjects=lb.subjects; lib.chapters=lb.chapters||[]; lib.topics=lb.topics;
   }else if(tab===3){
     const [ts, lb, st]=await Promise.all([api("/api/teacher/tests"), api("/api/teacher/library"), api("/api/teacher/students")]);
-    tests=ts; lib.questions=lb.questions; lib.subjects=lb.subjects; lib.topics=lb.topics; students=st;
+    tests=ts; lib.questions=lb.questions; lib.subjects=lb.subjects; lib.chapters=lb.chapters||[]; lib.topics=lb.topics; students=st;
     if(!testCfg.startAt || !testCfg.endAt) resetTestTimes();
   }else if(tab===4){
     analysis=await api("/api/teacher/analysis");
@@ -369,22 +381,10 @@ const V=[
     </div>`))}</div>`],
 
   ["Library",()=>{
-    const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
     return `<h2>Question &amp; Answer Library (${lib.questions.length} Questions)</h2>
     <div class="c">
-      <h3>Browse Questions &amp; Answers</h3>
-      <div class="fg">
-        <label>Subject<select onchange="lib.sub=this.value;lib.top='';render()">
-          <option value="">All Subjects</option>
-          ${lib.subjects.map(s=>`<option value="${esc(s)}" ${lib.sub===s?"selected":""}>${esc(s)}</option>`).join("")}
-        </select></label>
-        <label>Topic<select onchange="lib.top=this.value;render()">
-          <option value="">All Topics</option>
-          ${topicsForSub.map(t=>`<option value="${esc(t)}" ${lib.top===t?"selected":""}>${esc(t)}</option>`).join("")}
-        </select></label>
-        <label>Search Question<input id="lqsearch" placeholder="Keyword..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('libViewBox').innerHTML=libViewHtml()"></label>
-      </div>
-      <div class="qlist" id="libViewBox">${libViewHtml()}</div>
+      <h3>Browse Folders (Chapter-wise &amp; Topic-wise)</h3>
+      ${renderLibExplorer(false)}
     </div>
 
     <div class="c">
@@ -396,8 +396,9 @@ const V=[
       ${lib.uploadMode==='single'?`
       <form onsubmit="addToLibrary(event)">
         <div class="fg">
-          <label>Subject<input name="subject" value="${esc(lib.sub||'MS Paint')}" required></label>
-          <label>Topic<input name="topic" placeholder="e.g. Topic 1: Intro" required></label>
+          <label>Subject / Folder<input name="subject" value="${esc(lib.sub||'MS Paint')}" required></label>
+          <label>Chapter (optional)<input name="chapter" value="${esc(lib.chap||'')}" placeholder="e.g. Ch 1: Basics"></label>
+          <label>Topic<input name="topic" value="${esc(lib.top||'')}" placeholder="e.g. Topic 1: Intro" required></label>
         </div>
         <label>Question (English / Hindi)<textarea name="text" rows="2" required></textarea></label>
         <div class="fg">
@@ -417,7 +418,8 @@ const V=[
       <form onsubmit="bulkUploadLibrary(event)">
         <div class="fg">
           <label>Default Subject<input name="subject" value="${esc(lib.sub||'Computer')}" required></label>
-          <label>Default Topic<input name="topic" value="General" required></label>
+          <label>Default Chapter (optional)<input name="chapter" value="${esc(lib.chap||'')}" placeholder="e.g. Ch 1: Basics"></label>
+          <label>Default Topic<input name="topic" value="${esc(lib.top||'General')}" required></label>
         </div>
         <label>Paste Lines (Format: <code>Question | OptA | OptB | OptC | OptD | a/b/c/d</code> per line, or JSON array)
         <textarea name="bulk" rows="6" placeholder="What is CPU? | Brain | Monitor | Mouse | Keyboard | a" required></textarea></label>
@@ -449,7 +451,6 @@ const V=[
       <h2 style="margin-top:12px">Attempts: ${esc(testAttempts.title)}</h2>
       ${tapList(testAttempts.rows.map(a=>`<div class="taprow" style="cursor:default"><div><b>${esc(a.name)}</b><small>${esc(a.reg_no||a.roll_no||"-")} · ${fmtD(a.created_at)}</small></div><div class="rbadge">${a.score}/${a.max_score} (${a.pct}%)</div></div>`),"No attempts yet")}`;
     }
-    const topicsForSub=lib.sub ? [...new Set(lib.questions.filter(q=>q.subject===lib.sub).map(q=>q.topic))] : lib.topics;
     return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button class="o" style="padding:6px 12px" onclick="switchTab(0)">← Back</button><h2 style="margin:0">Published Tests</h2></div>
     <div class="deskonly">${tbl(["Title","Course","Qs","Duration","Start Time","Closing Time","Students","Attempts","Avg %","Actions"], tests.map(t=>[
       `<button style="background:none;border:0;padding:0;color:var(--pw);font:700 14px inherit;cursor:pointer;text-align:left" onclick="openTestDetail(${t.id})">${esc(t.title)}</button>`, esc(t.course_name||"All"), t.questions, t.minutes+"m",
@@ -481,24 +482,7 @@ const V=[
 
     <div class="c">
       <h3>2. Select Questions from Library (${lib.selQ.size} selected)</h3>
-      <div class="fg">
-        <label>Subject<select onchange="lib.sub=this.value;lib.top='';render()">
-          <option value="">All Subjects</option>
-          ${lib.subjects.map(s=>`<option value="${esc(s)}" ${lib.sub===s?"selected":""}>${esc(s)}</option>`).join("")}
-        </select></label>
-        <label>Topic<select onchange="lib.top=this.value;render()">
-          <option value="">All Topics</option>
-          ${topicsForSub.map(t=>`<option value="${esc(t)}" ${lib.top===t?"selected":""}>${esc(t)}</option>`).join("")}
-        </select></label>
-        <label>Search Question<input placeholder="Keyword..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('qlistBox').innerHTML=libQHtml()"></label>
-      </div>
-      <div class="rowbtn" style="margin-bottom:10px">
-        <button class="o" type="button" onclick="libSelectAll(true)">Select All Visible</button>
-        <button class="o" type="button" onclick="libPickRandom(25)">Pick Random 25</button>
-        <button class="o" type="button" onclick="libPickRandom(50)">Pick Random 50</button>
-        <button class="o d" type="button" onclick="lib.selQ.clear();render()">Clear Selection</button>
-      </div>
-      <div class="qlist" id="qlistBox">${libQHtml()}</div>
+      ${renderLibExplorer(true)}
     </div>
 
     <div class="c">
@@ -966,21 +950,167 @@ async function purgeBinItem(id){
   finally{ busy=false; }
 }
 
-function libQHtml(){
-  const filtered=lib.questions.filter(q=>
+const escAttr=s=>encodeURIComponent(String(s??'')).replace(/'/g,'%27');
+const natSort=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+
+function libScopeQuestions(){
+  return lib.questions.filter(q=>
     (!lib.sub || q.subject===lib.sub) &&
-    (!lib.top || q.topic===lib.top) &&
-    (!lib.qsearch || q.text.toLowerCase().includes(lib.qsearch.toLowerCase()) || q.topic.toLowerCase().includes(lib.qsearch.toLowerCase()))
+    (!lib.chap || (q.chapter||'')===lib.chap) &&
+    (!lib.top || q.topic===lib.top)
   );
-  return filtered.length?filtered.map(q=>`<label class="qitem">
-    <input type="checkbox" ${lib.selQ.has(q.id)?"checked":""} onchange="libToggleQ(${q.id},this.checked)">
-    <div>
-      <small style="color:var(--pw);font-weight:700">${esc(q.subject)} · ${esc(q.topic)}</small><br>
-      <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
-      <small>${q.options.map((o,i)=>`(${"abcd"[i]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
-      <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
+}
+function openLibFolder(subEnc, chapEnc, topEnc){
+  lib.sub=decodeURIComponent(subEnc||'');
+  lib.chap=decodeURIComponent(chapEnc||'');
+  lib.top=decodeURIComponent(topEnc||'');
+  lib.showSelOnly=false;
+  render();
+}
+function libGoUp(){
+  lib.showSelOnly=false;
+  if(lib.top) lib.top='';
+  else if(lib.chap) lib.chap='';
+  else lib.sub='';
+  render();
+}
+function libToggleFolder(subEnc, chapEnc, topEnc, checked){
+  const s=decodeURIComponent(subEnc||''), c=decodeURIComponent(chapEnc||''), t=decodeURIComponent(topEnc||'');
+  lib.questions.filter(q=>
+    (!s || q.subject===s) &&
+    (!c || (q.chapter||'')===c) &&
+    (!t || q.topic===t)
+  ).forEach(q=>checked ? lib.selQ.add(q.id) : lib.selQ.delete(q.id));
+  render();
+}
+function renderQRowsHtml(qs, isSelect){
+  if(!qs.length) return '<p class="m" style="padding:14px">No questions found in this folder.</p>';
+  return qs.map((q,i)=>{
+    const path=[q.subject, q.chapter, q.topic].filter(Boolean).join(' › ');
+    if(isSelect){
+      return `<label class="qitem">
+        <input type="checkbox" ${lib.selQ.has(q.id)?"checked":""} onchange="libToggleQ(${q.id},this.checked)">
+        <div>
+          <small style="color:var(--pw);font-weight:700">${esc(path)}</small><br>
+          <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
+          <small>${q.options.map((o,k)=>`(${"abcd"[k]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
+          <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
+        </div>
+      </label>`;
+    }
+    return `<div class="qitem" style="justify-content:space-between">
+      <div>
+        <small style="color:var(--pw);font-weight:700">#${i+1} · ${esc(path)}</small><br>
+        <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
+        <small>${q.options.map((o,k)=>`(${"abcd"[k]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
+        <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
+      </div>
+      <button class="o d" style="padding:5px 10px;font-size:12.5px;flex:none" onclick="delLibQ(${q.id},this)">Delete</button>
+    </div>`;
+  }).join("");
+}
+function renderFolderCardsHtml(groups, isSelect, kindLabel, onOpenArgsFn){
+  return `<div class="fgrid">${groups.map(g=>{
+    const selCount=isSelect ? g.qs.filter(q=>lib.selQ.has(q.id)).length : 0;
+    const allSel=isSelect && g.qs.length>0 && selCount===g.qs.length;
+    const partial=isSelect && selCount>0 && selCount<g.qs.length;
+    const args=onOpenArgsFn(g.name);
+    const metaParts=[g.subMeta, `${g.qs.length} Qs`].filter(Boolean);
+    if(isSelect && selCount>0) metaParts.push(`<b style="color:var(--pw)">${selCount}/${g.qs.length} selected</b>`);
+    return `<div class="fcard ${selCount>0?'sel':''}">
+      ${isSelect?`<input type="checkbox" ${allSel?'checked':''} title="Select entire ${kindLabel}" onchange="libToggleFolder(${args},this.checked)">`:''}
+      <button type="button" class="fgo" onclick="openLibFolder(${args})">
+        <span class="fname">${g.icon} ${esc(g.name)}${partial?' ·':''}</span>
+        <span class="fmeta">${metaParts.join(' · ')}</span>
+      </button>
+    </div>`;
+  }).join("")}</div>`;
+}
+function renderLibInner(isSelect){
+  const qtxt=(lib.qsearch||"").trim().toLowerCase();
+  if(isSelect && lib.showSelOnly){
+    return renderQRowsHtml(lib.questions.filter(q=>lib.selQ.has(q.id)), true);
+  }
+  const scoped=libScopeQuestions();
+  if(qtxt){
+    const matches=scoped.filter(q=>
+      q.text.toLowerCase().includes(qtxt) ||
+      q.topic.toLowerCase().includes(qtxt) ||
+      (q.chapter||'').toLowerCase().includes(qtxt) ||
+      q.subject.toLowerCase().includes(qtxt)
+    );
+    return renderQRowsHtml(matches, isSelect);
+  }
+  // Level 1: Subject folders
+  if(!lib.sub){
+    const subs=[...new Set(lib.questions.map(q=>q.subject))].sort(natSort);
+    if(!subs.length) return '<p class="m" style="padding:14px">No folders yet. Upload questions below to create your first folder.</p>';
+    const groups=subs.map(s=>{
+      const qs=lib.questions.filter(q=>q.subject===s);
+      const chCount=new Set(qs.map(q=>q.chapter).filter(Boolean)).size;
+      const topCount=new Set(qs.map(q=>q.topic)).size;
+      return {
+        name:s, icon:'📁', qs,
+        subMeta: chCount ? `${chCount} Chapters · ${topCount} Topics` : `${topCount} Topics`
+      };
+    });
+    return renderFolderCardsHtml(groups, isSelect, 'subject', name=>`'${escAttr(name)}','',''`);
+  }
+  // Level 2: Chapters (if any) + direct Topics (if no chapter)
+  if(!lib.chap && !lib.top){
+    const subQs=lib.questions.filter(q=>q.subject===lib.sub);
+    const chaps=[...new Set(subQs.map(q=>q.chapter).filter(Boolean))].sort(natSort);
+    const directNoChapQs=subQs.filter(q=>!q.chapter);
+    let out='';
+    if(chaps.length){
+      const chGroups=chaps.map(c=>{
+        const qs=subQs.filter(q=>q.chapter===c);
+        const topCount=new Set(qs.map(q=>q.topic)).size;
+        return { name:c, icon:'📂', qs, subMeta:`${topCount} Topics` };
+      });
+      out+=renderFolderCardsHtml(chGroups, isSelect, 'chapter', name=>`'${escAttr(lib.sub)}','${escAttr(name)}',''`);
+    }
+    if(directNoChapQs.length){
+      const tops=[...new Set(directNoChapQs.map(q=>q.topic))].sort(natSort);
+      const topGroups=tops.map(t=>({ name:t, icon:'📑', qs:directNoChapQs.filter(q=>q.topic===t), subMeta:'' }));
+      if(chaps.length) out+='<div style="padding:4px 10px 0;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase">Topics without Chapter</div>';
+      out+=renderFolderCardsHtml(topGroups, isSelect, 'topic', name=>`'${escAttr(lib.sub)}','','${escAttr(name)}'`);
+    }
+    return out || '<p class="m" style="padding:14px">Empty folder.</p>';
+  }
+  // Level 3: Inside a Chapter -> Topic folders
+  if(lib.chap && !lib.top){
+    const chapQs=lib.questions.filter(q=>q.subject===lib.sub && (q.chapter||'')===lib.chap);
+    const tops=[...new Set(chapQs.map(q=>q.topic))].sort(natSort);
+    const topGroups=tops.map(t=>({ name:t, icon:'📑', qs:chapQs.filter(q=>q.topic===t), subMeta:'' }));
+    return topGroups.length ? renderFolderCardsHtml(topGroups, isSelect, 'topic', name=>`'${escAttr(lib.sub)}','${escAttr(lib.chap)}','${escAttr(name)}'`) : '<p class="m" style="padding:14px">No topics in this chapter yet.</p>';
+  }
+  // Level 4: Inside a Topic -> Questions
+  return renderQRowsHtml(scoped, isSelect);
+}
+function renderLibExplorer(isSelect){
+  const boxId=isSelect?'libSelectBox':'libViewBox';
+  const crumbs=[`<button type="button" onclick="openLibFolder('','','')">🏠 All Folders</button>`];
+  if(lib.sub) crumbs.push(`<span>›</span><button type="button" onclick="openLibFolder('${escAttr(lib.sub)}','','')">📁 ${esc(lib.sub)}</button>`);
+  if(lib.chap) crumbs.push(`<span>›</span><button type="button" onclick="openLibFolder('${escAttr(lib.sub)}','${escAttr(lib.chap)}','')">📂 ${esc(lib.chap)}</button>`);
+  if(lib.top) crumbs.push(`<span>›</span><button type="button" onclick="openLibFolder('${escAttr(lib.sub)}','${escAttr(lib.chap)}','${escAttr(lib.top)}')">📑 ${esc(lib.top)}</button>`);
+  const inFolder=Boolean(lib.sub||lib.chap||lib.top);
+  const scopeCount=libScopeQuestions().length;
+  return `<div class="fbar">
+    <div class="fcrumb">${crumbs.join("")}</div>
+    <div class="rowbtn">
+      ${inFolder?`<button type="button" class="o" style="padding:5px 10px;font-size:12.5px" onclick="libGoUp()">← Up</button>`:""}
+      <input style="width:190px;margin:0;padding:6px 10px;font-size:13px" placeholder="Search question or topic..." value="${esc(lib.qsearch)}" oninput="lib.qsearch=this.value;document.getElementById('${boxId}').innerHTML=renderLibInner(${isSelect})">
     </div>
-  </label>`).join(""):'<p class="m" style="padding:12px">No questions match this filter.</p>';
+  </div>
+  ${isSelect?`<div class="rowbtn" style="margin-bottom:10px">
+    <button class="o" type="button" onclick="libSelectAll(true)">Select All Here (${scopeCount})</button>
+    <button class="o" type="button" onclick="libPickRandom(25)">Random 25 Here</button>
+    <button class="o" type="button" onclick="libPickRandom(50)">Random 50 Here</button>
+    <button class="${lib.showSelOnly?'b':'o'}" type="button" onclick="lib.showSelOnly=!lib.showSelOnly;render()">Selected (${lib.selQ.size})</button>
+    <button class="o d" type="button" onclick="lib.selQ.clear();lib.showSelOnly=false;render()">Clear All</button>
+  </div>`:""}
+  <div class="qlist" id="${boxId}">${renderLibInner(isSelect)}</div>`;
 }
 function libSHtml(){
   const filteredStu=students.filter(s=>
@@ -991,30 +1121,17 @@ function libSHtml(){
 function libToggleQ(id, checked){ checked ? lib.selQ.add(id) : lib.selQ.delete(id); render(); }
 function libToggleS(id, checked){ checked ? lib.selS.add(id) : lib.selS.delete(id); render(); }
 function libSelectAll(checked){
-  lib.questions.filter(q=>(!lib.sub||q.subject===lib.sub)&&(!lib.top||q.topic===lib.top)&&(!lib.qsearch||q.text.toLowerCase().includes(lib.qsearch.toLowerCase())||q.topic.toLowerCase().includes(lib.qsearch.toLowerCase())))
+  const qtxt=(lib.qsearch||"").trim().toLowerCase();
+  libScopeQuestions().filter(q=>!qtxt||q.text.toLowerCase().includes(qtxt)||q.topic.toLowerCase().includes(qtxt)||(q.chapter||'').toLowerCase().includes(qtxt))
     .forEach(q=>checked?lib.selQ.add(q.id):lib.selQ.delete(q.id));
   render();
 }
 function libPickRandom(n){
-  const pool=lib.questions.filter(q=>(!lib.sub||q.subject===lib.sub)&&(!lib.top||q.topic===lib.top));
+  const pool=libScopeQuestions();
+  pool.forEach(q=>lib.selQ.delete(q.id));
   const shuffled=[...pool].sort(()=>Math.random()-0.5).slice(0,n);
-  lib.selQ.clear(); shuffled.forEach(q=>lib.selQ.add(q.id)); render();
-}
-function libViewHtml(){
-  const filtered=lib.questions.filter(q=>
-    (!lib.sub || q.subject===lib.sub) &&
-    (!lib.top || q.topic===lib.top) &&
-    (!lib.qsearch || q.text.toLowerCase().includes(lib.qsearch.toLowerCase()) || q.topic.toLowerCase().includes(lib.qsearch.toLowerCase()))
-  );
-  return filtered.length?filtered.map((q,i)=>`<div class="qitem" style="justify-content:space-between">
-    <div>
-      <small style="color:var(--pw);font-weight:700">#${i+1} · ${esc(q.subject)} · ${esc(q.topic)}</small><br>
-      <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
-      <small>${q.options.map((o,k)=>`(${"abcd"[k]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
-      <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
-    </div>
-    <button class="o d" style="padding:5px 10px;font-size:12.5px;flex:none" onclick="delLibQ(${q.id},this)">Delete</button>
-  </div>`).join(""):'<p class="m" style="padding:12px">No questions match this filter.</p>';
+  shuffled.forEach(q=>lib.selQ.add(q.id));
+  render();
 }
 async function delLibQ(id, btn){
   if(busy) return;
@@ -1032,18 +1149,18 @@ async function bulkUploadLibrary(e){
   let items=[];
   try{
     if(raw.startsWith('[')){
-      items=JSON.parse(raw);
+      items=JSON.parse(raw).map(x=>({subject:f.subject, chapter:f.chapter||'', topic:f.topic, marks:1, negative:0, ...x}));
     }else{
       items=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(line=>{
         const parts=line.split('|').map(x=>x.trim());
         if(parts.length<6) throw new Error('Invalid line: '+line);
         const ans='abcd'.indexOf(parts[5].toLowerCase());
         if(ans<0) throw new Error('Answer must be a, b, c, or d in: '+line);
-        return {subject:f.subject, topic:f.topic, text:parts[0], options:parts.slice(1,5), correct:ans, marks:1, negative:0};
+        return {subject:f.subject, chapter:f.chapter||'', topic:f.topic, text:parts[0], options:parts.slice(1,5), correct:ans, marks:1, negative:0};
       });
     }
     if(!items.length) return alert("No questions found to upload.");
-    if(!(await uiConfirm(`Upload ${items.length} question(s) to Library (${f.subject})?`, "Upload"))) return;
+    if(!(await uiConfirm(`Upload ${items.length} question(s) to Library (${f.subject}${f.chapter?' / '+f.chapter:''})?`, "Upload"))) return;
     const btn=e.target.querySelector('button[type="submit"],button.b');
     busy=true; if(btn){btn.disabled=true;btn.textContent="Uploading...";}
     const r=await api("/api/teacher/library",{method:"POST",body:JSON.stringify({items})});
@@ -1080,7 +1197,7 @@ async function publishTestUnified(btn){
         question_ids:[...lib.selQ], questions:draft
       })
     });
-    lib.selQ.clear(); lib.selS.clear(); draft=[]; testCfg.title=''; resetTestTimes();
+    lib.selQ.clear(); lib.selS.clear(); lib.showSelOnly=false; draft=[]; testCfg.title=''; resetTestTimes();
     await loadTab(); saveLocal(); render();
     alert("Test published!");
   }catch(err){ alert(err.message); }
@@ -1090,15 +1207,15 @@ async function addToLibrary(e){
   e.preventDefault();
   if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
-  if(!(await uiConfirm(`Upload this question to "${f.subject}" library?`, "Upload"))) return;
+  if(!(await uiConfirm(`Upload this question to "${f.subject}${f.chapter?' / '+f.chapter:''}" library?`, "Upload"))) return;
   const btn=e.target.querySelector('button[type="submit"],button.b');
   busy=true; if(btn){btn.disabled=true;btn.textContent="Uploading...";}
   try{
     await api("/api/teacher/library",{
       method:"POST",
       body:JSON.stringify({
-        subject:f.subject, topic:f.topic, text:f.text,
-        options:[f.o1,f.o2,f.o3,f.o4], correct:Number(f.correct), marks:Number(f.marks)||1, negative:Number(f.negative)||0
+        subject:f.subject, chapter:f.chapter||"", topic:f.topic, text:f.text,
+        options:[f.o1,f.o2,f.o3,f.o4], correct:Number(f.correct), marks:Number(f.marks)||1, negative:Number(f.negative)||0, explanation:f.explanation||""
       })
     });
     e.target.reset();

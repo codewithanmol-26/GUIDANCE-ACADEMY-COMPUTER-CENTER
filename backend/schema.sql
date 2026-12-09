@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS attendance (
 CREATE TABLE IF NOT EXISTS question_bank (
   id SERIAL PRIMARY KEY,
   subject TEXT NOT NULL,
+  chapter TEXT NOT NULL DEFAULT '',
   topic TEXT NOT NULL,
   text TEXT NOT NULL,
   options JSONB NOT NULL,

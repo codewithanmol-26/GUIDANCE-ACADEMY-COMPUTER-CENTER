@@ -82,6 +82,7 @@ function ensureLatestSchema() {
         ALTER TABLE users ADD COLUMN IF NOT EXISTS designation TEXT;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
         ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_by INT;
+        ALTER TABLE question_bank ADD COLUMN IF NOT EXISTS chapter TEXT NOT NULL DEFAULT '';
         CREATE INDEX IF NOT EXISTS idx_users_deleted_at ON users (deleted_at) WHERE deleted_at IS NOT NULL;
         DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < now() - interval '30 days';
         CREATE TABLE IF NOT EXISTS password_reset_otps (
@@ -843,48 +844,57 @@ async function ensureLibrarySeeded() {
 }
 
 app.get('/api/teacher/library', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const params = [];
   const conds = [];
   if (req.query.subject) {
     params.push(req.query.subject);
     conds.push(`subject=$${params.length}`);
   }
+  if (req.query.chapter) {
+    params.push(req.query.chapter);
+    conds.push(`chapter=$${params.length}`);
+  }
   if (req.query.topic) {
     params.push(req.query.topic);
     conds.push(`topic=$${params.length}`);
   }
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-  let qs = await q(`SELECT id,subject,topic,text,options,correct,marks,negative,explanation FROM question_bank ${where} ORDER BY id ASC`, params);
+  let qs = await q(`SELECT id,subject,COALESCE(chapter,'') AS chapter,topic,text,options,correct,marks,negative,explanation FROM question_bank ${where} ORDER BY id ASC`, params);
   if (!qs.rows.length && !where) {
     await ensureLibrarySeeded();
-    qs = await q('SELECT id,subject,topic,text,options,correct,marks,negative,explanation FROM question_bank ORDER BY id ASC');
+    qs = await q("SELECT id,subject,COALESCE(chapter,'') AS chapter,topic,text,options,correct,marks,negative,explanation FROM question_bank ORDER BY id ASC");
   }
-  let subjects, topics;
+  let subjects, chapters, topics;
   if (!where) {
-    subjects = [...new Set(qs.rows.map(r => r.subject))].sort();
-    topics = [...new Set(qs.rows.map(r => r.topic))].sort();
+    subjects = [...new Set(qs.rows.map(r => r.subject))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    chapters = [...new Set(qs.rows.map(r => r.chapter).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    topics = [...new Set(qs.rows.map(r => r.topic))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   } else {
-    const [subs, tops] = await Promise.all([
+    const [subs, chs, tops] = await Promise.all([
       q('SELECT DISTINCT subject FROM question_bank ORDER BY subject'),
+      q("SELECT DISTINCT chapter FROM question_bank WHERE chapter <> '' ORDER BY chapter"),
       q('SELECT DISTINCT topic FROM question_bank ORDER BY topic')
     ]);
     subjects = subs.rows.map(r => r.subject);
+    chapters = chs.rows.map(r => r.chapter);
     topics = tops.rows.map(r => r.topic);
   }
-  res.json({ questions: qs.rows, subjects, topics });
+  res.json({ questions: qs.rows, subjects, chapters, topics });
 }));
 
 app.post('/api/teacher/library', teacher, wrap(async (req, res) => {
+  await ensureLatestSchema();
   const items = Array.isArray(req.body.items) ? req.body.items : [req.body];
   const inserted = [];
   for (const x of items) {
-    const { subject, topic, text, options, correct, marks, negative, explanation } = x;
+    const { subject, chapter, topic, text, options, correct, marks, negative, explanation } = x;
     if (!subject || !topic || !text || !Array.isArray(options) || options.length < 2) {
       return bad(res, 'Subject, topic, question text, and options are required');
     }
     const row = (await q(
-      'INSERT INTO question_bank(subject,topic,text,options,correct,marks,negative,explanation,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
-      [subject.trim(), topic.trim(), text.trim(), JSON.stringify(options), Number(correct) || 0, Number(marks) || 1, Number(negative ?? 0), explanation || '', req.user.id]
+      'INSERT INTO question_bank(subject,chapter,topic,text,options,correct,marks,negative,explanation,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',
+      [subject.trim(), String(chapter || '').trim(), topic.trim(), text.trim(), JSON.stringify(options), Number(correct) || 0, Number(marks) || 1, Number(negative ?? 0), explanation || '', req.user.id]
     )).rows[0];
     inserted.push(row);
   }
