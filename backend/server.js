@@ -976,8 +976,24 @@ app.get('/api/teacher/tests', teacher, wrap(async (req, res) =>
     ORDER BY t.id DESC`)).rows)));
 
 app.delete('/api/teacher/tests/:id', teacher, wrap(async (req, res) => {
-  await q('DELETE FROM tests WHERE id=$1', [req.params.id]);
-  res.json({ ok: true });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return bad(res, 'Invalid test ID');
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('DELETE FROM attempts WHERE test_id=$1', [id]);
+    await client.query('DELETE FROM questions WHERE test_id=$1', [id]);
+    await client.query('DELETE FROM test_assignments WHERE test_id=$1', [id]);
+    const deleted = await client.query('DELETE FROM tests WHERE id=$1 RETURNING id', [id]);
+    await client.query('COMMIT');
+    if (!deleted.rows.length) return res.status(404).json({ error: 'Test not found' });
+    res.json({ ok: true, id });
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }));
 
 app.get('/api/teacher/tests/:id/attempts', teacher, wrap(async (req, res) =>

@@ -79,6 +79,10 @@ tr:last-child td{border-bottom:0}
 .stulist{max-height:240px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:8px}
 .stuchk{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--text);margin:0}
 .stuchk input{width:16px;height:16px;margin:0;flex:none}
+.cmod{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:18px;z-index:200}
+.cbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.cbox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:var(--text);font-weight:600}
+.cact{display:flex;gap:10px;justify-content:flex-end}
 </style>
 </head><body><div id="app"></div><script>
 const TK="ga_teacher_token", CK="ga_teacher_cache_v1", $=s=>document.querySelector(s);
@@ -114,6 +118,24 @@ async function shareText(title, text){
   if(navigator.share){try{await navigator.share({title,text});return;}catch(e){if(e.name==='AbortError')return;}}
   if(navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(text);}catch{}}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+}
+function uiConfirm(msg, okText='Confirm', danger=false){
+  return new Promise(resolve=>{
+    const d=document.createElement('div');
+    d.className='cmod';
+    d.innerHTML=`<div class="cbox" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="cact"><button type="button" class="o" data-c="0">Cancel</button><button type="button" class="b" ${danger?'style="background:var(--red)"':''} data-c="1">${esc(okText)}</button></div></div>`;
+    const onKey=e=>{if(e.key==='Escape')done(false);};
+    const done=v=>{document.removeEventListener('keydown',onKey);d.remove();resolve(v);};
+    document.addEventListener('keydown',onKey);
+    d.addEventListener('click',e=>{
+      if(e.target===d) return done(false);
+      const b=e.target.closest('button[data-c]');
+      if(b) done(b.dataset.c==='1');
+    });
+    document.body.appendChild(d);
+    const okBtn=d.querySelector('[data-c="1"]');
+    if(okBtn) okBtn.focus();
+  });
 }
 
 async function api(url, opts={}){
@@ -407,7 +429,7 @@ const V=[
   ["Tests",()=>{
     if(testDetail){
       const t=testDetail.test, rows=testDetail.rows||[];
-      return `<div class="rowbtn"><button class="o" onclick="testDetail=null;if(returnTab!==null){const rt=returnTab;returnTab=null;switchTab(rt);}else render()">← Back</button><button class="o" onclick="testAttempts={title:testDetail.test.title,rows:testDetail.rows};shareTestAttempts()">📤 Share Results</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>
+      return `<div class="rowbtn"><button class="o" onclick="testDetail=null;if(returnTab!==null){const rt=returnTab;returnTab=null;switchTab(rt);}else render()">← Back</button><button class="o" onclick="testAttempts={title:testDetail.test.title,rows:testDetail.rows};shareTestAttempts()">📤 Share Results</button><button class="o d" onclick="delTest(${t.id},this)">Delete</button></div>
       <h2 style="margin-top:12px">${esc(t.title)}</h2>
       <div class="g">
         ${card(t.questions??"-","Questions")}
@@ -435,7 +457,7 @@ const V=[
       t.end_at ? fmtDT(t.end_at) : "-",
       t.all_students ? "All" : `${t.assigned_count} selected`,
       t.attempts, t.avg_pct+"%",
-      `<div class="rowbtn"><button class="o" onclick="openTestDetail(${t.id})">View</button><button class="o d" onclick="delTest(${t.id})">Delete</button></div>`
+      `<div class="rowbtn"><button class="o" onclick="openTestDetail(${t.id})">View</button><button class="o d" onclick="delTest(${t.id},this)">Delete</button></div>`
     ]))}</div>
     <div class="mobonly">${tapList(tests.map(t=>`<button class="taprow" onclick="openTestDetail(${t.id})">
       <div><b>${esc(t.title)}</b><small>${esc(t.course_name||"All")} · ${t.questions} Qs · ${t.minutes}m · ${t.attempts} attempts</small></div>
@@ -733,7 +755,7 @@ function markAll(status){ attData.students.forEach(s=>s.status=status); render()
 
 async function saveAttendance(btn){
   if(busy) return;
-  if(!confirm(`Save attendance for ${attData.students.length} student(s) on ${fmtCal(attData.date)}?`)) return;
+  if(!(await uiConfirm(`Save attendance for ${attData.students.length} student(s) on ${fmtCal(attData.date)}?`, "Save Attendance"))) return;
   busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
   try{
     await api("/api/teacher/attendance",{
@@ -745,7 +767,7 @@ async function saveAttendance(btn){
       })
     });
     alert("Attendance saved!");
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Attendance";} }
 }
@@ -784,12 +806,27 @@ async function openStudentFrom(id, fromTab){
   try{ studentDetail=await api(`/api/teacher/students/${id}`); tab=5; render(); scrollTo(0,0); }catch(err){ alert(err.message); }
 }
 
-async function delTest(id){
+async function delTest(id, btn){
   if(busy) return;
-  if(!confirm("Delete this test and all its attempts?")) return;
+  if(!(await uiConfirm("Delete this test and all its attempts?", "Delete Test", true))) return;
   busy=true;
-  try{ await api(`/api/teacher/tests/${id}`,{method:"DELETE"}); testDetail=null; testAttempts=null; await loadTab(); render(); }catch(err){ alert(err.message); }
-  finally{ busy=false; }
+  if(btn){btn.disabled=true;btn.textContent="Deleting...";}
+  try{
+    await api(`/api/teacher/tests/${id}`,{method:"DELETE"});
+    tests=tests.filter(x=>Number(x.id)!==Number(id));
+    if(analysis&&Array.isArray(analysis.tests)) analysis.tests=analysis.tests.filter(x=>Number(x.id)!==Number(id));
+    testDetail=null; testAttempts=null;
+    const rt=returnTab; returnTab=null;
+    saveLocal();
+    const [freshTests, freshAnalysis]=await Promise.all([api("/api/teacher/tests"), api("/api/teacher/analysis")]).catch(()=>[null,null]);
+    if(freshTests) tests=freshTests;
+    if(freshAnalysis) analysis=freshAnalysis;
+    saveLocal();
+    if(rt!==null){ tab=rt; }
+    render();
+    alert("Test deleted!");
+  }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="Delete";} }
 }
 
 async function viewStudent(id){
@@ -801,15 +838,15 @@ async function answerDoubt(id, idx, btn){
   if(busy) return;
   const answer=$("#da"+idx).value.trim();
   if(!answer) return;
-  if(!confirm("Send this answer to the student?")) return;
+  if(!(await uiConfirm("Send this answer to the student?", "Send Answer"))) return;
   busy=true; if(btn){btn.disabled=true;btn.textContent="Sending...";}
-  try{ await api(`/api/teacher/doubts/${id}/answer`,{method:"POST",body:JSON.stringify({answer})}); await loadTab(); render(); }catch(err){ alert(err.message); }
+  try{ await api(`/api/teacher/doubts/${id}/answer`,{method:"POST",body:JSON.stringify({answer})}); await loadTab(); saveLocal(); render(); }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Send answer";} }
 }
 async function updateTeacherProfile(e){
   e.preventDefault();
   if(busy) return;
-  if(!confirm("Save changes to your profile?")) return;
+  if(!(await uiConfirm("Save changes to your profile?", "Save Changes"))) return;
   const f=Object.fromEntries(new FormData(e.target));
   if(!f.password) delete f.password;
   if(!f.email) delete f.email;
@@ -818,7 +855,7 @@ async function updateTeacherProfile(e){
   busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
   try{
     user=await api("/api/me",{method:"PATCH",body:JSON.stringify(f)});
-    render();
+    saveLocal(); render();
     alert("Profile updated!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Profile Changes";} }
@@ -827,7 +864,7 @@ async function updateTeacherProfile(e){
 async function updateStudentProfile(e, id){
   e.preventDefault();
   if(busy) return;
-  if(!confirm("Save changes to this student's profile?")) return;
+  if(!(await uiConfirm("Save changes to this student's profile?", "Save Profile"))) return;
   const f=Object.fromEntries(new FormData(e.target));
   if(!f.password) delete f.password;
   if(!f.email) delete f.email;
@@ -838,7 +875,7 @@ async function updateStudentProfile(e, id){
     await api(`/api/teacher/students/${id}`,{method:"PATCH",body:JSON.stringify(f)});
     studentDetail=await api(`/api/teacher/students/${id}`);
     await loadTab().catch(()=>{});
-    render();
+    saveLocal(); render();
     alert("Student profile updated!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Student Profile";} }
@@ -846,12 +883,12 @@ async function updateStudentProfile(e, id){
 
 async function removeStudentToBin(id){
   if(busy) return;
-  if(!confirm("Remove this student? All their details, attendance & test scores will be stored in Recycle Bin for 30 days.")) return;
+  if(!(await uiConfirm("Remove this student? All their details, attendance & test scores will be stored in Recycle Bin for 30 days.", "Move to Bin", true))) return;
   busy=true;
   try{
     await api(`/api/director/students/${id}`,{method:"DELETE"});
     studentDetail=null;
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert("Moved to Recycle Bin (stored for 30 days).");
   }catch(err){ alert(err.message); }
   finally{ busy=false; }
@@ -861,13 +898,13 @@ async function createManagedTeacher(e){
   e.preventDefault();
   if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
-  if(!confirm(`Add teacher "${f.name}" (${f.teacher_code})?`)) return;
+  if(!(await uiConfirm(`Add teacher "${f.name}" (${f.teacher_code})?`, "Add Teacher"))) return;
   const btn=e.target.querySelector('button[type="submit"],button.b');
   busy=true; if(btn){btn.disabled=true;btn.textContent="Adding...";}
   try{
     await api("/api/director/teachers",{method:"POST",body:JSON.stringify(f)});
     e.target.reset();
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert("Teacher added!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Add Teacher";} }
@@ -876,7 +913,7 @@ async function createManagedTeacher(e){
 async function updateManagedTeacher(e, id){
   e.preventDefault();
   if(busy) return;
-  if(!confirm("Save changes to this teacher's profile?")) return;
+  if(!(await uiConfirm("Save changes to this teacher's profile?", "Save Profile"))) return;
   const f=Object.fromEntries(new FormData(e.target));
   if(!f.password) delete f.password;
   if(!f.email) delete f.email;
@@ -885,7 +922,7 @@ async function updateManagedTeacher(e, id){
   busy=true; if(btn){btn.disabled=true;btn.textContent="Saving...";}
   try{
     teacherDetail=await api(`/api/director/teachers/${id}`,{method:"PATCH",body:JSON.stringify(f)});
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert("Teacher profile updated!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="Save Teacher Profile";} }
@@ -893,12 +930,12 @@ async function updateManagedTeacher(e, id){
 
 async function removeTeacherToBin(id){
   if(busy) return;
-  if(!confirm("Remove this teacher? Their profile will be stored in Recycle Bin for 30 days.")) return;
+  if(!(await uiConfirm("Remove this teacher? Their profile will be stored in Recycle Bin for 30 days.", "Move to Bin", true))) return;
   busy=true;
   try{
     await api(`/api/director/teachers/${id}`,{method:"DELETE"});
     teacherDetail=null;
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert("Moved to Recycle Bin (stored for 30 days).");
   }catch(err){ alert(err.message); }
   finally{ busy=false; }
@@ -906,12 +943,12 @@ async function removeTeacherToBin(id){
 
 async function restoreBinItem(id){
   if(busy) return;
-  if(!confirm("Restore this account with all its saved records?")) return;
+  if(!(await uiConfirm("Restore this account with all its saved records?", "Restore"))) return;
   busy=true;
   try{
     await api(`/api/recycle-bin/${id}/restore`,{method:"POST"});
     binDetail=null;
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert("Account restored!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; }
@@ -919,12 +956,12 @@ async function restoreBinItem(id){
 
 async function purgeBinItem(id){
   if(busy) return;
-  if(!confirm("Permanently delete this account and all its records? This cannot be undone!")) return;
+  if(!(await uiConfirm("Permanently delete this account and all its records? This cannot be undone!", "Delete Forever", true))) return;
   busy=true;
   try{
     await api(`/api/recycle-bin/${id}`,{method:"DELETE"});
     binDetail=null;
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
   }catch(err){ alert(err.message); }
   finally{ busy=false; }
 }
@@ -976,15 +1013,16 @@ function libViewHtml(){
       <small>${q.options.map((o,k)=>`(${"abcd"[k]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
       <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
     </div>
-    <button class="o d" style="padding:5px 10px;font-size:12.5px;flex:none" onclick="delLibQ(${q.id})">Delete</button>
+    <button class="o d" style="padding:5px 10px;font-size:12.5px;flex:none" onclick="delLibQ(${q.id},this)">Delete</button>
   </div>`).join(""):'<p class="m" style="padding:12px">No questions match this filter.</p>';
 }
-async function delLibQ(id){
+async function delLibQ(id, btn){
   if(busy) return;
-  if(!confirm("Delete this question from Library?")) return;
+  if(!(await uiConfirm("Delete this question from Library?", "Delete Question", true))) return;
   busy=true;
-  try{ await api(`/api/teacher/library/${id}`,{method:"DELETE"}); lib.selQ.delete(id); await loadTab(); render(); }catch(err){ alert(err.message); }
-  finally{ busy=false; }
+  if(btn){btn.disabled=true;btn.textContent="Deleting...";}
+  try{ await api(`/api/teacher/library/${id}`,{method:"DELETE"}); lib.selQ.delete(id); lib.questions=lib.questions.filter(q=>Number(q.id)!==Number(id)); saveLocal(); await loadTab(); saveLocal(); render(); }catch(err){ alert(err.message); }
+  finally{ busy=false; if(btn&&btn.isConnected){btn.disabled=false;btn.textContent="Delete";} }
 }
 async function bulkUploadLibrary(e){
   e.preventDefault();
@@ -1005,12 +1043,12 @@ async function bulkUploadLibrary(e){
       });
     }
     if(!items.length) return alert("No questions found to upload.");
-    if(!confirm(`Upload ${items.length} question(s) to Library (${f.subject})?`)) return;
+    if(!(await uiConfirm(`Upload ${items.length} question(s) to Library (${f.subject})?`, "Upload"))) return;
     const btn=e.target.querySelector('button[type="submit"],button.b');
     busy=true; if(btn){btn.disabled=true;btn.textContent="Uploading...";}
     const r=await api("/api/teacher/library",{method:"POST",body:JSON.stringify({items})});
     e.target.reset();
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert(`Uploaded ${r.count || items.length} question(s) to Library!`);
   }catch(err){ alert(err.message); }
   finally{ busy=false; const btn=e.target.querySelector('button[type="submit"],button.b'); if(btn){btn.disabled=false;btn.textContent="Upload All Questions";} }
@@ -1031,7 +1069,7 @@ async function publishTestUnified(btn){
   const start_at=startRaw ? new Date(startRaw).toISOString() : new Date().toISOString();
   const end_at=endRaw ? new Date(endRaw).toISOString() : new Date(new Date(start_at).getTime()+24*3600*1000).toISOString();
   if(new Date(end_at)<=new Date(start_at)) return alert("Closing time must be after Start time.");
-  if(!confirm(`Publish test "${title}" with ${qCount} question(s) for ${lib.allStu?"All Students":lib.selS.size+" selected student(s)"}?`)) return;
+  if(!(await uiConfirm(`Publish test "${title}" with ${qCount} question(s) for ${lib.allStu?"All Students":lib.selS.size+" selected student(s)"}?`, "Publish Test"))) return;
   busy=true; if(btn){btn.disabled=true;btn.textContent="Publishing...";}
   try{
     await api("/api/teacher/tests",{
@@ -1043,7 +1081,7 @@ async function publishTestUnified(btn){
       })
     });
     lib.selQ.clear(); lib.selS.clear(); draft=[]; testCfg.title=''; resetTestTimes();
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert("Test published!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent=`Publish Test (${lib.selQ.size + draft.length} Questions)`;} }
@@ -1052,7 +1090,7 @@ async function addToLibrary(e){
   e.preventDefault();
   if(busy) return;
   const f=Object.fromEntries(new FormData(e.target));
-  if(!confirm(`Upload this question to "${f.subject}" library?`)) return;
+  if(!(await uiConfirm(`Upload this question to "${f.subject}" library?`, "Upload"))) return;
   const btn=e.target.querySelector('button[type="submit"],button.b');
   busy=true; if(btn){btn.disabled=true;btn.textContent="Uploading...";}
   try{
@@ -1064,7 +1102,7 @@ async function addToLibrary(e){
       })
     });
     e.target.reset();
-    await loadTab(); render();
+    await loadTab(); saveLocal(); render();
     alert("Question added to Library!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent="+ Upload to Library";} }

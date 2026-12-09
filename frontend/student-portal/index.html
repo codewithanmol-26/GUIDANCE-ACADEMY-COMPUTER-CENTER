@@ -106,6 +106,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
 .qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.qchip{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:30px;padding:0 8px;border-radius:8px;font-size:12.5px;font-weight:700}
 .qchip.att{background:#ECFDF3;color:#027A48;border:1px solid #A6F4C5}.qchip.skp{background:#F2F4F7;color:#475467;border:1px solid #D0D5DD}
 .lockbox{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px}
+.cmod{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:18px;z-index:200}
+.cbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.cbox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:var(--text);font-weight:600}
+.cact{display:flex;gap:10px;justify-content:flex-end}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -118,6 +122,24 @@ const EYE_O='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke=
 const EYE_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pw=(attrs)=>`<div class="pw"><input type="password" ${attrs}><button type="button" aria-label="Show password" onclick="tpw(this)">${EYE_O}</button></div>`;
 function tpw(b){const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-label',s?'Hide password':'Show password');b.innerHTML=s?EYE_C:EYE_O;}
+function uiConfirm(msg, okText='Confirm', danger=false){
+  return new Promise(resolve=>{
+    const d=document.createElement('div');
+    d.className='cmod';
+    d.innerHTML=`<div class="cbox" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="cact"><button type="button" class="o" data-c="0">Cancel</button><button type="button" class="b" ${danger?'style="background:var(--red)"':''} data-c="1">${esc(okText)}</button></div></div>`;
+    const onKey=e=>{if(e.key==='Escape')done(false);};
+    const done=v=>{document.removeEventListener('keydown',onKey);d.remove();resolve(v);};
+    document.addEventListener('keydown',onKey);
+    d.addEventListener('click',e=>{
+      if(e.target===d) return done(false);
+      const b=e.target.closest('button[data-c]');
+      if(b) done(b.dataset.c==='1');
+    });
+    document.body.appendChild(d);
+    const okBtn=d.querySelector('[data-c="1"]');
+    if(okBtn) okBtn.focus();
+  });
+}
 if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
 let token=localStorage.getItem(TK)||"", user=null, tab="home", authMode="login", authErr="";
@@ -396,7 +418,7 @@ let busy=false;
 async function updateProfile(e){
   e.preventDefault();
   if(busy) return;
-  if(!confirm("Save changes to your profile?")) return;
+  if(!(await uiConfirm("Save changes to your profile?", "Save Changes"))) return;
   const f=Object.fromEntries(new FormData(e.target));
   if(!f.password) delete f.password;
   if(!f.email) delete f.email;
@@ -406,7 +428,7 @@ async function updateProfile(e){
   try{
     user=await api("/api/me",{method:"PATCH",body:JSON.stringify(f)});
     cache.overview=await api("/api/student/overview");
-    render();
+    saveLocal(); render();
     alert("Profile updated!");
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn){btn.disabled=false;btn.textContent=btn.dataset.lbl||"Save Profile Changes";} }
@@ -415,21 +437,21 @@ async function updateProfile(e){
 async function postDoubt(e){
   e.preventDefault();
   if(busy) return;
-  if(!confirm("Submit this doubt to teachers?")) return;
+  if(!(await uiConfirm("Submit this doubt to teachers?", "Send Doubt"))) return;
   const f=Object.fromEntries(new FormData(e.target));
   const btn=e.target.querySelector('button[type="submit"],button.b');
   busy=true; if(btn){btn.disabled=true;btn.textContent="Sending...";}
   try{
     await api("/api/student/doubts",{method:"POST",body:JSON.stringify(f)});
     cache.doubts=await api("/api/student/doubts");
-    render();
+    saveLocal(); render();
   }catch(err){ alert(err.message); }
   finally{ busy=false; if(btn) btn.disabled=false; }
 }
 
 async function startTest(id){
   if(busy) return;
-  if(!confirm("Start this test now? The timer will begin immediately and you get one attempt.")) return;
+  if(!(await uiConfirm("Start this test now? The timer will begin immediately and you get one attempt.", "Start Test"))) return;
   busy=true;
   try{
     const data=await api(`/api/student/tests/${id}`);
@@ -482,7 +504,7 @@ function renderPaperAnalysis(a){
   const acc=att?Math.round((a.correct_count||0)/att*100):0;
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <button class="o" onclick="cache.paperAnalysis=null;render()">← Back</button>
-    <button class="o" onclick="sharePaperResult(${a.score},${a.max_score},${acc},'${esc(a.title)}')">📤 Share Paper Result</button>
+    <button class="o" onclick="sharePaperResult()">📤 Share Paper Result</button>
   </div>
   <h2 style="margin-top:12px">Paper Analysis: ${esc(a.title)}</h2>
   <div class="g" style="margin-top:12px">
@@ -521,16 +543,21 @@ function runTest(){
         <button class="o" ${S.i?"":"disabled"} onclick="go(S.i-1)">Previous</button>
         <button class="o" onclick="S.r[${q.id}]=!S.r[${q.id}];render()">${S.r[q.id]?"Unmark review":"Mark for review"}</button>
         <button class="o" onclick="delete S.a[${q.id}];render()">Clear</button>
-        ${S.i<n-1?'<button class="b" onclick="go(S.i+1)">Save &amp; Next</button>':'<button class="b" onclick="if(confirm(\'Submit test?\'))fin()">Submit Test</button>'}
+        ${S.i<n-1?'<button class="b" onclick="go(S.i+1)">Save &amp; Next</button>':'<button class="b" onclick="confirmSubmitTest()">Submit Test</button>'}
       </div>
     </div>
     <div class="c">
       <h3>Question Palette</h3>
       <div class="pal" id="pal"></div>
       <small>Green: Answered · Purple: Review</small>
-      <button class="b" style="width:100%;margin-top:14px" onclick="if(confirm('Submit test?'))fin()">Submit Test</button>
+      <button class="b" style="width:100%;margin-top:14px" onclick="confirmSubmitTest()">Submit Test</button>
     </div>
   </div>`;
+}
+
+async function confirmSubmitTest(){
+  if(!S || S.submitting) return;
+  if(await uiConfirm("Submit test now? You cannot change answers after submitting.", "Submit Test")) fin();
 }
 
 async function fin(auto=false){
@@ -541,6 +568,7 @@ async function fin(auto=false){
   try{
     S.res=await api(`/api/student/tests/${S.t.id}/submit`,{method:"POST",body:JSON.stringify({answers:S.a, timeTakenSec})});
     S.done=true;
+    saveLocal();
     render();
     if(auto) alert("Time is over! Your test was submitted automatically.");
   }catch(err){ S.submitting=false; alert(err.message); }
