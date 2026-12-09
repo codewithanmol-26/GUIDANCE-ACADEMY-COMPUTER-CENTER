@@ -831,20 +831,40 @@ app.post('/api/teacher/attendance', teacher, wrap(async (req, res) => {
   }
 }));
 
-async function ensureLibrarySeeded() {
-  const c = Number((await q('SELECT COUNT(*)::int AS c FROM question_bank')).rows[0].c);
-  if (c > 0) return;
-  const MS_PAINT_QS = require('./scripts/msPaintLibrary');
-  for (const item of MS_PAINT_QS) {
-    await q(
-      'INSERT INTO question_bank(subject,topic,text,options,correct,marks,negative) VALUES($1,$2,$3,$4,$5,$6,$7)',
-      [item.subject, item.topic, item.text, JSON.stringify(item.options), item.correct, item.marks, item.negative]
-    );
+async function seedBankBatch(items) {
+  if (!items.length) return;
+  const vals = [];
+  const placeholders = items.map((item, i) => {
+    const b = i * 8;
+    vals.push(item.subject, String(item.chapter || ''), item.topic, item.text, JSON.stringify(item.options), item.correct, item.marks, item.negative);
+    return `($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6},$${b + 7},$${b + 8})`;
+  });
+  await q(
+    `INSERT INTO question_bank(subject,chapter,topic,text,options,correct,marks,negative) VALUES ${placeholders.join(',')}`,
+    vals
+  );
+}
+
+let librarySeeded = null;
+function ensureLibrarySeeded() {
+  if (!librarySeeded) {
+    librarySeeded = (async () => {
+      const existing = await q('SELECT DISTINCT subject FROM question_bank');
+      const have = new Set(existing.rows.map(r => r.subject));
+      if (!have.has('MS Paint')) {
+        await seedBankBatch(require('./scripts/msPaintLibrary'));
+      }
+      if (!have.has('ADCA')) {
+        await seedBankBatch(require('./scripts/adcaModule1to4Library'));
+      }
+    })().catch(err => { librarySeeded = null; throw err; });
   }
+  return librarySeeded;
 }
 
 app.get('/api/teacher/library', teacher, wrap(async (req, res) => {
   await ensureLatestSchema();
+  await ensureLibrarySeeded();
   const params = [];
   const conds = [];
   if (req.query.subject) {
@@ -860,11 +880,7 @@ app.get('/api/teacher/library', teacher, wrap(async (req, res) => {
     conds.push(`topic=$${params.length}`);
   }
   const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
-  let qs = await q(`SELECT id,subject,COALESCE(chapter,'') AS chapter,topic,text,options,correct,marks,negative,explanation FROM question_bank ${where} ORDER BY id ASC`, params);
-  if (!qs.rows.length && !where) {
-    await ensureLibrarySeeded();
-    qs = await q("SELECT id,subject,COALESCE(chapter,'') AS chapter,topic,text,options,correct,marks,negative,explanation FROM question_bank ORDER BY id ASC");
-  }
+  const qs = await q(`SELECT id,subject,COALESCE(chapter,'') AS chapter,topic,text,options,correct,marks,negative,explanation FROM question_bank ${where} ORDER BY id ASC`, params);
   let subjects, chapters, topics;
   if (!where) {
     subjects = [...new Set(qs.rows.map(r => r.subject))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
