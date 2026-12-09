@@ -87,13 +87,31 @@ input:focus,select:focus,textarea:focus{border-color:var(--pw);outline:none}
 .bar{height:10px;background:#EEF2F6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
 .col{display:flex;align-items:flex-end;gap:10px;height:130px;margin:12px 0}.col div{flex:1;background:var(--pw);border-radius:8px 8px 0 0;min-height:6px;position:relative}.col div b{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:12px;color:var(--text)}
 
-/* PW Test Interface */
-.tgrid{display:grid;grid-template-columns:1fr 270px;gap:16px;align-items:start}
-@media(max-width:840px){.tgrid{grid-template-columns:1fr}}
-.opt{display:flex;align-items:center;gap:10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer;background:#fff;font-weight:500}.opt:has(input:checked){border-color:var(--pw);background:var(--pw-soft);font-weight:600}.opt input{width:auto;margin:0}
-.pal{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.pal button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font-weight:700;cursor:pointer}
-.pal .a{background:var(--ok);color:#fff;border-color:var(--ok)}.pal .r{background:var(--pw);color:#fff;border-color:var(--pw)}.pal .x{outline:3px solid var(--gold)}
-.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tm{font:800 20px 'Plus Jakarta Sans',sans-serif;color:var(--red)}
+/* PW / Testbook CBT Test Interface */
+.tgrid{display:grid;grid-template-columns:1fr 290px;gap:18px;align-items:start}
+@media(max-width:860px){.tgrid{grid-template-columns:1fr}}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.qmeta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.qchip-p{background:var(--pw-soft);color:var(--pw);font:700 12px inherit;padding:4px 10px;border-radius:99px}
+.qchip-m{background:#F1F5F9;color:#475467;font:700 12px inherit;padding:4px 10px;border-radius:99px}
+.tm{display:inline-flex;align-items:center;gap:6px;background:#FEF3F2;color:var(--red);border:1px solid #FECACA;padding:5px 12px;border-radius:99px;font:800 16px 'Plus Jakarta Sans',sans-serif}
+.qprog{height:6px;background:#EEF2F6;border-radius:99px;overflow:hidden;margin:10px 0 16px}.qprog i{display:block;height:100%;background:var(--pw);transition:width .2s}
+.qen{font:700 17.5px/1.45 'Plus Jakarta Sans',sans-serif;color:#111827;margin:0}
+.qhi{font:500 15.5px/1.45 'Plus Jakarta Sans',sans-serif;color:#475467;margin:6px 0 0}
+.opts{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.opt{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;background:#fff;font:600 15px/1.4 inherit;color:#1E293B;transition:.15s}
+.opt:hover{border-color:#A5B4FC;background:#FAF9FF}
+.opt:has(input:checked){border-color:var(--pw);background:var(--pw-soft);color:#111827;box-shadow:0 0 0 2px rgba(90,75,218,.12)}
+.opt input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+.opt .let{width:30px;height:30px;border-radius:9px;background:#F1F5F9;border:1px solid var(--line);display:grid;place-items:center;font:800 13.5px 'Plus Jakarta Sans',sans-serif;color:#475467;flex:none;transition:.15s}
+.opt:has(input:checked) .let{background:var(--pw);border-color:var(--pw);color:#fff}
+.opt.ok{border-color:#A6F4C5;background:#ECFDF3;color:#027A48}.opt.ok .let{background:#12B76A;border-color:#12B76A;color:#fff}
+.opt.bad{border-color:#FECACA;background:#FEF3F2;color:#B42318}.opt.bad .let{background:#D92D20;border-color:#D92D20;color:#fff}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:7px;margin:12px 0}.pal button{height:38px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--text);font-weight:700;cursor:pointer;transition:.12s}
+.pal .a{background:var(--ok);color:#fff;border-color:var(--ok)}.pal .r{background:var(--pw);color:#fff;border-color:var(--pw)}.pal .x{outline:3px solid var(--gold);outline-offset:1px}
+.pleg{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:8px}
+.pleg span{display:inline-flex;align-items:center;gap:5px;background:#F8FAFC;border:1px solid var(--line);padding:3px 8px;border-radius:99px;font-weight:600}
+.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .ok{color:#059669}.no{color:var(--red)}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:700;text-transform:capitalize}
 .pill.present{background:#ECFDF3;color:#027A48}.pill.absent{background:#FEF3F2;color:#B42318}.pill.late{background:#FEF0C7;color:#B54708}
@@ -523,6 +541,35 @@ function renderSubmissionReceipt(r, title, backBtn=false){
   ${backBtn?'':'<button class="b" onclick="S=null;switchTab(\'test\')">Back to Tests</button>'}`;
 }
 
+function formatQText(text){
+  const parts=String(text||"").split(/\r?\n/);
+  const l1=parts[0]||"", rest=parts.slice(1).join("\n").trim();
+  return `<div class="qen">${esc(l1)}</div>${rest?`<div class="qhi">${esc(rest).replace(/\n/g,"<br>")}</div>`:""}`;
+}
+function renderReviewCards(review){
+  return (review||[]).map((q,k)=>{
+    const skipped=q.yourAnswer==null;
+    const isOk=!skipped && Number(q.yourAnswer)===q.correct;
+    const badge=skipped?'<span class="qchip-m">○ Skipped</span>':isOk?'<span class="pill present">✓ Correct</span>':'<span class="pill absent">✕ Wrong</span>';
+    return `<div class="c">
+      <div class="qtop" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="qmeta"><span class="qchip-p">Q${k+1}</span>${q.topic?`<span class="qchip-m">${esc(q.topic)}</span>`:""}</div>
+        ${badge}
+      </div>
+      ${formatQText(q.text)}
+      <div class="opts" style="margin:12px 0 4px">
+        ${(q.options||[]).map((o,j)=>{
+          const right=j===q.correct;
+          const yours=!skipped && j===Number(q.yourAnswer);
+          const cls=right?"ok":(yours?"bad":"");
+          const tag=right?'<span style="margin-left:auto;font-size:12px;font-weight:700">✓ Correct Answer</span>':(yours?'<span style="margin-left:auto;font-size:12px;font-weight:700">✕ Your Pick</span>':'');
+          return `<div class="opt ${cls}" style="cursor:default;padding:10px 14px"><span class="let">${"ABCD"[j]}</span><span>${esc(o)}</span>${tag}</div>`;
+        }).join("")}
+      </div>
+      ${q.explanation?`<div style="margin-top:10px;padding:10px 12px;background:#F8FAFC;border-left:3px solid var(--pw);border-radius:8px;font-size:13.5px;color:#475467">💡 <b>Explanation:</b> ${esc(q.explanation)}</div>`:""}
+    </div>`;
+  }).join("");
+}
 function renderPaperAnalysis(a){
   if(!a.released) return renderSubmissionReceipt(a, a.title, true);
   const review=a.review||[];
@@ -541,43 +588,53 @@ function renderPaperAnalysis(a){
   </div>
   <div class="c"><h3>Topic-wise Breakdown</h3>${topics.length?topics.map(t=>`<p style="margin:8px 0 3px">${esc(t.topic)} <small>${t.correct}/${t.total} (${t.pct}%)</small></p><div class="bar"><i style="width:${t.pct}%;${t.pct<60?"background:var(--red)":""}"></i></div>`).join(""):'<span class="m">No topic data.</span>'}</div>
   <h3>Question-by-Question Review &amp; Solutions</h3>
-  ${review.map((q,k)=>`<div class="c">
-    <small style="color:var(--pw);font-weight:700">${esc(q.topic||"")}</small>
-    <div style="white-space:pre-line;margin:4px 0"><b>${k+1}. ${esc(q.text)}</b></div>
-    <div>Your answer: ${q.yourAnswer==null?'<span class="m">Not attempted</span>':`<b class="${Number(q.yourAnswer)===q.correct?"ok":"no"}">${esc((q.options||[])[q.yourAnswer])}</b>`}</div>
-    <div class="ok">Correct answer: <b>${esc((q.options||[])[q.correct])}</b></div>
-    ${q.explanation?`<small>${esc(q.explanation)}</small>`:""}
-  </div>`).join("")}`;
+  ${renderReviewCards(review)}`;
 }
 
-function tick(){const e=$("#tm");if(e)e.textContent=Math.floor(S.left/60)+":"+String(S.left%60).padStart(2,"0")}
-function go(j){S.i=j;render()}
+function tick(){const e=$("#tm");if(e)e.textContent="⏱ "+Math.floor(S.left/60)+":"+String(S.left%60).padStart(2,"0")}
+function go(j){S.i=j;render();scrollTo(0,0);}
 function ans(qid,v){S.a[qid]=v;pal()}
-function pal(){const p=$("#pal");if(!p)return;p.innerHTML=S.qs.map((q,k)=>`<button class="${S.r[q.id]?"r":S.a[q.id]!=null?"a":""} ${k==S.i?"x":""}" onclick="go(${k})">${k+1}</button>`).join("")}
+function pal(){
+  const p=$("#pal");
+  if(p) p.innerHTML=S.qs.map((q,k)=>`<button type="button" class="${S.r[q.id]?"r":S.a[q.id]!=null?"a":""} ${k==S.i?"x":""}" onclick="go(${k})">${k+1}</button>`).join("");
+  const ansC=S.qs.filter(q=>S.a[q.id]!=null).length;
+  const revC=S.qs.filter(q=>S.r[q.id]).length;
+  const unC=S.qs.length-ansC;
+  const lg=$("#pleg");
+  if(lg) lg.innerHTML=`<span>🟢 Answered: ${ansC}</span><span>🟣 Review: ${revC}</span><span>⚪ Left: ${unC}</span>`;
+}
 
 function runTest(){
-  const q=S.qs[S.i], n=S.qs.length;
+  const q=S.qs[S.i], n=S.qs.length, pct=Math.round(((S.i+1)/n)*100);
   setTimeout(()=>{tick();pal()});
   return `<div class="tgrid">
     <div class="c">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px">
-        <b>${esc(S.t.title)} · Q${S.i+1}/${n}</b>
+      <div class="qhead">
+        <div class="qmeta">
+          <span class="qchip-p">Q${S.i+1} / ${n}</span>
+          ${q.topic?`<span class="qchip-m">${esc(q.topic)}</span>`:""}
+          <span class="qchip-m">+${q.marks||S.t.marks_per_q||1} / -${q.negative||S.t.negative_per_q||0}</span>
+        </div>
         <span class="tm" id="tm"></span>
       </div>
-      <h3 style="margin:16px 0;font-size:17px;white-space:pre-line;line-height:1.45">${esc(q.text)}</h3>
-      ${q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" ${S.a[q.id]===k?"checked":""} onchange="ans(${q.id},${k})">${esc(o)}</label>`).join("")}
+      <div class="qprog"><i style="width:${pct}%"></i></div>
+      <small class="m" style="display:block;margin-bottom:8px;font-weight:700">${esc(S.t.title)}</small>
+      ${formatQText(q.text)}
+      <div class="opts">
+        ${q.options.map((o,k)=>`<label class="opt"><input type="radio" name="o" ${S.a[q.id]===k?"checked":""} onchange="ans(${q.id},${k})"><span class="let">${"ABCD"[k]}</span><span>${esc(o)}</span></label>`).join("")}
+      </div>
       <div class="tb">
-        <button class="o" ${S.i?"":"disabled"} onclick="go(S.i-1)">Previous</button>
-        <button class="o" onclick="S.r[${q.id}]=!S.r[${q.id}];render()">${S.r[q.id]?"Unmark review":"Mark for review"}</button>
-        <button class="o" onclick="delete S.a[${q.id}];render()">Clear</button>
-        ${S.i<n-1?'<button class="b" onclick="go(S.i+1)">Save &amp; Next</button>':'<button class="b" onclick="confirmSubmitTest()">Submit Test</button>'}
+        <button type="button" class="o" ${S.i?"":"disabled"} onclick="go(S.i-1)">← Previous</button>
+        <button type="button" class="o" onclick="S.r[${q.id}]=!S.r[${q.id}];render()">${S.r[q.id]?"★ Marked Review":"☆ Mark Review"}</button>
+        <button type="button" class="o" onclick="delete S.a[${q.id}];render()">Clear</button>
+        ${S.i<n-1?'<button type="button" class="b" style="margin-left:auto" onclick="go(S.i+1)">Save &amp; Next →</button>':'<button type="button" class="b" style="margin-left:auto" onclick="confirmSubmitTest()">Submit Test ✓</button>'}
       </div>
     </div>
     <div class="c">
-      <h3>Question Palette</h3>
+      <h3 style="margin-bottom:4px">Question Palette</h3>
+      <div class="pleg" id="pleg"></div>
       <div class="pal" id="pal"></div>
-      <small>Green: Answered · Purple: Review</small>
-      <button class="b" style="width:100%;margin-top:14px" onclick="confirmSubmitTest()">Submit Test</button>
+      <button type="button" class="b" style="width:100%;margin-top:8px" onclick="confirmSubmitTest()">Submit Test</button>
     </div>
   </div>`;
 }
@@ -614,7 +671,7 @@ function resultView(){
   </div>
   <div class="c"><h3>Topic-wise Breakdown</h3>${Object.entries(r.topics).map(([k,v])=>{const p=v[1]?Math.round(v[0]/v[1]*100):0;return`<p style="margin:8px 0 3px">${esc(k)} <small>${v[0]}/${v[1]} (${p}%)</small></p><div class="bar"><i style="width:${p}%;${p<60?"background:var(--red)":""}"></i></div>`}).join("")}</div>
   <h3>Solutions &amp; Answer Key</h3>
-  ${r.review.map((q,k)=>`<div class="c"><small style="color:var(--pw);font-weight:700">${esc(q.topic||"")}</small><div style="white-space:pre-line;margin:4px 0"><b>${k+1}. ${esc(q.text)}</b></div>Your answer: ${q.yourAnswer==null?"Not attempted":`<b class="${Number(q.yourAnswer)===q.correct?"ok":"no"}">${esc(q.options[q.yourAnswer])}</b>`}<br><span class="ok">Correct: <b>${esc(q.options[q.correct])}</b></span>${q.explanation?`<br><small>${esc(q.explanation)}</small>`:""}</div>`).join("")}
+  ${renderReviewCards(r.review)}
   <button class="b" onclick="S=null;switchTab('analysis')">View All Paper Analyses</button>`;
 }
 

@@ -73,24 +73,42 @@ tr:last-child td{border-bottom:0}
 .authwrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#F4F2FF 0%,#FFFFFF 60%,#FFF9EC 100%)}
 .login{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 16px 40px rgba(15,23,42,.08)}
 .pw{position:relative;margin:3px 0 10px}.pw input{margin:0;padding-right:42px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:grid;place-items:center}
-.qlist{max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}
-.qitem{display:flex;gap:10px;align-items:flex-start;padding:10px;border-bottom:1px solid var(--line);font-size:13.5px}
-.qitem:last-child{border-bottom:0}.qitem input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;flex:none}
+.qlist{max-height:540px;overflow-y:auto;border:1px solid var(--line);border-radius:16px;background:#F8FAFC;padding:12px;display:flex;flex-direction:column;gap:10px}
+.qcard{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(15,23,42,.03);transition:.15s}
+.qcard:hover{border-color:#C4B5FD;box-shadow:0 6px 16px rgba(90,75,218,.08)}
+.qcard.sel{border-color:var(--pw);background:#FAF8FF;box-shadow:0 0 0 2px rgba(90,75,218,.12)}
+.qtop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.qbadges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qnum{background:var(--pw);color:#fff;font:800 12px 'Plus Jakarta Sans',sans-serif;padding:3px 9px;border-radius:99px}
+.qpath{background:var(--pw-soft);color:var(--pw);font:700 11.5px inherit;padding:3px 9px;border-radius:99px}
+.qmk{background:#F1F5F9;color:#475467;font:700 11.5px inherit;padding:3px 8px;border-radius:99px}
+.qbody{margin-bottom:10px}
+.qen{font:700 15px/1.45 'Plus Jakarta Sans',sans-serif;color:#111827}
+.qhi{font:500 14px/1.45 'Plus Jakarta Sans',sans-serif;color:#475467;margin-top:3px}
+.qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.qopts{grid-template-columns:1fr}}
+.qopt{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#F8FAFC;font-size:13px;color:#334155}
+.qopt.ok{background:#ECFDF3;border-color:#A6F4C5;color:#027A48;font-weight:700}
+.qopt .let{width:22px;height:22px;border-radius:7px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font:800 11.5px inherit;color:#475467;flex:none}
+.qopt.ok .let{background:#12B76A;border-color:#12B76A;color:#fff}
 .stulist{max-height:240px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:8px}
 .stuchk{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--text);margin:0}
 .stuchk input{width:16px;height:16px;margin:0;flex:none}
-.fbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.fbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(135deg,#F8FAFC,#F4F2FF);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
 .fcrumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:700}
-.fcrumb button{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:700 13px inherit;color:var(--pw);cursor:pointer}
+.fcrumb button{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font:700 12.5px inherit;color:var(--pw);cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .fcrumb button:hover{border-color:var(--pw);background:var(--pw-soft)}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:6px}
-.fcard{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;transition:.15s}
-.fcard:hover{border-color:var(--pw);background:#FAF9FF}
-.fcard.sel{border-color:var(--pw);background:var(--pw-soft)}
-.fcard input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;flex:none;cursor:pointer}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.fcard{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.03);transition:.15s}
+.fcard:hover{border-color:var(--pw);transform:translateY(-1px);box-shadow:0 8px 18px rgba(90,75,218,.09)}
+.fcard.sel{border-color:var(--pw);background:#FAF8FF}
+.fcard input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer;accent-color:var(--pw)}
+.fico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none}
+.fico.sub{background:#F1EFFF;color:#5A4BDA}.fico.chap{background:#FEF3C7;color:#B45309}.fico.top{background:#ECFDF3;color:#059669}
 .fcard .fgo{flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit;color:var(--text)}
-.fcard .fname{display:block;font:700 14px 'Plus Jakarta Sans',sans-serif;color:#111827;word-break:break-word}
-.fcard .fmeta{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+.fcard .fname{display:block;font:800 14.5px 'Plus Jakarta Sans',sans-serif;color:#111827;word-break:break-word}
+.fcard .fmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:4px}
+.farr{color:var(--mute);font-size:18px;font-weight:700;flex:none}
 .cmod{position:fixed;inset:0;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:18px;z-index:200}
 .cbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,.25)}
 .cbox p{margin:0 0 18px;font-size:15px;line-height:1.5;color:var(--text);font-weight:600}
@@ -1222,46 +1240,66 @@ function libToggleFolder(subEnc, chapEnc, topEnc, checked){
   ).forEach(q=>checked ? lib.selQ.add(q.id) : lib.selQ.delete(q.id));
   render();
 }
+function formatBilingualQ(text){
+  const parts=String(text||'').split(/\r?\n/);
+  const l1=parts[0]||'';
+  const rest=parts.slice(1).join('\n').trim();
+  return `<div class="qbody"><div class="qen">${esc(l1)}</div>${rest?`<div class="qhi">${esc(rest).replace(/\n/g,'<br>')}</div>`:''}</div>`;
+}
 function renderQRowsHtml(qs, isSelect){
-  if(!qs.length) return '<p class="m" style="padding:14px">No questions found in this folder.</p>';
+  if(!qs.length) return '<div style="background:#fff;border:1px dashed var(--line);border-radius:12px;padding:20px;text-align:center" class="m">No questions found in this folder.</div>';
   return qs.map((q,i)=>{
     const path=[q.subject, q.chapter, q.topic].filter(Boolean).join(' › ');
+    const isSel=isSelect && lib.selQ.has(q.id);
+    const optsHtml=`<div class="qopts">${(q.options||[]).map((o,k)=>{
+      const isOk=Number(q.correct)===k;
+      return `<div class="qopt ${isOk?'ok':''}"><span class="let">${"ABCD"[k]}</span><span>${esc(o)}</span>${isOk?'<span style="margin-left:auto;font-size:11px">✓</span>':''}</div>`;
+    }).join("")}</div>`;
+    const expHtml=q.explanation?`<div style="margin-top:8px;padding:7px 10px;background:#F8FAFC;border-left:3px solid var(--pw);border-radius:6px;font-size:12.5px;color:#475467">💡 ${esc(q.explanation)}</div>`:'';
     if(isSelect){
-      return `<label class="qitem">
-        <input type="checkbox" ${lib.selQ.has(q.id)?"checked":""} onchange="libToggleQ(${q.id},this.checked)">
-        <div>
-          <small style="color:var(--pw);font-weight:700">${esc(path)}</small><br>
-          <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
-          <small>${q.options.map((o,k)=>`(${"abcd"[k]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
-          <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
+      return `<label class="qcard ${isSel?'sel':''}" style="cursor:pointer;display:block">
+        <div class="qtop">
+          <div class="qbadges">
+            <input type="checkbox" style="width:18px;height:18px;margin:0;accent-color:var(--pw)" ${isSel?"checked":""} onchange="libToggleQ(${q.id},this.checked)">
+            <span class="qnum">Q${i+1}</span>
+            <span class="qpath">${esc(path)}</span>
+          </div>
+          <span class="qmk">+${q.marks||1} / -${q.negative||0}</span>
         </div>
+        ${formatBilingualQ(q.text)}
+        ${optsHtml}${expHtml}
       </label>`;
     }
-    return `<div class="qitem" style="justify-content:space-between">
-      <div>
-        <small style="color:var(--pw);font-weight:700">#${i+1} · ${esc(path)}</small><br>
-        <div style="white-space:pre-line;margin:2px 0 4px"><b>${esc(q.text)}</b></div>
-        <small>${q.options.map((o,k)=>`(${"abcd"[k]}) ${esc(o)}`).join(" &nbsp; ")}</small><br>
-        <small class="ok"><b>Answer: (${"abcd"[q.correct]}) ${esc(q.options[q.correct]||"")}</b></small>
+    return `<div class="qcard">
+      <div class="qtop">
+        <div class="qbadges">
+          <span class="qnum">Q${i+1}</span>
+          <span class="qpath">${esc(path)}</span>
+          <span class="qmk">+${q.marks||1} / -${q.negative||0}</span>
+        </div>
+        <button class="o d" style="padding:4px 10px;font-size:12px" onclick="delLibQ(${q.id},this)">🗑️ Delete</button>
       </div>
-      <button class="o d" style="padding:5px 10px;font-size:12.5px;flex:none" onclick="delLibQ(${q.id},this)">Delete</button>
+      ${formatBilingualQ(q.text)}
+      ${optsHtml}${expHtml}
     </div>`;
   }).join("");
 }
 function renderFolderCardsHtml(groups, isSelect, kindLabel, onOpenArgsFn){
+  const clsMap={subject:'sub', chapter:'chap', topic:'top'};
+  const fCls=clsMap[kindLabel]||'sub';
   return `<div class="fgrid">${groups.map(g=>{
     const selCount=isSelect ? g.qs.filter(q=>lib.selQ.has(q.id)).length : 0;
     const allSel=isSelect && g.qs.length>0 && selCount===g.qs.length;
-    const partial=isSelect && selCount>0 && selCount<g.qs.length;
     const args=onOpenArgsFn(g.name);
     const metaParts=[g.subMeta, `${g.qs.length} Qs`].filter(Boolean);
-    if(isSelect && selCount>0) metaParts.push(`<b style="color:var(--pw)">${selCount}/${g.qs.length} selected</b>`);
     return `<div class="fcard ${selCount>0?'sel':''}">
       ${isSelect?`<input type="checkbox" ${allSel?'checked':''} title="Select entire ${kindLabel}" onchange="libToggleFolder(${args},this.checked)">`:''}
+      <div class="fico ${fCls}">${g.icon}</div>
       <button type="button" class="fgo" onclick="openLibFolder(${args})">
-        <span class="fname">${g.icon} ${esc(g.name)}${partial?' ·':''}</span>
-        <span class="fmeta">${metaParts.join(' · ')}</span>
+        <span class="fname">${esc(g.name)}</span>
+        <span class="fmeta">${metaParts.join(' · ')}${isSelect && selCount>0?` · <b style="color:var(--pw)">${selCount}/${g.qs.length} selected</b>`:''}</span>
       </button>
+      <span class="farr" onclick="openLibFolder(${args})" style="cursor:pointer">›</span>
     </div>`;
   }).join("")}</div>`;
 }
